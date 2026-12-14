@@ -26,7 +26,7 @@ npm run preview
 ```
 
 建置輸出是 `dist/`。請用 Vite Preview 或靜態伺服器開啟整個資料夾，線上用 HTTPS。不要直接雙擊 HTML：現行版包含共享模組、外觀模型與圖資資料頁。
-可以部署在子目錄。公開試玩站與此原始碼分開發佈；本專案不會自動觸發舊版 IIS 工作流程。
+可以部署在子目錄。公開試玩站與此原始碼分開發佈；舊版 IIS 工作流程保留在封存分支。
 
 從試玩首頁加參數即可直接比對：
 
@@ -42,3 +42,15 @@ npm run preview
 
 遊戲場景與路線經過縮尺與創作，不供機場導航，也不是 1:1 復刻。私下分享的現場照片沒有隨程式收錄。
 [配置與來源說明](LAYOUT.md)。外觀模型的 `exterior/terminal2-main-outline.json` 獨立按檔案標示的 ODbL 授權與來源歸屬使用。
+
+## CI/CD：3D 前端上 IIS
+
+GitHub Actions 在 PR 測試並打包 3D 前端。推送或合併至 `main` 時，使用既有的
+`production` environment 與 `self-hosted, windows, iis` runner，將通過測試的產物發佈到既有的
+`IIS_FRONTEND_PATH`，也可從 Actions 手動在 `main` 重跑。現有 IIS 站台及其 `index.html`、`web.config`
+必須存在；此流程不會建立 IIS 站台、變更 IIS 設定、重啟 app pool 或操作 API／資料庫。
+
+- 可選 `IIS_3D_PUBLIC_URL` 指定實際的 HTTPS 入口；未設定時以舊 `IIS_HEALTH_URL` 的 origin 推算，再預設 `https://www.biudream.com/`。
+- 備份入口檔案至網站根目錄之外的 `IIS_BACKUP_ROOT`，未設定則使用 runner 暫存區。
+- 先放入版本化資產，再切換入口頁；公開 HTTPS 檢查不符合建置內容時復原入口，不刪除舊資產、後台或其他網站檔案。
+- ChatGPT Sites 的既有公開試玩網址另行發佈，不受這條 IIS 流程影響。
