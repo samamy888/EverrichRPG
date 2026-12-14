@@ -1,0 +1,40 @@
+export const airportAtlas = {
+ version:'2026-12-14',
+ floor:'TPE / T1 · T2 · T3 北廊廳',
+ policy:'公開圖資確認配置關係與特色，沒有核對過的尺寸一律用遊戲估值。此圖不供機場導航。',
+ categories:[
+ {id:'t1-architect',name:'第一航廈改造・設計方圖文',kind:'建築師作品',url:'https://www.dan-n.co.jp/en/%E5%8F%B0%E5%8C%97%E6%A1%83%E5%9C%92%E7%A9%BA%E6%B8%AF%E7%AC%AC%E4%B8%80%E3%82%BF%E3%83%BC%E3%83%9F%E3%83%8A%E3%83%AB%E6%94%B9%E4%BF%AE%E8%A8%88%E7%94%BB',detail:'高挑的出境大廳與屋架參考。'},
+ {id:'t1-traveler',name:'旅客照片：第一航廈出境大廳',kind:'Wikimedia Commons',url:'https://commons.wikimedia.org/wiki/File:%E6%A1%83%E5%9C%92%E5%9C%8B%E9%9A%9B%E6%A9%9F%E5%A0%B4%E7%AC%AC%E4%B8%80%E8%88%AA%E5%BB%88%E5%87%BA%E5%A2%83%E5%A4%A7%E5%BB%B3.jpg',detail:'用來核對挑高、視線和報到櫃台意象，不嵌入照片。'},
+ {id:'transfer',name:'航廈間交通與轉機流程',kind:'機場官方',url:'https://web.taoyuan-airport.com/transfer_notes',detail:'官方有航廈電車及 C／D 區轉機說明；遊戲接駁刻意簡化，不能用來辨認實際通行動線。'},
+ {id:'north-report',name:'旅客照片：第三航廈北廊廳',kind:'旅客現地圖文',url:'https://vocus.cc/article/6a2caaf2fd89780001c1dfa1',detail:'用來比對落地窗、座椅與開放式空間，不把拍攝視角推成實測尺寸。'},
+ {id:'north-open',name:'北廊廳正式啟用',kind:'桃園機場官方',url:'https://www.taoyuan-airport.com/news/DB844E5F-ECEA-F011-BC1E-0050569094FE',detail:'公告說明北廊廳於 2025 年 12 月正式啟用。'},
+ {id:'t3-main',name:'第三航廈主體工程近況',kind:'桃園機場官方',url:'https://www.taoyuan-airport.com/news/E019A7B7-DAE7-F111-BC3B-0050569094FE',detail:'主體工程尚未啟用；遊戲不開放主體內部。'},
+ {id:'c5',name:'C5 漢方秘境・營運方照片',kind:'昇恆昌',url:'https://www.everrich-group.com/events/news/34493?lang=zh_TW',detail:'木藥櫃、草本植物、香氛是視覺靈感，鏡子和霧林仍是遊戲原創。'},
+ {id:'c5-design',name:'C5 漢方秘境・設計圖文',kind:'iF Design',url:'https://ifdesign.com/en/winner-ranking/project/herbal-sanctuary-lounge/741709',detail:'交叉比對陳列、暖色材質與氣氛，不重製原照。'},
+ {id:'map',name:'樓層與動線',kind:'官方配置圖',url:'https://web.taoyuan-airport.com/floormap',detail:'對照航廈、樓層、旅客設施相對位置；不把導覽圖當有尺度的施工圖。'},
+ {id:'c-retail',name:'二航 C 區與 4F 空中花園',kind:'財政部／促參專案',url:'https://ppp.mof.gov.tw/pmof/epaper/topic/detail?webcontId=1344',detail:'確認中央區 4F 空中花園與下 3F 登機的樓層關係。遊戲只表現上方植栽平台，暫不可上樓。'},
+ {id:'merchants',name:'昇恆昌二航據點',kind:'營運方',url:'https://www.everrich-group.com/airport/taoyuan_T2',detail:'核對精品、香氛、伴手禮和休憩設施類型，店名及陳列用遊戲原創。'},
+ {id:'themed',name:'桃機特色候機室與公共藝術',kind:'機場官方',url:'https://www.taoyuan-airport.com/explorethefun/index.html',detail:'候機室主題、藝術品、觀景空間的視覺參考；不提供可量測室內尺寸。'},
+ {id:'c8',name:'C8 造夢映象候機室',kind:'現地圖文',url:'https://www.cna.com.tw/news/ahel/202602140017.aspx',detail:'參考台灣電影主題、影廳座椅與展覽元素；遊戲影像角不是 C8 等比例復刻。'},
+ {id:'d10',name:'D10 觀景與木石材料',kind:'現地圖文・不同區',url:'https://www.cna.com.tw/news/ahel/202611160064.aspx',detail:'參考木紋、蛇紋石、連續燈帶和休息區；D10 不放在 C 區路線上。'},
+ {id:'vr',name:'官方 VR 觀景台',kind:'機場官方全景',url:'https://www.taoyuan-airport.com/720view/vr.html',detail:'觀景窗、光線與外景感受的參考，不用全景照片反推精確室內長度。'},
+ {id:'ortho',name:'國土測繪圖資服務雲',kind:'官方正射影像',url:'https://www.nlsc.gov.tw/cp.aspx?Create=1&n=16732',detail:'後續校對外部輪廓及相對方位；不能用來驗證室內。尚未匯入影像。'},
+ {id:'national-3d',name:'多維度國家空間資訊服務平臺',kind:'官方 3D 圖資服務',url:'https://www.nlsc.gov.tw/cp.aspx?n=16733',detail:'後續核驗航廈外殼高度與模型涵蓋範圍；尚未驗證場址資料或下載條款。'}
+ ],
+ zones:[
+ {id:'plaza',label:'航站前廣場',fact:'旅客抵達與接駁為可公開參考的機場功能。',estimate:'廣場整合為遊戲入口。'},
+ {id:'transfer',label:'航廈轉乘站',fact:'第一、第二航廈之間有航廈電車。',estimate:'車站、路徑和轉乘按鈕為遊戲簡化。'},
+ {id:'t1hall',label:'一航出境大廳',fact:'參考改造案與旅客照片。',estimate:'屋架、櫃台配置及比例尚未量測。'},
+ {id:'t1gates',label:'一航 A／B 候機區',fact:'A、B 區服務一航旅客；B 區樣板參考實拍的低天花、藍燈帶、斜撐與步道。',estimate:'昇降、步道方向與周邊配置均為遊戲示意，未逐門重製。'},
+ {id:'t2hall',label:'二航報到大廳',fact:'參考二航報到區高挑量體與公開照片。',estimate:'櫃台、航班牌和紀念章是遊戲布置。'},
+ {id:'atrium',label:'二航挑高中庭',fact:'以現場實拍作為採光頂、鋼架及樓層關係的美術參考，未使用原照。',estimate:'瀑布牆為原創造型，中庭、電扶梯尺寸和遊戲路線均為示意。'},
+ {id:'atriumDeck',label:'二航中庭上層',fact:'上層視角呈現挑空與玻璃欄杆。',estimate:'上層沿廊及上下樓方式為遊戲設計。'},
+ {id:'garden',label:'二航 4F 空中花園',fact:'中央 4F 有空中花園及可下 3F 的環場配置。',estimate:'本版的樓梯位置與環狀步行距離未核實。'},
+ {id:'observation',label:'二航 5F 觀景台',fact:'二航 5F 有觀景空間，與 4F 花園不同。',estimate:'飛機位置、座椅、窗框比例為示意。'},
+ {id:'dPier',label:'二航 D 區候機廊',fact:'D 區和 D10 改裝照片提供材質參考。',estimate:'遊戲將廊道縮短，未逐門建模。'},
+ {id:'north',label:'三航北廊廳',fact:'北廊廳已啟用；主體航廈與北廊廳是不同工程範圍。',estimate:'只表現北廊廳候機氛圍，不代表主體航廈可以進入。'},
+ {id:'terminal',label:'免稅街',fact:'二航有精品、香氛等免稅類型；中央區上方有 4F 空中花園。',estimate:'櫃位位置、街寬、樓高與視覺比例先用遊戲估值。'},
+ {id:'gateWalk',label:'候機走廊／候機室',fact:'二航有主題候機室；C8 以台灣電影為主題。',estimate:'走廊長寬、座位與相鄰順序為遊戲動線，不代表實際位置。'},
+ {id:'forest',label:'霧林秘境',fact:'',estimate:'香氛鏡與森林都是原創遊戲內容。'}
+ ]
+};
