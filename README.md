@@ -2,6 +2,13 @@
 
 Phaser + TypeScript + Vite based rewrite baseline for a modular 2D RPG.
 
+## 桃機探索 3D 試玩
+
+- [公開試玩（免登入）](https://airport-rpg-t2-preview.wenhui.chatgpt.site)
+- [3D 版原始碼及開發方式](experiments/webgpu-airport/README.md)
+
+3D 試玩為獨立前端；下方仍是既有 Phaser 2D 遊戲的開發指令。
+
 ## Quick Start
 ```powershell
 npm ci
