@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園一航｜官方圖與遊戲對照</title>
+<style>body{margin:3vw;background:#f3f5f4;color:#183c44;font:16px/1.6 system-ui}main{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}img{display:block;width:100%;margin-top:8px}a{color:#065666}section{border-top:1px solid #abc1c0;margin-top:2em}strong{color:#a3441c}@media(max-width:850px){main{grid-template-columns:1fr}}</style>
+<h1>桃園一航｜官方圖與遊戲對照</h1><a href="https://map.taoyuan-airport.com/">桃園機場官方室內地圖</a>　點圖開啟原始截圖。兩版遊戲均在本機執行。
+<script>
+for(const [title,note,images] of [
+['1F 報到','官方圖右側有六列櫃檯，內側有兩處登機手扶梯。新版改為橫排六組，間距和位置為遊戲示意。',['official-1f-filtered','before-1f','after-1f']],
+['3F 候機區','官方轉正圖上方為 A5–A9，下方為 B4–B7。新版上下顛倒，尚未對齊。',['official-gates','before-3f','after-3f']],
+['3F 中央查驗','官方圖出境檢查在左，通關查驗區在右。遊戲簡化成查驗流程，未還原現場平面。',['official-3f-filtered','before-3f','after-3f']],
+['1F 報到櫃檯實景對照','官方圖僅用於比對櫃位，無法證明建築外觀。',['official-1f','before-eye','after-eye']]
+])document.body.insertAdjacentHTML('beforeend','<section><h2>'+title+'</h2><strong>'+note+'</strong><main>'+images.map((name,i)=>'<a href="'+name+'.jpg">'+['官方網站','改前 463f3bf','改後 fd972a4'][i]+'<img src="'+name+'.jpg"></a>').join('')+'</main></section>')
+</script></html>
