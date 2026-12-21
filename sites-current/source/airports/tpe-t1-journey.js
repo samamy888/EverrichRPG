@@ -1,4 +1,5 @@
 import {createOrderedProgress} from '../engine/ordered-progress.js';
+import {t1Hall} from './taoyuan-t1-hall.js';
 export const t1Control='tpe-t1-departure-control';
 export const t1DepartStates=Object.freeze(['new','pass','screened','cleared','boarded','arrived','admitted','claimed','complete']);
 const ordered=createOrderedProgress(t1DepartStates,{checkin:['new','pass'],screen:['pass','screened'],passport:['screened','cleared'],board:['cleared','boarded'],return:['boarded','arrived'],admit:['arrived','admitted'],bag:['admitted','claimed'],meet:['claimed','complete']});
@@ -14,11 +15,11 @@ export const t1DepartPoints=Object.freeze({
  gateA:point('tpe-t1-board-a',11.05,9.22,'A 區遊戲登機門',{x:11.05,z:10.05}),
  gateB:point('tpe-t1-board-b',9.24,2.62,'B 區遊戲登機門',{x:9.24,z:3.48})
 });
-export const t1DepartHint=stage=>({
+export const t1DepartHint=(stage,zone)=>({
  new:'先在一航 1F 報到領登機證',
- pass:'搭電梯上 3F 出境安檢',
+ pass:zone===t1Control?'在 3F 完成遊戲安檢':'搭登機手扶梯上 3F 出境安檢',
  screened:'往前做證照查驗',
- cleared:'到 A 或 B 區的遊戲登機門',
+ cleared:zone===t1Control?'沿金線往 A（↓）或 B（↑）候機區':'到 A 或 B 區的遊戲登機門',
  boarded:'在遊戲登機門選擇返抵桃園',
  arrived:'沿 2F 入境走廊去證照查驗',
  admitted:'下到 1F 行李轉盤領行李',
@@ -50,7 +51,7 @@ export function t1DepartureMarker(zone,value){
  const stage=readT1Departure(value);
  if(zone==='t1hall'){
   if(stage==='new')return {...t1DepartPoints.checkin,kind:'offer'};
-  if(stage==='pass'||stage==='screened')return {x:15.78,z:.25,kind:'route'};
+  if(stage==='pass'||stage==='screened')return {x:t1Hall.boardingX[0],z:t1Hall.boardingZ+1,kind:'route'};
  }
  if(zone===t1Control&&stage==='pass')return {...t1DepartPoints.screen,kind:'route'};
  if(zone===t1Control&&stage==='screened')return {...t1DepartPoints.passport,kind:'route'};

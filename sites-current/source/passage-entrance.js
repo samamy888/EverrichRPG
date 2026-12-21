@@ -16,6 +16,20 @@ export function buildLiftEntrance({T,g,box,sign,p}){
  car.position.set(...(p.axis==='x'?[p.edge,0,p.center]:[p.center,0,p.edge]));
  car.rotation.y=p.axis==='x'?-p.dir*Math.PI/2:p.dir<0?0:Math.PI;
  const c=(...a)=>box(car,...a);
+ if(p.escalator){
+  car.name='登機手扶梯';
+  for(let i=0;i<10;i++){
+   const z=.45-i*.23,y=Math.max(0,i-2)*.12*(p.fromFloor==='1F'?1:-1);
+   c(0x485d67,0,y-.06,z,1.52,.15,.23);
+   c(0xffcc59,0,y+.02,z+.10,1.52,.02,.025);
+   for(const side of [-.82,.82]){
+    c(0xb4cdd0,side,y+.42,z,.10,.86,.24);
+    c(0x29465a,side,y+.89,z,.12,.08,.24);
+   }
+  }
+  sign(car,p.label,0,2.6,0,2.2,'#29465a');
+  return;
+ }
  // Door front is local +Z. Cut away the cabin roof so the approach is visible.
  c(0xa5b6bd,0,-.055,-.52,2.56,.14,2.18);
  c(0x546c79,0,1.22,-1.15,2.35,2.47,.19);

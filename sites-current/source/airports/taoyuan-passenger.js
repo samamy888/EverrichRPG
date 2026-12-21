@@ -78,5 +78,5 @@ export const taoyuanPassenger=Object.freeze({
   return marks;
  },
  mapLinks:(zone,base)=>({[tpeArrivalLounge]:[tpeBaggageHall],[tpeBaggageHall]:[tpeMeetingHall],[tpeMeetingHall]:['plaza'],t2hall:base.map(id=>id==='atrium'?tpeCheckpoint:id),[t1Curb]:['t1hall'],[tpeCheckpoint]:['t2hall','atrium'],plaza:[...base,tpeMeetingHall]})[zone]??base,
- hint:(zone,state)=>['t1hall',t1Control,'t1a','t1gates'].includes(zone)?t1DepartHint(state.tpeT1Departure):tpeArrivalZone(zone)?tpeJourneyHint(arrivalStage(state)):zone==='t2hall'||zone===tpeCheckpoint||zone==='gateWalk'?tpeJourneyHint(state.tpeJourney):null,
+ hint:(zone,state)=>['t1hall',t1Control,'t1a','t1gates'].includes(zone)?t1DepartHint(state.tpeT1Departure,zone):tpeArrivalZone(zone)?tpeJourneyHint(arrivalStage(state)):zone==='t2hall'||zone===tpeCheckpoint||zone==='gateWalk'?tpeJourneyHint(state.tpeJourney):null,
 });

@@ -14,7 +14,7 @@ test('each ordinary link on the world map has a reciprocal doorway and an in-bou
  for(const old of [false,true])for(const zone of zones){
   const pList=passagesFor(zone,old);
   const expected=linksFor(zone).filter(id=>id!=='atriumDeck'&&zone!=='atriumDeck');
-  if(zone!=='forest')assert.deepEqual(pList.map(p=>p.to).sort(),[...expected].sort());
+  if(zone!=='forest')assert.deepEqual([...new Set(pList.map(p=>p.to))].sort(),[...expected].sort());
   for(const p of pList.filter(p=>p.kind==='door')){
    count++;
    const inside=worldAt(p,-.08),outside=worldAt(p,.08);

@@ -4,8 +4,8 @@ const gold=0xa98c63,ivory=0xe4ddd1,steel=0x859ba1,ink=0x364f5b,cool=0x9cb8c0;
 export function dressT1DepartureControl({g,box,sign}){
  const c=(...args)=>box(g,...args);
  const rear=-6.35;
- c(0xd2d8d3,0,1.95,rear,21.10,3.9,.15).name='T1 control · rear gallery';
- for(let i=0;i<11;i++){
+ c(0xd2d8d3,-2.4,1.95,rear,16.3,3.9,.15).name='T1 control · rear gallery';
+ for(let i=0;i<8;i++){
   const x=-9.80+i*1.96;
   c(i%2?0xd5dcd7:0xbacbd0,x,2.27,rear+.09,1.86,2.14,.082);
   c(steel,x-.96,1.96,rear+.17,.090,3.88,.19);
@@ -38,11 +38,11 @@ export function dressT1DepartureControl({g,box,sign}){
   }
   c(accent,x,.019,-.84,2.02,.029,.076);
  }
- for(const [x,label] of [[-8.35,'←　電梯往 1F'],[7.83,'B 區候機　→']]){
+ for(const [x,label] of [[-8.35,'←　手扶梯往 1F'],[7.83,'B 區候機　↑']]){
   c(steel,x,2.67,-4.13,3.32,.46,.12);
   sign(g,label,x,2.67,-4.048,3.15,'#334d57');
  }
- sign(g,'A 區候機　↓',-.90,2.18,-3.54,2.39,'#334d57');
+ sign(g,'A 區候機　↓',7.83,2.18,-3.54,2.39,'#334d57');
  for(const z of [-1.18,1.28])c(cool,0,.012,z,19.75,.018,.042);
- for(const dx of [-.59,.59])c(gold,dx,.016,3.69,.064,.018,4.90);
+ for(const dx of [-.59,.59])c(gold,7.83+dx,.016,.2,.064,.018,11.9);
 }

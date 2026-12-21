@@ -11,7 +11,7 @@ const orderedQuestProgress=(stages,current)=>questProgress(stages.indexOf(curren
 
 const khhStates=['new','checked-in','screened','cleared','boarded'];
 const stepsById={
- 'tpe-t1-departure':['在一航 1F 報到櫃台領登機證','搭電梯上 3F 安檢','完成證照查驗','在 A 或 B 區的遊戲登機門登機','在登機門選擇返抵桃園','在 2F 完成入境證照查驗','在 1F 行李轉盤領行李','到公共接機大廳回報'],
+ 'tpe-t1-departure':['在一航 1F 報到櫃台領登機證','搭登機手扶梯上 3F 安檢','完成證照查驗','在 A 或 B 區的遊戲登機門登機','在登機門選擇返抵桃園','在 2F 完成入境證照查驗','在 1F 行李轉盤領行李','到公共接機大廳回報'],
  'khh-departure':['在 3F A 櫃領登機證','通過模擬安檢','通過模擬證照查驗','到東翼 23 號門搭 ER021'],
  'tpe-round-trip':['在二航報到櫃台領登機證','找安檢引導員','到證照查驗服務台','在 C 區遊戲登機門登機','在登機門選擇返抵桃園','前往 2F 入境證照查驗','在 1F 行李轉盤領行李','到公共接機大廳回報'],
  'starter-practice':['到接駁站接下委託','向接駁車旁的司機回報'],

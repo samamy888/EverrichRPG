@@ -3,9 +3,9 @@ import {tpeA12} from './taoyuan-transport.js';
 import {t1Control} from './tpe-t1-journey.js';
 // Game schematic only. Keep floor connections and wing order, not measured positions.
 const sections=Object.freeze({
- t1a:{d:'M49 62H369L386 78V130L367 148H51L34 130V81Z',tone:'tpe3f-dPier',plot:[66,118,350,133]},
- [t1Control]:{d:'M146 145H274V164H297V240H275V264H146V242H124V164H146Z',tone:'tpe-plan-security-room',plot:[151,204,268,231]},
- t1gates:{d:'M49 258H369L386 276V330L367 348H52L34 330V278Z',tone:'tpe3f-gateWalk',plot:[65,316,352,335]},
+ t1gates:{d:'M49 62H369L386 78V130L367 148H51L34 130V81Z',tone:'tpe3f-dPier',plot:[66,118,350,133]},
+ [t1Control]:{d:'M146 145H274V164H297V240H275V264H146V242H124V164H146Z',tone:'tpe-plan-security-room',plot:[135,151,275,257]},
+ t1a:{d:'M49 258H369L386 276V330L367 348H52L34 330V278Z',tone:'tpe3f-gateWalk',plot:[65,316,352,335]},
  [tpeA12]:{d:'M53 65H367L386 85V153L369 173H52L34 156V83Z',tone:'tpe-plan-mrt',plot:[60,129,358,150]}
 });
 export const usesTpeT1Plan=zone=>Object.hasOwn(sections,zone);
@@ -25,7 +25,7 @@ export function drawTpeT1Plan(doc,{current,position,bounds,level}={}){
   if(body)n.textContent=body;
   return n;
  };
- const svg=el('svg',{viewBox:'0 0 420 '+height,class:'tpe3f-drawing',role:'img','aria-label':station?'機捷 A12 遊戲月台，往一航報到大廳或搭車到二航':'桃園第一航廈 3F 遊戲地圖：一樓電梯、出境安檢與 A、B 區遊戲登機門'});
+ const svg=el('svg',{viewBox:'0 0 420 '+height,class:'tpe3f-drawing',role:'img','aria-label':station?'機捷 A12 遊戲月台，往一航報到大廳或搭車到二航':'桃園第一航廈 3F 遊戲地圖：登機手扶梯、出境安檢與 A、B 區遊戲登機門'});
  const put=(...args)=>svg.append(el(...args));
  const rect=(x,y,width,height,cls,rx=5)=>put('rect',{x,y,width,height,rx,class:cls});
  const txt=(x,y,copy,cls='tpe3f-small')=>put('text',{x,y,class:cls,'text-anchor':'middle','dominant-baseline':'central'},copy);
@@ -41,13 +41,14 @@ export function drawTpeT1Plan(doc,{current,position,bounds,level}={}){
   txt(210,188,'出口往一航 1F 報到大廳');
  }else{
   txt(210,27,'第一航廈 3F 出境','tpe3f-band');
-  ink('M50 119H370 M210 131V164 M210 241V283 M48 321H372');
-  for(const [zone,label,y] of [['t1a','A 區候機',89],['t1gates','B 區候機',285]]){
+  ink('M50 119H370 M257 131V283 M138 204H257 M48 321H372');
+  for(const [zone,label,y] of [['t1gates','B 區候機',89],['t1a','A 區候機',285]]){
    txt(106,y,label,'tpe3f-label');txt(293,y,label[0]+' 區遊戲登機門');
    for(const x of [67,88,109,131,153,236,258,280,302,324,346])rect(x,y+13,9,6,'tpe3f-seat',1);
   }
-  txt(210,177,'出境安檢','tpe3f-label');txt(210,197,'安檢 → 證照查驗');
-  rect(137,216,24,19,'tpe3f-service-icon',3);txt(149,225,'升','tpe3f-gate-text');txt(209,232,'電梯下 1F');
+  txt(207,184,'安檢 → 證照查驗');
+  for(const y of [189,221])txt(136,y,'←');
+  txt(201,225,'手扶梯下 1F');
   txt(210,370,'遊戲動線 · 非實測比例','tpe3f-band');
  }
  const pin=ids.includes(current)?tpeT1Position(current,position,bounds):null;

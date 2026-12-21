@@ -5,7 +5,7 @@ export const t1ControlRoom=Object.freeze({
  template:'terminal',title:'一航出境安檢大廳',tag:'T1 / DEPARTURE CONTROL',
  subtitle:'遊戲安檢 → 證照查驗 → A／B 候機區',
  bounds:t1ControlBounds,spawn:{x:-8.25,z:.25,yaw:Math.PI/2},points:[],
- blocks:[{minX:-10.5,maxX:10.5,minZ:-6.4,maxZ:-2.85}],
+ blocks:[{minX:-10.5,maxX:5.7,minZ:-6.4,maxZ:-2.85}],
  style:{floor:0xdfded7,sky:0xc0cdd1,roof:false,rearWall:false,clearHeight:4.8},
  crowd:[
   {...clerk(-4.3,-1.63,'security'),name:'陳以琳'},

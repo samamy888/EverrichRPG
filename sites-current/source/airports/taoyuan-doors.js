@@ -16,6 +16,12 @@ import {curb} from '../curb-layout.js';
 const up=(source,to,edge,dir,axis,center,fromFloor,toFloor,label)=>Object.freeze({
  ...door(source,to,edge,dir,axis,center,'lift'),fromFloor,toFloor,label
 });
+// Pair each escalator with its return using the floor transition.
+const boarding=ascending=>t1Hall.boardingX.map((x,i)=>Object.freeze({
+ ...(ascending?up('t1hall',t1Control,t1Hall.boardingZ,-1,'z',x,'1F','3F','3F 出境安檢'):
+ up(t1Control,'t1hall',t1ControlBounds.minX+.16,-1,'x',i?2.35:-1.65,'3F','1F','1F 報到大廳')),
+ pair:'t1-boarding-'+i,escalator:true,width:.78
+}));
 // Authored game routes; not real airport navigation data.
 export const taoyuanDoors=Object.freeze({
  plaza:[door('plaza',tpeA13,-10.04,-1),door('plaza','t2hall',curb.facadeZ,-1,'z',curb.doorX)],
@@ -24,9 +30,9 @@ export const taoyuanDoors=Object.freeze({
  atrium:[door('atrium',tpeCheckpoint,-11.34,-1),door('atrium','terminal',11.34,1)],
  [tpeA12]:[door(tpeA12,'t1hall',-10.04,-1)],
  [tpeA13]:[door(tpeA13,'t2hall',10.04,1),door(tpeA13,'plaza',5.19,1,'z',-3.85)],
- t1hall:[door('t1hall',tpeA12,-t1Hall.sideDoorX,-1),up('t1hall',t1Control,t1Hall.liftX,1,'x',t1Hall.liftZ,'1F','3F','3F 出境安檢'),door('t1hall',t1Curb,t1Hall.aDoorZ,1,'z',t1Hall.streetDoorX)],
+ t1hall:[door('t1hall',tpeA12,-t1Hall.sideDoorX,-1),...boarding(true),door('t1hall',t1Curb,t1Hall.aDoorZ,1,'z',t1Hall.streetDoorX)],
  [t1Curb]:[Object.freeze({...door(t1Curb,'t1hall',t1CurbBounds.minZ+.16,-1,'z',0),authoredFrame:true})] ,
- [t1Control]:[up(t1Control,'t1hall',t1ControlBounds.minX+.16,-1,'x',.25,'3F','1F','1F 報到大廳'),door(t1Control,'t1gates',t1ControlBounds.maxX-.16,1),door(t1Control,'t1a',t1ControlBounds.maxZ-.16,1,'z',0)],
+ [t1Control]:[...boarding(false),door(t1Control,'t1gates',t1ControlBounds.minZ+.16,-1,'z',7.83),door(t1Control,'t1a',t1ControlBounds.maxZ-.16,1,'z',7.83)],
  t1a:[door('t1a',t1Control,aGateX,-1)],
  t1gates:[door('t1gates',t1Control,-13.44,-1,'x',1.96)],
  terminal:[door('terminal','atrium',-t2CorridorEdges.terminal.side,-1),door('terminal','gateWalk',t2CorridorEdges.terminal.side,1),door('terminal','garden',t2CorridorEdges.terminal.front,1,'z',1.35)],

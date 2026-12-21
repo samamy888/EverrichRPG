@@ -2,7 +2,7 @@
 const bounds=Object.freeze({minX:-17,maxX:17,minZ:-8.2,maxZ:7.2});
 export const t1Hall=Object.freeze({
  bounds, sideDoorX:bounds.maxX-.16, aDoorZ:bounds.maxZ-.16,
- streetDoorX:0,liftX:bounds.maxX-.16,liftZ:.25,
+ streetDoorX:0,boardingX:Object.freeze([-8.55,8.55]),boardingZ:bounds.minZ+.16,
  aisle:Object.freeze({minZ:-1.70,maxZ:2.5}), counterZ:-5.55, deskHalfWidth:1.90,
  queueFar:-4.96,queueNear:-2.59
 });
@@ -55,7 +55,7 @@ export function dressT1Hall({T,g,scene,box,disc,sign}){
   }
  }
  c(0x879ea3,0,4.63,b.minZ-.035,width+.22,.17,.23);
- for(const x of [-14.58,-8.54,-2.8,2.8,8.54,14.58]){
+ for(const x of [-14.58,-2.8,2.8,14.58]){
   // Slender columns sit at the back wall, outside the playable circulation.
   disc(g,steel,x,2.47,b.minZ-.01,.42,4.94,.42);
   rib([x,4.09,b.minZ],[x-.56,5.13,b.minZ+.89],steel,.144);
@@ -66,7 +66,7 @@ export function dressT1Hall({T,g,scene,box,disc,sign}){
  sign(g,'一航遊戲報到',-6.0,2.37,-1.68,2.52,'#345f60');
  sign(g,'1F 室外路緣',0,2.62,4.90,3.35,'#29465a');
  sign(g,'← 航廈轉乘',-14.19,2.95,-3.97,3.60,'#29465a');
- sign(g,'電梯往 3F 安檢 →',14.19,2.95,-3.97,3.60,'#29465a');
+ for(const x of t1Hall.boardingX)sign(g,'↑ 登機手扶梯 3F',x,2.95,-3.97,2.45,'#29465a');
 
  for(const {x,letter} of t1Banks){
   c(wood,x,.48,counterZ,deskHalfWidth*2,.92,1.02).name='T1 · check-in bank';

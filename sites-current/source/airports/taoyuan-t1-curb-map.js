@@ -8,11 +8,11 @@ export function drawT1CurbPlan(doc,{current,position}={}){
   for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
   if(copy)n.textContent=copy;return n;
  };
- const svg=el('svg',{class:'tpe3f-drawing',viewBox:'0 0 420 355',role:'img','aria-label':'桃園一航 1F 遊戲地圖：室外計程車、室內報到大廳、往 3F 安檢電梯和 A12 機捷'});
+ const svg=el('svg',{class:'tpe3f-drawing',viewBox:'0 0 420 355',role:'img','aria-label':'桃園一航 1F 遊戲地圖：室外計程車、室內報到大廳、往 3F 安檢手扶梯和 A12 機捷'});
  const put=(...p)=>svg.append(el(...p));
  const rect=(x,y,w,h,className,rx=5)=>put('rect',{x,y,width:w,height:h,rx,class:className});
  const txt=(x,y,copy,cls='tpe3f-small')=>put('text',{x,y,class:cls,'text-anchor':'middle','dominant-baseline':'central'},copy);
- const px=(x,b)=>58+unit(x,b.minX,b.maxX)*304,py=(z,b)=>b===t1CurbBounds?227+unit(z,b.minZ,b.maxZ)*75:103+unit(z,b.minZ,b.maxZ)*100;
+ const px=(x,b)=>58+unit(x,b.minX,b.maxX)*304,py=(z,b)=>b===t1CurbBounds?227+unit(z,b.minZ,b.maxZ)*75:86+unit(z,b.minZ,b.maxZ)*100;
  rect(0,0,420,355,'tpe3f-paper',0);
  txt(210,27,'第一航廈 1F','tpe3f-band');
  tpePlanGrid(svg,el,'tpe-t1-curb-grid',420,355);
@@ -25,8 +25,14 @@ export function drawT1CurbPlan(doc,{current,position}={}){
   const cx=px(x,t1Hall.bounds);
   rect(cx-15,101,30,19,'tpe3f-services',3);txt(cx,110,letter,'tpe3f-small');
  }
- rect(339,145,24,19,'tpe3f-service-icon',3);
- txt(351,154,'升','tpe3f-gate-text');txt(332,174,'往 3F 安檢');
+ for(const x of t1Hall.boardingX){
+  const cx=px(x,t1Hall.bounds);
+  rect(cx-11,73,22,19,'tpe3f-service-icon',3);
+  txt(cx,82,'↑','tpe3f-gate-text');
+  put('path',{d:'M'+cx+' 93V164',class:'tpe-plan-centreline'});
+ }
+ txt(210,145,'登機手扶梯往 3F 安檢');
+ txt(210,44,'遊戲櫃台分組 · 實際櫃號待確認');
  txt(80,174,'往 A12 月台');txt(210,231,'1F 室內入口');
  txt(117,253,'室外路緣','tpe3f-label');txt(px(t1CurbTaxi.x,t1CurbBounds),264,'計程車','tpe3f-label');
  rect(27,316,366,25,'tpe3f-road');

@@ -18,7 +18,7 @@ test('T1 shows check-in only on 1F, control and gates on 3F, separate A12',()=>{
  assert.deepEqual(areas(train),['tpe-mrt-a12']);
  assert.ok(taoyuanDoors['tpe-mrt-a12'].some(d=>d.to==='t1hall'));
  assert.ok(first.kids.some(n=>n.textContent?.includes('往 3F 安檢')));
- assert.ok(third.kids.some(n=>n.textContent?.includes('電梯下 1F')));
+ assert.ok(third.kids.some(n=>n.textContent?.includes('手扶梯下 1F')));
  assert.equal(terminalPlanFor('t1hall').floor,'1F');
  assert.equal(terminalPlanFor('tpe-mrt-a12').floor,'A12');
 });

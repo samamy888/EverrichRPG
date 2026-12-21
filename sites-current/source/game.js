@@ -434,7 +434,7 @@ function activePoints(id){
  const walks=passagesFor(id,olderB);
  base=airportSession.points(id,state,base);
  const manual=base.filter(p=>!(p.id==='travel'&&walks.some(w=>w.to===p.target))&&!(id==='terminal'&&(p.id==='walk'||p.target==='t2hall'))&&!(id==='gateWalk'&&p.id==='shops')&&!(id==='forest'&&p.id==='return'));
- return [...manual,...walks.map(w=>({...worldAt(w,-.45),h:w.label??('往'+placeTitle(w.to)),id:'passage',target:w.to,kind:w.kind,arch:w.kind==='arch'}))];
+ return [...manual,...walks.map(w=>({...worldAt(w,-.45),h:w.label??('往'+placeTitle(w.to)),id:'passage',target:w.to,kind:w.kind,escalator:w.escalator,arch:w.kind==='arch'}))];
 }
 function drawPassages(zone){
  const list=passagesFor(zone,olderB).filter(p=>p.kind!=='arch');
@@ -482,7 +482,7 @@ function startPassage(edge){
  if(lift){
   ui.passageVeil.dataset.active='lift';
   ui.passageVeil.style.opacity='1';
-  ui.passageFloor.textContent='電梯 · '+edge.fromFloor+' → '+edge.toFloor;
+  ui.passageFloor.textContent=(edge.escalator?'登機手扶梯 · ':'電梯 · ')+edge.fromFloor+' → '+edge.toFloor;
  }
  nearby=null;ui.prompt.hidden=true;ui.act.disabled=true;
 }
@@ -2060,7 +2060,7 @@ function tick(dt){
   const ridingB=isB(mode)&&onBelt(playerPos),northRide=isNorth(mode)?northBeltAt(playerPos):null, dRide=fullArt&&mode==='dPier'&&dRideAt(playerPos);
  ui.prompt.hidden=!focusVisible||(!nearby&&!ridingB&&!northRide&&!dRide&&!roomBelt);
  ui.prompt.dataset.kind=boardingMrt?'mrt':nearby?.id==='escalator'?'escalator':nearby?.peer?'player-interaction':action?'interaction':'navigation';
- if(nearby)ui.prompt.textContent=boardingMrt?(touchControl.matches?'':'E · ')+nearby.h:nearby.id==='escalator'?(touchControl.matches?'走上踏板或點按搭乘':'走上踏板或按 E 搭乘')+' · '+nearby.h:nearby.id==='passage'?((nearby.kind==='lift'?'走進電梯':nearby.kind==='stairs'?'沿樓梯下樓':nearby.arch?'穿過拱門':'穿過大門')+' · '+nearby.h):(touchControl.matches?'':'E · ')+actionLabel;
+ if(nearby)ui.prompt.textContent=boardingMrt?(touchControl.matches?'':'E · ')+nearby.h:nearby.id==='escalator'?(touchControl.matches?'走上踏板或點按搭乘':'走上踏板或按 E 搭乘')+' · '+nearby.h:nearby.id==='passage'?((nearby.escalator?'搭登機手扶梯':nearby.kind==='lift'?'走進電梯':nearby.kind==='stairs'?'沿樓梯下樓':nearby.arch?'穿過拱門':'穿過大門')+' · '+nearby.h):(touchControl.matches?'':'E · ')+actionLabel;
  else if(ridingB)ui.prompt.textContent='電動步道 · 往 B 區';
  else if(dRide)ui.prompt.textContent='電動步道 · 往北廊方向';
  else if(roomBelt)ui.prompt.textContent=roomBelt.label??'電動步道';

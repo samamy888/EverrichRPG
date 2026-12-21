@@ -23,7 +23,7 @@ const defs={
  atriumDeck:['二航中庭上層','T2 / ATRIUM DECK','沿著玻璃欄杆看中庭，到左側搭下行電扶梯','上層走道・觀景欄杆',['atrium']],
  [tpeA12]:[tpeMrtRooms[tpeA12].title,tpeMrtRooms[tpeA12].tag,tpeMrtRooms[tpeA12].subtitle,'機捷月台',['t1hall']],
  [tpeA13]:[tpeMrtRooms[tpeA13].title,tpeMrtRooms[tpeA13].tag,tpeMrtRooms[tpeA13].subtitle,'機捷月台',['t2hall','plaza']],
- t1hall:['一航 1F 報到大廳','T1 / 1F CHECK-IN','在一樓領登機證，再搭電梯上三樓安檢','第一航廈・1F 報到大廳',[tpeA12,t1Control,t1Curb]],
+ t1hall:['一航 1F 報到大廳','T1 / 1F CHECK-IN','在一樓領登機證，再搭登機手扶梯上三樓安檢','第一航廈・1F 報到大廳',[tpeA12,t1Control,t1Curb]],
  [t1Control]:['一航 3F 出境安檢','T1 / 3F DEPARTURE CONTROL','先做遊戲安檢，再到證照查驗；之後前往 A／B 區','一航・出境安檢',['t1hall','t1gates','t1a']],
  t1a:['一航 A 區候機廊','T1 / CONCOURSE A','走過藍燈廊道，從樓梯下到 A1–A3 候機室','A1–A3 候機室',[t1Control]],
  t1gates:['一航 B 區候機廊','T1 / GATES B','繞著玻璃窗走，在候機座椅休息','候機座位・觀景窗',[t1Control]],
