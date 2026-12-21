@@ -13,11 +13,12 @@ import {passageLanding,passagesFor} from '../walk-passages.js';
 
 test('each hall connects to just its own platform, with its shortcut boarding routed across',()=>{
  for(const [from,own,to] of [['t1hall',tpeA12,tpeA13],['t2hall',tpeA13,tpeA12]]){
-  const point=nearbyFixture(poiFor(from),extraArrival,()=>false);
+  const point=nearbyFixture(poiFor(from),from==='t1hall'?{x:1.40,z:7.84}:extraArrival,()=>false);
   assert.equal(point?.id,tpeTransferFixture);
   assert.equal(interactionTarget(point,{...extraArrival,name:'旅客'},extraArrival),point);
   assert.deepEqual(tpeBoardingOptions(from).map(p=>p.target),[to]);
-  const entry=passagesFor(from).find(p=>p.to===own);
+  const platformEntrance=from==='t1hall'?'tpe-t1-public-b2':from;
+  const entry=passagesFor(platformEntrance).find(p=>p.to===own);
   assert.ok(entry);
   assert.ok(!passagesFor(from).some(p=>p.to===to));
   const landing=passageLanding(entry,entry.center);

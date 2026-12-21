@@ -1,5 +1,6 @@
 import {tpeA12,tpeA13,tpeMrtBounds} from './airports/taoyuan-transport.js';
 import {tpeMrtRooms} from './airports/taoyuan-mrt-art.js';
+import {t1PublicB1,t1PublicB2,t1Public4F} from './airports/taoyuan-t1-public-levels.js';
 import {t1Curb} from './airports/taoyuan-t1-curb.js';
 import {markSeat} from './engine/seat-interaction.js';
 import {t1ControlBounds} from './airports/taoyuan-t1-control.js';
@@ -7,7 +8,7 @@ import {t1Control} from './airports/tpe-t1-journey.js';
 import {tpeCheckpoint,tpeCheckpointBounds} from './airports/taoyuan-checkpoint.js';
 import {tpeTerminalTransferPoints} from './airports/taoyuan-terminal-ride.js';
 import {dPierLayout} from './airports/taoyuan-d-pier.js';
-import {tpePublicDining,tpeNorthDeck,tpeSouthDeck} from './airports/taoyuan-public-upper.js';
+import {tpePublicDining,tpeNorthDeck,tpeSouthDeck,t2PublicB2} from './airports/taoyuan-public-upper.js';
 import {dressT1Hall,t1Hall} from './airports/taoyuan-t1-hall.js';
 import {tpeHallLayout} from './tpe-hall-layout.js';
 import {tpeHallInfo} from './tpe-hall-layout.js';
@@ -21,9 +22,9 @@ const defs={
  [tpeCheckpoint]:['二航出境安檢大廳','T2 / DEPARTURE CONTROL','先完成遊戲安檢，再往證照查驗','出境安檢與證照查驗',['t2hall','atrium']],
  atrium:['二航挑高中庭','T2 / ATRIUM','從右側大門往免稅街，或搭上行電扶梯','藍色採光頂・鋼桁架・瀑布牆',[tpeCheckpoint,'terminal','atriumDeck']],
  atriumDeck:['二航中庭上層','T2 / ATRIUM DECK','沿著玻璃欄杆看中庭，到左側搭下行電扶梯','上層走道・觀景欄杆',['atrium']],
- [tpeA12]:[tpeMrtRooms[tpeA12].title,tpeMrtRooms[tpeA12].tag,tpeMrtRooms[tpeA12].subtitle,'機捷月台',['t1hall']],
- [tpeA13]:[tpeMrtRooms[tpeA13].title,tpeMrtRooms[tpeA13].tag,tpeMrtRooms[tpeA13].subtitle,'機捷月台',['t2hall','plaza']],
- t1hall:['一航 1F 報到大廳','T1 / 1F CHECK-IN','在一樓領登機證，再搭登機手扶梯上三樓安檢','第一航廈・1F 報到大廳',[tpeA12,t1Control,t1Curb]],
+ [tpeA12]:[tpeMrtRooms[tpeA12].title,tpeMrtRooms[tpeA12].tag,tpeMrtRooms[tpeA12].subtitle,'機捷月台',[t1PublicB2]],
+ [tpeA13]:[tpeMrtRooms[tpeA13].title,tpeMrtRooms[tpeA13].tag,tpeMrtRooms[tpeA13].subtitle,'機捷月台',['t2hall','plaza',t2PublicB2]],
+ t1hall:['一航 1F 報到大廳','T1 / 1F CHECK-IN','在一樓領登機證，再搭登機手扶梯上三樓安檢','第一航廈・1F 報到大廳',[t1PublicB1,t1Control,t1Curb,t1Public4F]],
  [t1Control]:['一航 3F 出境安檢','T1 / 3F DEPARTURE CONTROL','先做遊戲安檢，再到證照查驗；之後前往 A／B 區','一航・出境安檢',['t1hall','t1gates','t1a']],
  t1a:['一航 A 區候機廊','T1 / CONCOURSE A','走過藍燈廊道，從樓梯下到 A1–A3 候機室','A1–A3 候機室',[t1Control]],
  t1gates:['一航 B 區候機廊','T1 / GATES B','繞著玻璃窗走，在候機座椅休息','候機座位・觀景窗',[t1Control]],

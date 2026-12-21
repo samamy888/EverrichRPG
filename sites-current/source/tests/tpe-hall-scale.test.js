@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three/webgpu';
 import {buildAirportZone,extraBounds,poiFor} from '../airport-world.js';
-import {tpeHallLayout,hallBanks,tpeHallBlocked,tpeHallBlocks,tpeEntryCeiling,tpeHallInfo} from '../tpe-hall-layout.js';
+import {tpeHallLayout,hallBanks,tpeHallBlocked,tpeHallBlocks,tpeEntryCeiling,tpeHallInfo,tpeHallKiosks} from '../tpe-hall-layout.js';
 import {tpePoints,tpeCheckpoint} from '../airports/taoyuan-journey.js';
 import {curb} from '../curb-layout.js';
 import {entranceBlocked} from '../passage-entrance.js';
@@ -15,7 +15,8 @@ test('the dedicated hall builds four separate fixture banks from the shared layo
  buildAirportZone('t2hall',{g:group,scene,T,box,disc:box,sign:()=>new T.Object3D()});
  assert.deepEqual(group.children.filter(o=>o.name==='TPE CHECK-IN · separate island').map(o=>o.position.x),hallBanks.map(b=>b.x));
  assert.ok(group.children.some(o=>o.userData.dim?.[0]>=34));
- assert.equal(tpeHallBlocks.length,13);
+ assert.equal(tpeHallBlocks.length,13+tpeHallKiosks.length);
+ assert.ok(tpeHallKiosks.every(k=>tpeHallBlocked(k.x,k.z)&&group.getObjectByName(k.id)));
  assert.equal(extraBounds.t2hall,tpeHallLayout.bounds);
  assert.ok(tpeHallLayout.concourse.maxZ-tpeHallLayout.concourse.minZ>4);
 });

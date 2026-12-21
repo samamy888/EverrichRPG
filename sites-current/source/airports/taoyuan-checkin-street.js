@@ -1,5 +1,6 @@
+import {drawSpatialSolids} from '../engine/terminal-space.js';
 import {curb} from '../curb-layout.js';
-import {hallBanks,tpeHallLayout,tpeEntryCeiling,tpeHallInfo} from '../tpe-hall-layout.js';
+import {hallBanks,tpeHallLayout,tpeEntryCeiling,tpeHallInfo,tpeHallSpace,tpeHallKiosks} from '../tpe-hall-layout.js';
 export {hallBanks,tpeHallBlocks,tpeHallBlocked} from '../tpe-hall-layout.js';
 // The roof and check-in islands are stylized; no brand/real counter
 // assignment is asserted by the game's four functional banks.
@@ -22,6 +23,13 @@ export function dressCheckinStreet({T,g,box,disc,sign,gray=false}){
  const use=(paint,grey)=>gray?grey:paint;
  const c=(...args)=>box(g,...args);
  const dark=use(0x3f5964,0x717579),trim=use(0xa9bac0,0xaeb0b2),blue=gray?'#616468':'#244b74';
+ drawSpatialSolids(tpeHallSpace,{g,box});
+ for(const k of tpeHallKiosks){
+  c(0xaedadd,k.x,1.12,k.z+.26,.35,.25,.055,true);
+  c(0xd4dfde,k.x,1.26,k.z,.52,.12,.50);
+ }
+ for(const x of [-8.1,0,8.1])sign(g,'自助報到 · Self Check-in',x,2.04,-13.18,2.26,blue);
+
  c(0x758894,0,-.29,mid,len+.7,.42,depth+.6);
  for(let x=b.minX+1;x<b.maxX;x+=2)for(let z=b.minZ+1;z<b.maxZ;z+=2){
   const dz=Math.min(2,b.maxZ-(z-1));

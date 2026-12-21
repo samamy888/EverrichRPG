@@ -1,3 +1,5 @@
+import {t2ArrivalSpaces} from './taoyuan-arrivals.js';
+import {svgSpaceRect} from '../engine/terminal-space.js';
 import {tpeSpatialArea,tpePlanGrid,insetPlanShape} from './taoyuan-spatial-map.js';
 import {tpePublicDining,tpeNorthDeck,tpeSouthDeck} from './taoyuan-public-upper.js';
 import {t1Rooms,t1Template,tpeArrivalLounge,tpeBaggageHall,tpeMeetingHall} from './taoyuan-journey.js';
@@ -17,6 +19,7 @@ const norm=(v,a,b)=>Number.isFinite(v)&&Number.isFinite(a)&&Number.isFinite(b)&&
 export function tpeOtherLevelPosition(current,position,bounds,level){
  const f=Object.hasOwn(frames,current)?frames[current]:null;
  if(!f||f[0]!==level)return null;
+ if(t2ArrivalSpaces[current])return t2ArrivalSpaces[current].project(position?.x,position?.z);
  const [,x,y,w,h]=f;
  return {x:x+15+(w-30)*norm(position?.x,bounds?.minX,bounds?.maxX),y:y+33+(h-48)*norm(position?.z,bounds?.minZ,bounds?.maxZ)};
 }
@@ -33,7 +36,7 @@ export function drawTpeOtherLevel(doc,{current,position,bounds,level,t1=false}={
  const outlines={
   [tpeBaggageHall]:'M42 76H165L179 96V203L166 222H29V98Z',
   [tpeMeetingHall]:'M261 76H372L394 100V184L376 222H245V94Z',
-  [tpeArrivalLounge]:'M155 61H265L283 78V222L266 239H137V83Z',
+  [tpeArrivalLounge]:'M150 62H270V94H367V126H289V166H370V206H267V239H146V207H58V166H130V126H58V94H150Z',
   atriumDeck:'M48 87H374L388 101V149L371 169H53L31 151V108Z',
   garden:'M251 78H391V195L372 213H220V112Z',
   [tpeNorthDeck]:'M29 93L52 76H193V202L172 222H26Z',
@@ -45,7 +48,7 @@ export function drawTpeOtherLevel(doc,{current,position,bounds,level,t1=false}={
  // Sketch the authored passenger areas; these are not measured dimensions.
  if(level==='1F'){
   routes('M151 148H270');room(tpeBaggageHall,'tpe3f-terminal');room(tpeMeetingHall,'tpe3f-t2hall');
-  for(const x of [61,119]){rect(x,123,27,54,'tpe3f-seat',12);rect(x+6,131,15,38,'tpe-plan-queue',7);}
+  for(const belt of t2ArrivalSpaces[tpeBaggageHall].solids){const a=svgSpaceRect(t2ArrivalSpaces[tpeBaggageHall],belt);rect(a.x,a.y,a.width,a.height,'tpe3f-seat',6);}
   for(const x of [261,342])rect(x,174,30,11,'tpe3f-seat',3);
   rect(280,126,71,12,'tpe3f-services',3);
   path('M269 217H373 M280 154H358','tpe-plan-glass');
@@ -56,7 +59,8 @@ export function drawTpeOtherLevel(doc,{current,position,bounds,level,t1=false}={
  }else if(level==='2F'){
   room(tpeArrivalLounge);path('M210 94V225','tpe3f-path');path('M210 90V224','tpe-plan-centreline');
   for(let i=0;i<4;i++)path(`M199 ${173+i*5}h22`,'tpe-plan-queue-line');
-  for(const x of [153,253])for(let y=94;y<225;y+=24)rect(x,y,14,8,'tpe3f-seat',2);
+  const space=t2ArrivalSpaces[tpeArrivalLounge];
+  for(const p of space.paths){const a=space.project(p.x,p.z),b=space.project(p.toX,p.toZ);path('M'+a.x+' '+a.y+'L'+b.x+' '+b.y,'tpe-plan-centreline');}
   text(210,76,'沿指標步行');text(210,133,'入境走廊','tpe3f-label');text(210,167,'遊戲旅客流程');text(210,209,'↓','tpe3f-switch');
   text(210,252,'沿遊戲樓梯下到 1F 行李提領');
  }else if(level==='deck'){

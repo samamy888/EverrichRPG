@@ -2,7 +2,7 @@ import {tpeA12,tpeA13} from './airports/taoyuan-transport.js';
 import {laneZ,laneHalfWidth,passagesFor,lateral,parallel} from './walk-passages.js';
 // Keep the visible opening and the walk trigger on exactly the same plane.
 const outer=2.15, frameDepth=.60;
-export const entranceTitles={'tpe-departure-checkpoint':'出境安檢大廳','tpe-t1-departure-control':'一航出境安檢大廳',plaza:'3F 下車區',[tpeA12]:'機捷 A12 月台',[tpeA13]:'機捷 A13 月台',t1hall:'一航 1F 報到大廳','tpe-t1-curb':'一航 1F 室外路緣',t1gates:'一航 B 區',t1a:'一航 A 區',t2hall:'二航報到大廳',atrium:'二航中庭',terminal:'二航免稅街',gateWalk:'C 區候機走廊',dPier:'D 區候機廊',north:'三航北廊廳',garden:'4F 空中花園',observation:'5F 觀景台'};
+export const entranceTitles={'tpe-departure-checkpoint':'出境安檢大廳','tpe-t1-departure-control':'一航出境安檢大廳',plaza:'3F 下車區',[tpeA12]:'機捷 A12 月台',[tpeA13]:'機捷 A13 月台',t1hall:'一航 1F 報到大廳','tpe-t1-curb':'一航 1F 室外路緣','tpe-t2-public-b1':'二航 B1 公共通道','tpe-t2-public-b2':'二航 B2 機捷及餐飲','tpe-t1-public-b1':'一航 B1 公共區','tpe-t1-public-b2':'一航 B2 機捷連通區','tpe-t1-public-4f':'一航 4F 公共走廊',t1gates:'一航 B 區',t1a:'一航 A 區',t2hall:'二航報到大廳',atrium:'二航中庭',terminal:'二航免稅街',gateWalk:'C 區候機走廊',dPier:'D 區候機廊',north:'三航北廊廳',garden:'4F 空中花園',observation:'5F 觀景台'};
 export function entranceBlocked(zone,x,z,olderB=false){
  const pos={x,z};
  return passagesFor(zone,olderB).some(p=>{
@@ -96,4 +96,34 @@ export function buildPassageEntrance({T,g,box,sign,p,label}){
  const wing=sign(frame,(d>0?'→ ':'← ')+label,x-d*.50,2.97,laneZ+1.47,2.84,'#124257');
  wing.scale.y=.68;
  return frame;
+}
+
+// Visible approach for the modeled T1 boarding pair. The same lane and edge
+// drive movement; floor transfer remains a short reduced-motion aware scene cut.
+export function buildBoardingEscalator({T,g,box,sign,p}){
+ const rail=new T.Group();rail.name='T1 · boarding escalator';g.add(rail);
+ const a= p.axis==='x'?{x:p.edge,z:p.center}:{x:p.center,z:p.edge};
+ rail.position.set(a.x,0,a.z);
+ rail.rotation.y=p.axis==='x'?p.dir*Math.PI/2:p.dir>0?0:Math.PI;
+ const asc=p.toFloor==='3F'?1:-1,run=3.6,rise=1.48,ks=[];
+ const c=(...args)=>box(rail,...args);
+ c(0x54737a,0,.012,-.35,1.45,.065,.71);
+ for(const x of [-.79,.79]){
+  const m=c(0x8ea6ae,x,.57+asc*rise*.48,run*.5,.095,.13,Math.hypot(run,rise));
+  m.rotation.x=-asc*Math.atan2(rise,run);
+  for(const z of [0,run*.43,run*.86])c(0x668085,x,.27+asc*rise*z/run,z,.092,.58,.092);
+ }
+ for(let i=0;i<13;i++){
+  const step=c(0x4c636a,0,.03,0,1.34,.11,run/13-.024);
+  const light=c(0xc5b778,0,.092,0,1.27,.02,.028,true);ks.push([step,light]);
+ }
+ sign(rail,'登機手扶梯 · '+p.toFloor,0,2.67,-.36,2.54,'#285769').rotation.y=Math.PI;
+ function animate(time){
+  for(let i=0;i<ks.length;i++){
+   const z=((i/ks.length+(time*.23)%1)%1)*run,[step,light]=ks[i];
+   step.position.z=z;step.position.y=.03+asc*rise*z/run;
+   light.position.z=z-.12;light.position.y=step.position.y+.066;
+  }
+ }
+ animate(0);return animate;
 }

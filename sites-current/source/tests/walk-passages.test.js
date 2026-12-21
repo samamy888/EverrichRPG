@@ -36,7 +36,7 @@ test('each ordinary link on the world map has a reciprocal doorway and an in-bou
 });
 test('both doorway orientations block side approaches but not the opening',()=>{
  for(const zone of zones)for(const p of passagesFor(zone).filter(e=>e.kind==='door')){
-  for(const side of [-1.26,1.26]){
+  for(const side of [-p.width-.16,p.width+.16]){
    const post=worldAt(p,0,side),outside=worldAt(p,.1,side);
    assert.ok(entranceBlocked(zone,post.x,post.z));
    assert.ok((parallel(p,limitAtPassageWalls(zone,outside))-p.edge)*p.dir<0);

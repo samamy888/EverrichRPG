@@ -15,7 +15,7 @@ test('each station renders its own name and only its opposite direction',()=>{
   assert.ok(!labels.includes('往 '+here.station));
   assert.ok(geo.some(m=>m.name==='TPE · Airport MRT body'));
   assert.ok(tpeMrtRooms[here.target].points.every(p=>p.h.endsWith(other.station)));
-  const exit=passagesFor(here.target).find(p=>p.to===here.hall);
+  const exit=passagesFor(here.target).find(p=>p.to===(here.target===tpeA12?'tpe-t1-public-b2':here.hall));
   assert.ok(Number.isFinite(passageLanding(exit,exit.center).x));
   assert.ok(passagesFor(here.target).every(p=>p.to!==other.hall&&p.to!==other.target));
  }

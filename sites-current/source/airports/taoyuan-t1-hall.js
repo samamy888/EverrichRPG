@@ -1,23 +1,45 @@
-// Original compressed game coordinates, not surveyed values or counter assignments.
-const bounds=Object.freeze({minX:-17,maxX:17,minZ:-8.2,maxZ:7.2});
-export const t1Hall=Object.freeze({
- bounds, sideDoorX:bounds.maxX-.16, aDoorZ:bounds.maxZ-.16,
- streetDoorX:0,boardingX:Object.freeze([-10.2,10.2]),boardingZ:bounds.minZ+.16,
- aisle:Object.freeze({minZ:-1.70,maxZ:2.5}), counterZ:-5.55, deskHalfWidth:1.90,
- queueFar:-4.96,queueNear:-2.59
-});
-export const t1Banks=Object.freeze([-14,-6.4,-2.1,2.1,6.4,14].map((x,i)=>Object.freeze({
- x,label:(2*i+1)+'／'+(2*i+2),checkinZ:-1.03,
- id:i===1?'tpe-t1-checkin':'tpe-t1-checkin-'+(2*i+1)
+import {defineTerminalSpace} from '../engine/terminal-space.js';
+
+// Game units, not surveyed dimensions. +X follows the hall north; +Z east.
+// Official 1F: public check-in is east of the central spine. Six counter
+// islands run east/west; their pairs increase from south to north.
+const bounds=Object.freeze({minX:-17,maxX:17,minZ:-8.2,maxZ:10.8});
+const boardingX=Object.freeze([-10.2,10.2]),boardingZ=bounds.minZ+.16;
+const bankZ=1.05,bankWidth=1.66,bankDepth=8.40,checkinZ=-4.05,clerkZ=-3.42;
+const bankFixtures=[-14,-8.4,-2.8,2.8,8.4,14].map((x,i)=>({
+ id:i===1?'tpe-t1-checkin':'tpe-t1-checkin-'+(2*i+1),type:'checkin-bank',
+ x,z:bankZ,checkinZ,clerkZ,number:2*i+1,label:(2*i+1)+'／'+(2*i+2)
+}));
+const boardingFixtures=boardingX.map((x,i)=>({
+ id:'t1-boarding-'+i,type:'boarding',x,z:boardingZ,approachZ:-6.10,side:i===0?'南側':'北側'
+}));
+const kiosks=bankFixtures.filter(bank=>bank.number%4===1).flatMap(bank=>[-.38,.38].map((offset,i)=>({
+ id:bank.id+'-kiosk-'+i,type:'kiosk',x:bank.x+offset,z:6.62,width:.40,depth:.38
 })));
-export const t1HallBlocks=Object.freeze(t1Banks.flatMap(({x})=>[
- {minX:x-1.93,maxX:x+1.93,minZ:t1Hall.counterZ-.53,maxZ:t1Hall.counterZ+.53},
- ...[-1.73,1.73].map(d=>({minX:x+d-.10,maxX:x+d+.10,minZ:t1Hall.queueFar,maxZ:t1Hall.queueNear}))
-]));
-export const t1HallBlocked=(x,z)=>t1HallBlocks.some(b=>x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ);
+const solids=[...bankFixtures.flatMap(bank=>[
+ {id:bank.id+'-desk',type:'desk',x:bank.x,z:bank.z,width:bankWidth,depth:bankDepth},
+ ...[-1,1].map(side=>({id:bank.id+'-queue-'+side,type:'queue-rail',x:bank.x+side*2.20,z:1.18,width:.12,depth:7.14}))
+]),...kiosks];
+export const t1HallSpace=defineTerminalSpace({
+ id:'t1hall',floor:'1F',bounds,solids,fixtures:[...bankFixtures,...boardingFixtures],
+ paths:[{id:'west-spine',x1:bounds.minX+.6,z1:-6.10,x2:bounds.maxX-.6,z2:-6.10},
+  {id:'curb-side',x1:bounds.minX+.6,z1:8.05,x2:bounds.maxX-.6,z2:8.05}],
+ map:{originX:121,originY:44,width:203,height:310,swapAxes:true,reverseZ:true}
+});
+export const t1Banks=Object.freeze(t1HallSpace.fixtures.filter(f=>f.type==='checkin-bank'));
+export const t1Boarding=Object.freeze(t1HallSpace.fixtures.filter(f=>f.type==='boarding'));
+export const t1Hall=Object.freeze({
+ bounds:t1HallSpace.bounds,sideDoorX:bounds.maxX-.16,aDoorZ:bounds.maxZ-.16,
+ streetDoorX:0,boardingX,boardingZ,
+ // West spine is the unobstructed path across all six rows and both boarding exits.
+ aisle:Object.freeze({minZ:-7.63,maxZ:-4.48}),
+ counterZ:bankZ,deskHalfWidth:bankWidth/2,queueFar:-2.39,queueNear:4.75
+});
+export const t1HallBlocks=t1HallSpace.blocks;
+export const t1HallBlocked=(x,z)=>t1HallSpace.blocked(x,z);
 
 export function dressT1Hall({T,g,scene,box,disc,sign}){
- const {bounds:b,aisle,counterZ,deskHalfWidth,queueFar,queueNear}=t1Hall;
+ const {bounds:b,aisle}=t1Hall;
  const c=(...p)=>box(g,...p);
  const width=b.maxX-b.minX,depth=b.maxZ-b.minZ,mid=(b.maxZ+b.minZ)/2;
  const steel=0xdde3e3,glass=0xb2cad1,wood=0xb49874,trim=0x57676c;
@@ -30,22 +52,32 @@ export function dressT1Hall({T,g,scene,box,disc,sign}){
    c((Math.round((x-b.minX+z-b.minZ)/2)%2)?0xdedbd3:0xd4d4cf,x+w*.5,-.038,z+d*.5,w-.019,.076,d-.019);
   }
  }
- for(const zz of [aisle.minZ,aisle.maxZ])c(0xa3b4b6,0,.012,zz,width-.26,.021,.063);
+ for(const zz of [aisle.minZ,aisle.maxZ,7.85])c(0x9caeae,0,.012,zz,width-.26,.021,.064);
  const rib=(a,b,color=steel,thick=.17)=>{
   const p=new T.Vector3(...a),q=new T.Vector3(...b),d=q.clone().sub(p),m=p.lerp(q,.5);
   const mesh=c(color,m.x,m.y,m.z,thick,d.length(),thick);
   mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return mesh;
  };
- // High curved profile and repeated silver frames with alternating skylights.
- // Keep the camera side open so the game floor stays readable from above.
+ // Stepped canopy and glazing modelled in game units; leave the camera side
+ // cut away while keeping both public circulation galleries readable.
  const roof=[[-8.39,4.77],[-6.15,6.26],[-3.87,7.02],[-1.60,7.19],[.4,6.94]];
  for(let i=0;i<=9;i++){
   const span=width/9,left=b.minX+i*span,x=left+span*.5;
   if(i<9){
-   c(glass,x,2.37,b.minZ-.105,span-.10,4.6,.13);
-   c(steel,x,1.04,b.minZ+.018,span,.094,.24);
+   // Do not fill the two modelled boarding thresholds with glazing.
+   const a=x-span*.5+.05,bx=x+span*.5-.05;
+   let spans=[[a,bx]];
+   for(const portal of t1Boarding)spans=spans.flatMap(([l,r])=>{
+    const lo=portal.x-1.25,hi=portal.x+1.25;
+    if(hi<=l||lo>=r)return [[l,r]];
+    return [[l,Math.min(r,lo)],[Math.max(l,hi),r]].filter(([u,v])=>v-u>.02);
+   });
+   for(const [l,r] of spans){
+    c(glass,(l+r)/2,2.37,b.minZ-.105,r-l,4.6,.13);
+    c(steel,(l+r)/2,1.04,b.minZ+.018,r-l,.094,.24);
+   }
   }
-  c(trim,left,2.55,b.minZ-.035,.13,5.1,.21);
+  if(!t1Boarding.some(f=>Math.abs(f.x-left)<1.25))c(trim,left,2.55,b.minZ-.035,.13,5.1,.21);
   for(let j=0;j<roof.length-1;j++){
    const [[za,ya],[zb,yb]]=roof.slice(j,j+2);
    const name=rib([left,ya,za],[left,yb,zb]);name.name='T1 · roof rib';
@@ -57,38 +89,51 @@ export function dressT1Hall({T,g,scene,box,disc,sign}){
    if(j%2===0)c(0xf2f6eb,x,y-.13,z,3.30,.031,.087,true);
   }
  }
- c(0x879ea3,0,4.63,b.minZ-.035,width+.22,.17,.23);
+ c(0x879ea3,0,4.78,b.minZ-.035,width+.22,.17,.23);
  for(const x of [-14.58,-2.8,2.8,14.58]){
-  // Slender columns sit at the back wall, outside the playable circulation.
-  disc(g,steel,x,2.47,b.minZ-.01,.42,4.94,.42);
+  disc(g,steel,x,2.47,b.minZ-.025,.42,4.94,.42);
   rib([x,4.09,b.minZ],[x-.56,5.13,b.minZ+.89],steel,.144);
   rib([x,4.09,b.minZ],[x+.56,5.13,b.minZ+.89],steel,.144);
  }
  sign(g,'第一航廈 1F　出境資訊',0,4.03,-7.61,6.25,'#27475a');
  sign(g,'報到櫃台　CHECK-IN',0,2.87,-7.58,4.28,'#456066');
- for(const x of t1Hall.boardingX){
-  for(const dx of [-.64,.64])c(0xb48b43,x+dx,.018,-4.60,.055,.016,6.2);
-  for(const z of [-2.2,-4.4,-6.6])for(const side of [-1,1])c(0xb48b43,x+side*.17,.02,z,.46,.018,.078).rotation.y=-side*.68;
+ for(const portal of t1Boarding){
+  const {x,z,approachZ}=portal;
+  for(const dx of [-.64,.64])c(0xb48b43,x+dx,.018,(z+approachZ)/2,.055,.016,approachZ-z);
+  for(const side of [-1,1])c(0xb48b43,x+side*.17,.02,approachZ,.46,.018,.078).rotation.y=-side*.68;
  }
- sign(g,'1F 室外路緣',0,2.62,4.90,3.35,'#29465a');
- sign(g,'← 航廈轉乘',-14.19,2.95,-3.97,3.60,'#29465a');
- for(const x of t1Hall.boardingX)sign(g,'↑ 登機手扶梯 3F',x,2.95,-3.97,2.45,'#29465a');
-
- for(const {x,label} of t1Banks){
-  c(wood,x,.48,counterZ,deskHalfWidth*2,.92,1.02).name='T1 · check-in bank';
-  c(0xe9e6dc,x,.962,counterZ,deskHalfWidth*2+.09,.12,1.10);
-  for(const offset of [-1.22,0,1.22]){
-   c(trim,x+offset,1.13,counterZ+.02,.54,.26,.14);
-   c(0x9bc2bc,x+offset,1.18,counterZ+.101,.42,.11,.026,true);
-  }
-  sign(g,'報到 '+label,x,2.34,counterZ-.31,3.15,'#365a58');
-  c(0xc5c8bc,x,.008,(queueFar+queueNear)/2,3.47,.014,queueNear-queueFar);
-  for(const side of [-1.73,1.73]){
-   c(0x596a6d,x+side,.63,(queueFar+queueNear)*.5,.035,.055,queueNear-queueFar);
-   for(const z of [queueFar,queueNear-0.065]){
-    disc(g,0x687a7c,x+side,.33,z,.057,.65,.057);
-    disc(g,0x8e999a,x+side,.023,z,.16,.043,.16);
+ sign(g,'1F 室外路緣',0,2.62,9.15,3.35,'#29465a');
+ sign(g,'← 航廈轉乘',-14.19,2.95,-4.75,3.60,'#29465a');
+ for(const portal of t1Boarding)
+  sign(g,'↑ '+portal.side+'登機手扶梯 3F',portal.x,2.95,-7.66,2.95,'#29465a');
+ for(const solid of t1HallSpace.solids){
+  const {x,z,width,depth}=solid;
+  if(solid.type==='desk'){
+   c(wood,x,.48,z,width,.92,depth).name='T1 · check-in bank';
+   c(0xe9e6dc,x,.962,z,width,.12,depth);
+   c(0xe4ccb2,x,.48,z-depth/2+.27,width,.94,.54);
+   for(const zz of [-1.5,.38,2.28,3.88])for(const side of [-1,1]){
+    c(trim,x+side*.47,1.13,z+zz,.24,.26,.43);
+    c(0x9bc2bc,x+side*.60,1.18,z+zz,.026,.11,.31,true);
    }
+   continue;
+  }
+  if(solid.type==='kiosk'){
+   c(0x879ba0,x,.69,z,width,1.34,depth).name='T1 · self check-in';
+   c(0x9bc2bc,x,1.08,z+depth/2+.01,.25,.23,.024,true);
+   continue;
+  }
+  c(0x596a6d,x,.63,z,width,.060,depth).name='T1 · queue rail';
+  for(const dz of [-depth/2+.05,0,depth/2-.05]){
+   disc(g,0x687a7c,x,.33,z+dz,.057,.65,.057);
+   disc(g,0x8e999a,x,.023,z+dz,.10,.043,.10);
+  }
+ }
+ for(const {x,z,number,label} of t1Banks){
+  for(const side of [-1,1])c(0xc5c8bc,x+side*1.50,.008,z,1.13,.014,7.09);
+  sign(g,'報到 '+label,x,2.34,z-bankDepth/2-0.00,2.45,'#365a58');
+  for(const [offset,num] of [[-.47,number],[.47,number+1]]){
+   sign(g,String(num),x+offset,1.53,z-bankDepth/2-.04,.60,'#355766');
   }
  }
 }

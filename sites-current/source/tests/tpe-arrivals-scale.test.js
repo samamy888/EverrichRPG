@@ -9,7 +9,7 @@ import {limitAtPassageWalls,passageCrossing,passageLanding} from '../engine/pass
 const blocked=(room,x,z)=>room.blocks.some(r=>insideRect(r,x,z));
 const open=(room,x,z)=>insideRect(room.bounds,x,z)&&!blocked(room,x,z);
 test('three TPE arrivals widen independently, with a clear centre and every fixture/crowd point reachable',()=>{
- const expected=[[tpeArrivalLounge,10.5,3.1],[tpeBaggageHall,24.8,3.1],[tpeMeetingHall,28,2.5]];
+ const expected=[[tpeArrivalLounge,15.2,3.1],[tpeBaggageHall,28.8,3.1],[tpeMeetingHall,28,2.5]];
  for(const [id,width,clearHalf] of expected){
   const room=rooms[id],b=room.bounds;
   assert.equal(b.maxX-b.minX,width,id);
@@ -50,9 +50,10 @@ test('wider shell paints both furniture groups while keeping the terminal thresh
  const box=(g,color,x,y,z,w,h,d)=>{const o={color,x,y,z,w,h,d,rotation:{}};g.push(o);return o;};
  const mock=(id)=>{const g=[]; rooms[id].decorate({g,id,room:rooms[id],box,disc:box,sign(){}});return g;};
  const corridor=mock(tpeArrivalLounge);
- assert.ok(corridor.some(o=>o.x>rooms[tpeArrivalLounge].bounds.maxX&&o.h===3));
+ assert.ok(corridor.some(o=>o.x>7.45&&o.h>3));
+ assert.ok(corridor.filter(o=>o.w>1&&o.h>2.8&&o.x!==0).length>=4);
  const baggage=mock(tpeBaggageHall);
- assert.equal(baggage.filter(o=>o.color===0x4b5658).length,6);
+ assert.equal(baggage.filter(o=>o.color===0x4b5658).length,12);
  const publicRoom=mock(tpeMeetingHall);
  const facade=publicRoom.filter(o=>o.color===0xd1d9d8);
  assert.ok(facade.length>10&&facade.every(o=>Math.abs(o.x)>2.5));

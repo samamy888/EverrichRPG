@@ -30,6 +30,7 @@ export const wardrobeCatalog=Object.freeze([
 const byId=new Map([...wardrobeCatalog,...starterCatalog].map(p=>[p.id,p]));
 export const wardrobeItem=id=>byId.get(id);
 const stocks=Object.freeze({
+ 'tpe-t1-travel':['navy-camera-bag','terminal-postcard','navy-watch'],
  terminal:['hat','berry-bomber','cloud-sneakers','navy-camera-bag','blue-trousers','jade-bracelet','navy-watch'],
  'arrivals-duty-free':['hat','cloud-sneakers','sand-camera-bag'],
  'central-gifts':['hat','harbor-cap','sage-bomber','sand-camera-bag','jade-bracelet','navy-watch'],

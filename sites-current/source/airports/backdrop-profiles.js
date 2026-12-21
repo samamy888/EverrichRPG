@@ -10,6 +10,7 @@ const horizon=opts=>view('roof',opts);
 export const taoyuanBackdrop=Object.freeze({
  plaza:view('tpe-curb',{side:1,edge:9.12,elevation:-.28}),
  transfer:view('rail',{side:-1,elevation:-.7}), t1hall:building(),'tpe-t1-curb':road({side:1,elevation:-.5}),'tpe-t1-departure-control':building(),
+ 'tpe-t2-public-b1':sheltered,'tpe-t2-public-b2':sheltered,'tpe-t1-public-b1':sheltered,'tpe-t1-public-b2':sheltered,'tpe-t1-public-4f':building(),
  t1a:apron({side:1,offset:7,elevation:-2.30}),t1gates:apron({offset:2,elevation:-.68}),
  t2hall:road({side:1,elevation:-.75}),'tpe-departure-checkpoint':building(), atrium:building(),atriumDeck:building({elevation:-2.1}),
  terminal:building(),gateWalk:apron({offset:2,elevation:-.77}),dPier:apron({offset:-3,elevation:-1.1}),

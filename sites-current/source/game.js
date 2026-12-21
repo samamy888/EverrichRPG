@@ -8,7 +8,9 @@ import {tpeBoardingOptions,tpeTerminalTransferPoints,tpeTransferFixture,tpeTrans
 import {dPierLayout} from './airports/taoyuan-d-pier.js';
 import {dressCorridorExpansion,t2CorridorEdges} from './airports/taoyuan-corridor-layout.js';
 import {t1DepartPoints} from './airports/tpe-t1-journey.js';
-import {t1HallBlocked} from './airports/taoyuan-t1-hall.js';
+import {buildT2WingWayfinding,t2WingBlocked,t2WingSpace} from './airports/taoyuan-t2-wing-space.js';
+import {buildT1WingPanels} from './airports/taoyuan-t1-wing-panels.js';
+import {t1HallBlocked,t1HallBlocks} from './airports/taoyuan-t1-hall.js';
 import {airportMapJump} from './airport-map-jump.js';
 import {renderPlayerCardEditor} from './player-card-editor.js';
 import {renderControlsHelp} from './controls-help.js';
@@ -100,7 +102,7 @@ import { dressTerminal } from './terminal-dress.js';
 import { installArt } from './art-direction.js';
 import { createMinimap } from './minimap.js';
 import { airportWorld, extraBounds, extraArrival, poiFor, linksFor, buildAirportZone } from './airport-world.js';
-import {buildLiftEntrance,buildPassageEntrance,entranceBlocked,entranceTitles} from './passage-entrance.js';
+import {buildBoardingEscalator,buildLiftEntrance,buildPassageEntrance,entranceBlocked,entranceTitles} from './passage-entrance.js';
 import {passagesFor,passageCrossing,passageLanding,laneVector,checkinLaneX,limitAtPassageWalls,lateral,worldAt} from './walk-passages.js';
 import { bounds, arrival, endOfWalk, blockedAreas, isBlocked } from './route.js';
 import * as T from 'three/webgpu';
@@ -204,7 +206,7 @@ const starterAirports=starterDestinations(liveAirportRegistry);
 const modernDoors=id=>!previousArt||!!customRoom(id);
 const region=id=>customRoom(id)?.bounds??(isNorth(id)?northBounds:isA(id)?aBounds:id==='plaza'&&!previousArt?curbBounds:isB(id)?bBounds:bounds[id]??extraBounds[id]);
 const furnishingBlocks=(x,z)=>atriumObjects.some(b=>contains(b,x,z));
-const moveBlocked=(id,x,z)=>(customRoom(id)?.blocks?.some(b=>insideRect(b,x,z))??false)||(id==='t2hall'&&tpeHallBlocked(x,z))||(id==='t1hall'&&t1HallBlocked(x,z))||(fullArt&&id==='dPier'&&dArtBlocked(x,z))||(beautyArt&&id==='gateWalk'&&(c5Street?c5StreetBlocked(x,z):beautyBlocked(x,z)))||(modernDoors(id)&&entranceBlocked(id,x,z,olderB))||(isNorth(id)?northBlocked(x,z):isA(id)?aBlocked(x,z):isB(id)?bRailBlocks(x,z):isBlocked(id,x,z)||(photoT2&&id==='terminal'&&contains(t2RetailIsland,x,z))||(id==='atrium'&&(escalatorBlocked(x,z)||(refined&&furnishingBlocks(x,z)))));
+const moveBlocked=(id,x,z)=>t2WingBlocked(id,x,z)||(customRoom(id)?.blocks?.some(b=>insideRect(b,x,z))??false)||(id==='t2hall'&&tpeHallBlocked(x,z))||(id==='t1hall'&&t1HallBlocked(x,z))||(fullArt&&id==='dPier'&&dArtBlocked(x,z))||(beautyArt&&id==='gateWalk'&&(c5Street?c5StreetBlocked(x,z):beautyBlocked(x,z)))||(modernDoors(id)&&entranceBlocked(id,x,z,olderB))||(isNorth(id)?northBlocked(x,z):isA(id)?aBlocked(x,z):isB(id)?bRailBlocks(x,z):isBlocked(id,x,z)||(photoT2&&id==='terminal'&&contains(t2RetailIsland,x,z))||(id==='atrium'&&(escalatorBlocked(x,z)||(refined&&furnishingBlocks(x,z)))));
 let arrivalLandingLook=0;
 let art=null, finish=null, finishGroup=null,crowd=null,crowdGroup=null, mirrorOpen=false, ride=null, passage=null, northMapStart=null, fitCamera=null;
 const shortFade=matchMedia('(prefers-reduced-motion: reduce)');
@@ -436,6 +438,7 @@ function activePoints(id){
  const manual=base.filter(p=>!(p.id==='travel'&&walks.some(w=>w.to===p.target))&&!(id==='terminal'&&(p.id==='walk'||p.target==='t2hall'))&&!(id==='gateWalk'&&p.id==='shops')&&!(id==='forest'&&p.id==='return'));
  return [...manual,...walks.map(w=>({...worldAt(w,-.45),h:w.label??('往'+placeTitle(w.to)),id:'passage',target:w.to,kind:w.kind,escalator:w.escalator,arch:w.kind==='arch'}))];
 }
+let boardingStepMotion=[];
 function drawPassages(zone){
  const list=passagesFor(zone,olderB).filter(p=>p.kind!=='arch');
  if(!list.length)return;
@@ -461,7 +464,8 @@ function drawPassages(zone){
    chevron.rotation.y=(alongX?0:-Math.PI/2)+p.dir*side*(alongX ? .70 : -.70);
   }
   if(p.authoredFrame)continue; // Decoration already owns this opening; retain floor cues and movement.
-  if(p.kind==='lift')buildLiftEntrance({T,g:stage,box,sign,p});
+  if(p.escalator)boardingStepMotion.push(buildBoardingEscalator({T,g:stage,box,sign,p}));
+  else if(p.kind==='lift')buildLiftEntrance({T,g:stage,box,sign,p});
   else if(!curbEntry&&!p.seam&&!p.integrated)buildPassageEntrance({T,g:stage,box,sign,p,label:p.label??(isB(p.to)?'一航 B 區':entranceTitles[p.to]??placeTitle(p.to))});
  }
 }
@@ -738,7 +742,7 @@ function start(zone,portal=false,walkArrival=null){
    playerPos=landing??(zone==='atriumDeck'?{...upLane.approachUpper}:portal==='terminal'?{x:7.1,z:.83}:{...extraArrival});
    player.rotation.y=zone==='atriumDeck'?Math.PI*.5:Math.PI;
   }
-  else if(airportWorld[zone]){art=buildAirportZone(zone,{g:stage,scene,T,box,sphere,disc,cone,sign,person,legacyArt,previousArt,refined,fullArt,streetRefresh:c5Street,c5Gray});playerPos=zone==='dPier'&&fullArt?{x:-7.88,z:.25}:{...extraArrival};if(zone==='dPier'&&fullArt)player.rotation.y=Math.PI/2;}
+  else if(airportWorld[zone]){art=buildAirportZone(zone,{g:stage,scene,T,box,sphere,disc,cone,sign,person,legacyArt,previousArt,refined,fullArt,streetRefresh:c5Street,c5Gray});playerPos=zone==='dPier'&&fullArt?{x:-7.88,z:.25}:zone==='t1hall'?{x:0,z:8.05}:{...extraArrival};if(zone==='dPier'&&fullArt)player.rotation.y=Math.PI/2;}
   else{buildForest();playerPos={...arrival.forest};mob={x:2.2,z:-1.5,hp:3,flash:0};prize=null;safe=1.2;state.visited=true;save()}
   const isDay=!legacyArt&&zone!=='forest',isGrove=!legacyArt&&zone==='forest';
   light.color.setHex(isGrove?0xd9bdfd:isDay?0xe7f3ff:0xfff1d8);
@@ -765,6 +769,7 @@ function start(zone,portal=false,walkArrival=null){
    art=zone==='terminal'||isGrove?installArt({T,g:group,scene,box,sphere,disc,sign,mode:zone,photoRoute:!previousArt,mirrorRefined:refined,retailRebuild,photoT2}):dressTerminal({T,g:group,scene,box,disc,sphere,sign,id:zone,beautyArt,fullArt,c5Street,c5Gray,backdropEnabled});
   }
   if(!room&&fullArt&&zone!=='t1hall'&&zone!=='t2hall'){finishGroup=new T.Group();stage.add(finishGroup);finish=finishAirportScene({id:zone,T,g:finishGroup,box,disc,sphere,sign});}
+  boardingStepMotion=[];
   if(zone!==starterIslandId&&modernDoors(zone))drawPassages(zone);
   if(zone===starterIslandId){
    const roster=starterIslandNpcMode(isIslandHome(state),!!guestIsland,hasIslandButler(state));
@@ -787,12 +792,14 @@ function start(zone,portal=false,walkArrival=null){
   }
   if(zone==='plaza'&&!previousArt)sign(stage,'1F 接機大廳',8.52,1.79,-1.52,1.35,'#2b5677');
   if(isA(zone)||isB(zone)){
+   buildT1WingPanels(zone,{g:stage,box,sign});
    const q=isA(zone)?t1DepartPoints.gateA:t1DepartPoints.gateB;
    const y=isA(zone)?aHeight(q.z):0;
    sign(stage,q.h,q.npcFoot.x,y+2.11,q.npcFoot.z-0.18,2.2,'#2b5677');
    const agent=makeTpeStaff(q.npcFoot);
    agent.position.y=y;stage.add(agent);
   }
+  if(t2WingSpace[zone])buildT2WingWayfinding(zone,{g:stage,T,box,sign});
   if(zone==='gateWalk'){
    const people=[tpePoints.gate];
    for(const q of people){
@@ -829,7 +836,7 @@ function start(zone,portal=false,walkArrival=null){
   northMapStart=null;
   if(isNorth(zone)) updateNorthMap();
   else if(room)mini.setZone(room.bounds,activePoints(zone),room.blocks??[],placeTitle(zone),room.belts);
-  else mini.setZone(region(zone),activePoints(zone),isA(zone)?[...aRailBlocks,...aSeatBlocks]:isB(zone)?bBlocks:zone==='t2hall'?tpeHallBlocks:zone==='atrium'?[...blockedAreas(zone),escalatorFootprint,...(refined?atriumObjects:[])]:zone==='terminal'&&photoT2?[...blockedAreas(zone),t2RetailIsland]:zone==='gateWalk'&&beautyArt?[...blockedAreas(zone),...(c5Street?c5StreetBlocks:beautyBlocks)]:zone==='dPier'&&fullArt?dFurniture:blockedAreas(zone),placeTitle(zone),isB(zone)?belt:zone==='dPier'&&fullArt?dBelt:null);
+  else mini.setZone(region(zone),activePoints(zone),isA(zone)?[...aRailBlocks,...aSeatBlocks]:isB(zone)?bBlocks:zone==='t2hall'?tpeHallBlocks:zone==='t1hall'?t1HallBlocks:zone==='atrium'?[...blockedAreas(zone),escalatorFootprint,...(refined?atriumObjects:[])]:zone==='terminal'&&photoT2?[...blockedAreas(zone),t2RetailIsland]:zone==='gateWalk'&&beautyArt?[...blockedAreas(zone),...(t2WingSpace[zone]?.blocks??[]),...(c5Street?c5StreetBlocks:beautyBlocks)]:zone==='dPier'&&fullArt?[...dFurniture,...t2WingSpace.dPier.blocks]:blockedAreas(zone),placeTitle(zone),isB(zone)?belt:zone==='dPier'&&fullArt?dBelt:null);
   const northSeats=isNorth(zone)?northGates.flatMap(b=>[-13.2,-9.30,10.4,14.4].flatMap(dx=>[-11.8,-8.9].flatMap(z=>Array.from({length:4},(_,i)=>({x:b.x+dx+i*.63,z,y:.535,yaw:0}))))):[];
   seatFixtures=buildSeatFixtures(T,stage,region(zone),(x,z)=>moveBlocked(zone,x,z),northSeats);
   moveMini();fitCamera?.();
@@ -2090,6 +2097,7 @@ function tick(dt){
  }
  if(freeToMove&&mode==='forest'&&prize&&dist(prize.x,prize.z)<.99){prize=null;state.earned=true;state.crystals++;state.coins+=20;save();hud();report('獲得霧光結晶與 20 旅費')}
  if(mirrorOpen&&dist(4.7,-2.65)>3.05)showMirror(false);
+ if(!shortFade.matches)for(const animate of boardingStepMotion)animate(t);
  art?.animate?.(t,dt,playerPos.x);finish?.animate(t);
  if(isNorth(mode))updateNorthMap();
  moveMini();

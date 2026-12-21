@@ -1,7 +1,8 @@
 import {createOrderedProgress} from '../engine/ordered-progress.js';
 import {t1Arrival} from './taoyuan-journey.js';
 import {t1Hall,t1Banks} from './taoyuan-t1-hall.js';
-export const t1Control='tpe-t1-departure-control';
+import {t1Control,t1ControlSpace} from './taoyuan-t1-control-space.js';
+export {t1Control};
 export const t1DepartStates=Object.freeze(['new','pass','screened','cleared','boarded','arrived','admitted','claimed','complete']);
 const ordered=createOrderedProgress(t1DepartStates,{checkin:['new','pass'],screen:['pass','screened'],passport:['screened','cleared'],board:['cleared','boarded'],return:['boarded','arrived'],admit:['arrived','admitted'],bag:['admitted','claimed'],meet:['claimed','complete']});
 export const readT1Departure=ordered.read;
@@ -13,8 +14,8 @@ export const t1Checkins=Object.freeze(t1Banks.map(({id,x,checkinZ,label})=>
  point(id,x,checkinZ,'一航 '+label+' 號報到櫃檯',false)));
 export const t1DepartPoints=Object.freeze({
  checkin:t1Checkins.find(p=>p.id==='tpe-t1-checkin'),
- screen:point('tpe-t1-screen',-4.3,.25,'一航遊戲安檢',{x:-4.3,z:-1.63}),
- passport:point('tpe-t1-passport',2.5,.25,'一航遊戲證照查驗',{x:2.5,z:-1.63}),
+ screen:t1ControlSpace.fixture('tpe-t1-screen'),
+ passport:t1ControlSpace.fixture('tpe-t1-passport'),
  gateA:point('tpe-t1-board-a',11.05,9.22,'A 區遊戲登機門',{x:11.05,z:10.05}),
  gateB:point('tpe-t1-board-b',9.24,2.62,'B 區遊戲登機門',{x:9.24,z:3.48})
 });
@@ -23,7 +24,7 @@ export const t1DepartHint=(stage,zone)=>({
  pass:zone===t1Control?'在 3F 完成遊戲安檢':'沿金線搭任一登機手扶梯上 3F 出境安檢',
  screened:'往前做證照查驗',
  cleared:({
-  [t1Control]:'沿金線往 A（↓）或 B（↑）候機區',
+  [t1Control]:'沿金線往 A（↑）或 B（↓）候機區',
   t1a:'沿藍燈廊道走到 A1–A3 樓梯，下樓後右轉登機',
   t1gates:'沿電動步道旁的走道前往 B 區遊戲登機門'
  })[zone]??'到 A 或 B 區的遊戲登機門',

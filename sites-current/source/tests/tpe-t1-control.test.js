@@ -8,8 +8,8 @@ import {airportMapJump} from '../airport-map-jump.js';
 import {passagesFor,passageLanding} from '../walk-passages.js';
 test('T1 hall connects to a distinct playable checkpoint before the A and B wings',()=>{
  assert.ok(liveAirportRegistry.owner(t1Control).room.template);
- assert.deepEqual(passagesFor('t1hall').map(p=>p.to),['tpe-mrt-a12',t1Control,t1Control,'tpe-t1-curb']);
- assert.deepEqual(passagesFor(t1Control).map(p=>p.to),['t1hall','t1hall','t1gates','t1a']);
+ assert.deepEqual(passagesFor('t1hall').map(p=>p.to),['tpe-t1-public-b1',t1Control,t1Control,'tpe-t1-curb','tpe-t1-public-4f']);
+ assert.deepEqual(passagesFor(t1Control).map(p=>p.to),['t1hall','t1hall','t1a','t1gates']);
  const up=passagesFor('t1hall').find(p=>p.to===t1Control);
  assert.deepEqual([up.kind,up.fromFloor,up.toFloor],['lift','1F','3F']);
  for(const door of passagesFor(t1Control)){
@@ -37,7 +37,7 @@ test('formal gameplay has independent T1 boarding pass, ordered stages and no ma
 test('T1 control branches after passport in opposite directions',()=>{
  const exits=passagesFor(t1Control);
  const a=exits.find(p=>p.to==='t1a'),b=exits.find(p=>p.to==='t1gates');
- assert.deepEqual([a.axis,a.dir,b.axis,b.dir],['z',1,'z',-1]);
+ assert.deepEqual([a.axis,a.dir,b.axis,b.dir],['z',-1,'z',1]);
  assert.ok(a.center===b.center&&a.center>t1DepartPoints.passport.x);
  assert.match(t1DepartHint('pass',t1Control),/完成遊戲安檢/);
  assert.match(t1DepartHint('pass','t1hall'),/手扶梯/);

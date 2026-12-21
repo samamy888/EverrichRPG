@@ -1,9 +1,12 @@
 import {tpeA12,tpeA13} from './taoyuan-transport.js';
+import {t1PublicB1,t1PublicB2,t1Public4F} from './taoyuan-t1-public-levels.js';
 import {t1Curb} from './taoyuan-t1-curb.js';
 import {t1Control} from './tpe-t1-journey.js';
 import {t1Arrival,t1Bag,t1Meet,tpeCheckpoint} from './taoyuan-journey.js';
-import {tpePublicDining,tpeNorthDeck,tpeSouthDeck} from './taoyuan-public-upper.js';
+import {tpePublicDining,tpeNorthDeck,tpeSouthDeck,t2PublicB1,t2PublicB2} from './taoyuan-public-upper.js';
 const stations=[
+ [t2PublicB1,148,474,'二航 B1','t2'],[t2PublicB2,211,474,'二航 B2 機捷','t2'],
+ [t1PublicB1,118,148,'B1 公共區','t1'],[t1PublicB2,65,184,'B2 機捷連通','t1'],[t1Public4F,185,143,'一航 4F','t1'],
  ['plaza',78,250,'3F 下車區','hub'],[tpeA12,58,171,'A12 機捷','t1'],[tpeA13,244,198,'A13 機捷','t2'],
  ['t1hall',78,107,'1F 報到','t1'],[t1Control,177,111,'3F 出境安檢','t1'],['t1gates',78,54,'B 區候機','t1'],['t1a',182,54,'A 區候機','t1'],[t1Curb,177,169,'一航 1F 室外','t1'],
  ['t2hall',241,250,'報到大廳','t2'],[tpeCheckpoint,355,282,'出境安檢','t2'],['atrium',241,310,'挑高中庭','t2'],

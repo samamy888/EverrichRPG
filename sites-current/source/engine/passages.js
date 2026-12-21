@@ -12,11 +12,11 @@ export function worldAt(p,offset=0,side=0){
 export function limitAtPassageWalls(doors,point){
  const n={...point};
  for(const p of doors){
-  if(p.kind==='arch')continue;
+  if(p.kind==='arch'||p.interior)continue;
   // Multiple openings can share a wall (e.g. the lobby entrance and lift).
   // Only clamp when the point is outside *all* openings on that plane.
   if((parallel(p,n)-p.edge)*p.dir>=0&&
-     !doors.some(q=>q.kind!=='arch'&&q.axis===p.axis&&q.dir===p.dir&&q.edge===p.edge&&Math.abs(lateral(q,n)-q.center)<=q.width))
+     !doors.some(q=>q.kind!=='arch'&&!q.interior&&q.axis===p.axis&&q.dir===p.dir&&q.edge===p.edge&&Math.abs(lateral(q,n)-q.center)<=q.width))
    n[p.axis]=p.edge-p.dir*.035;
  }
  return n;

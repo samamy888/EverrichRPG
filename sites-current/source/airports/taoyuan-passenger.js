@@ -1,5 +1,7 @@
 import {tpeMrtPlatform,tpeMrtOrigin,tpeLegacyMrtZone} from './taoyuan-transport.js';
 import {tpeBoardingOptions} from './taoyuan-terminal-ride.js';
+import {t2PublicB2} from './taoyuan-public-upper.js';
+import {t1PublicB2} from './taoyuan-t1-public-levels.js';
 import {t1Curb} from './taoyuan-t1-curb.js';
 import {t1Hall} from './taoyuan-t1-hall.js';
 import {t1Control,t1Checkins,t1DepartPoints,t1DepartureDestination,t1DepartureInteraction,t1DepartureMarker,t1DepartHint,readT1Departure,advanceT1Departure,t1ArrivalPending} from './tpe-t1-journey.js';
@@ -49,7 +51,7 @@ export const taoyuanPassenger=Object.freeze({
    if(!tpeBoardingOptions(from).some(s=>s.target===to))return {destination:null,notice:'這裡沒有往該站的列車'};
   }else if(platform&&via!=='url'){
    const origin=tpeMrtOrigin(from);
-   if(origin!==platform&&!(from==='plaza'&&platform.hall==='t2hall'))
+   if(origin!==platform&&!(from==='plaza'&&platform.hall==='t2hall')&&!(from===t1PublicB2&&platform.station==='A12')&&!(from===t2PublicB2&&platform.station==='A13'))
     return {destination:null,notice:'請到該航廈的機捷入口，或搭機捷前往'};
   }
   const t1=t1DepartureDestination(to,mode,state);

@@ -1,11 +1,12 @@
 import {tpeA12,tpeA13} from './taoyuan-transport.js';
 import {t1Curb,t1CurbBounds} from './taoyuan-t1-curb.js';
-import {t1ControlBounds} from './taoyuan-t1-control.js';
+import {t1PublicB1,t1PublicB2,t1Public4F} from './taoyuan-t1-public-levels.js';
+import {t1ControlSpace} from './taoyuan-t1-control-space.js';
 import {t1Control} from './tpe-t1-journey.js';
 import {tpeCheckpoint,tpeCheckpointBounds} from './taoyuan-checkpoint.js';
 import {t2CorridorEdges} from './taoyuan-corridor-layout.js';
 import {t1Hall} from './taoyuan-t1-hall.js';
-import {tpePublicDining,tpeNorthDeck,tpeSouthDeck} from './taoyuan-public-upper.js';
+import {tpePublicDining,tpeNorthDeck,tpeSouthDeck,t2PublicB1,t2PublicB2} from './taoyuan-public-upper.js';
 import {tpeHallLayout} from '../tpe-hall-layout.js';
 import {t1Arrival,t1Bag,t1Meet,tpeArrivalLounge,tpeBaggageHall,tpeMeetingHall} from './taoyuan-journey.js';
 import {door} from '../engine/passages.js';
@@ -17,22 +18,27 @@ const up=(source,to,edge,dir,axis,center,fromFloor,toFloor,label)=>Object.freeze
  ...door(source,to,edge,dir,axis,center,'lift'),fromFloor,toFloor,label
 });
 // Pair each escalator with its return using the floor transition.
-const boarding=ascending=>t1Hall.boardingX.map((x,i)=>Object.freeze({
- ...(ascending?up('t1hall',t1Control,t1Hall.boardingZ,-1,'z',x,'1F','3F','3F 出境安檢'):
- up(t1Control,'t1hall',t1ControlBounds.minX+.16,-1,'x',i?2.35:-1.65,'3F','1F','1F 報到大廳')),
+const boarding=()=>t1Hall.boardingX.map((x,i)=>Object.freeze({
+ ...up('t1hall',t1Control,t1Hall.boardingZ,-1,'z',x,'1F','3F','3F 出境安檢'),
  pair:'t1-boarding-'+i,escalator:true,width:.78
 }));
-// Authored game routes; not real airport navigation data.
+const interior=(s,t,edge,dir,center,from,to,label)=>Object.freeze({...up(s,t,edge,dir,'z',center,from,to,label),interior:true});
+ // Authored game routes; not real airport navigation data.
 export const taoyuanDoors=Object.freeze({
  plaza:[door('plaza',tpeA13,-10.04,-1),door('plaza','t2hall',curb.facadeZ,-1,'z',curb.doorX)],
  t2hall:[door('t2hall','plaza',curb.hallDoorZ,1,'z',curb.doorX),door('t2hall',tpeCheckpoint,tpeHallLayout.sideDoorX,1),door('t2hall',tpeA13,-tpeHallLayout.sideDoorX,-1),up('t2hall',tpePublicDining,curb.hallDoorZ,1,'z',-11.4,'3F','4F','4F 公共餐飲')],
  [tpeCheckpoint]:[door(tpeCheckpoint,'t2hall',tpeCheckpointBounds.minX+.16,-1),door(tpeCheckpoint,'atrium',tpeCheckpointBounds.maxX-.16,1)],
  atrium:[door('atrium',tpeCheckpoint,-11.34,-1),door('atrium','terminal',11.34,1)],
- [tpeA12]:[door(tpeA12,'t1hall',-10.04,-1)],
- [tpeA13]:[door(tpeA13,'t2hall',10.04,1),door(tpeA13,'plaza',5.19,1,'z',-3.85)],
- t1hall:[door('t1hall',tpeA12,-t1Hall.sideDoorX,-1),...boarding(true),door('t1hall',t1Curb,t1Hall.aDoorZ,1,'z',t1Hall.streetDoorX)],
+ [tpeA12]:[door(tpeA12,t1PublicB2,-10.04,-1)],
+ [tpeA13]:[door(tpeA13,'t2hall',10.04,1),door(tpeA13,'plaza',5.19,1,'z',-3.85),door(tpeA13,t2PublicB2,-10.04,-1)],
+ t1hall:[up('t1hall',t1PublicB1,-t1Hall.sideDoorX,-1,'x',.25,'1F','B1','B1 公共區'),
+ ...boarding(),door('t1hall',t1Curb,t1Hall.aDoorZ,1,'z',t1Hall.streetDoorX),
+ up('t1hall',t1Public4F,t1Hall.sideDoorX,1,'x',8.05,'1F','4F','4F 公共走廊')],
+ [t1PublicB1]:[interior(t1PublicB1,'t1hall',14,1,0,'B1','1F','1F 報到大廳'),interior(t1PublicB1,t1PublicB2,-14,-1,23,'B1','B2','B2 機捷')],
+ [t1PublicB2]:[interior(t1PublicB2,t1PublicB1,14,1,0,'B2','B1','B1 公共區'),Object.freeze({...door(t1PublicB2,tpeA12,-12,-1,'z',8),interior:true})],
+ [t1Public4F]:[interior(t1Public4F,'t1hall',14,1,0,'4F','1F','1F 報到大廳')],
  [t1Curb]:[Object.freeze({...door(t1Curb,'t1hall',t1CurbBounds.minZ+.16,-1,'z',0),authoredFrame:true})] ,
- [t1Control]:[...boarding(false),door(t1Control,'t1gates',t1ControlBounds.minZ+.16,-1,'z',7.83),door(t1Control,'t1a',t1ControlBounds.maxZ-.16,1,'z',7.83)],
+ [t1Control]:t1ControlSpace.portals,
  t1a:[door('t1a',t1Control,aGateX,-1)],
  t1gates:[door('t1gates',t1Control,-13.44,-1,'x',1.96)],
  terminal:[door('terminal','atrium',-t2CorridorEdges.terminal.side,-1),door('terminal','gateWalk',t2CorridorEdges.terminal.side,1),door('terminal','garden',t2CorridorEdges.terminal.front,1,'z',1.35)],
@@ -44,7 +50,9 @@ export const taoyuanDoors=Object.freeze({
  [t1Meet]:[door(t1Meet,t1Curb,5.03,1,'z',0,'door',{x:0,z:-3.65,yaw:0})],
  [tpeArrivalLounge]:[door(tpeArrivalLounge,tpeBaggageHall,-10.43,-1,'z',0,'stairs',{x:0,z:-3.76,yaw:0})],
  [tpeBaggageHall]:[door(tpeBaggageHall,tpeMeetingHall,5.03,1,'z',0,'door',{x:0,z:-3.65,yaw:0})],
- [tpeMeetingHall]:[],
+ [tpeMeetingHall]:[up(tpeMeetingHall,t2PublicB1,-13.84,-1,'x',2.19,'1F','B1','B1 公共通道')],
+ [t2PublicB1]:[up(t2PublicB1,tpeMeetingHall,-17.84,-1,'z',0,'B1','1F','1F 公共接機大廳'),up(t2PublicB1,t2PublicB2,17.84,1,'z',0,'B1','B2','B2 餐飲及機捷')],
+ [t2PublicB2]:[up(t2PublicB2,t2PublicB1,11.84,1,'z',0,'B2','B1','B1 公共通道'),door(t2PublicB2,tpeA13,-11.84,-1,'z',0)],
 
  garden:[door('garden','terminal',-10.04,-1),door('garden','gateWalk',10.04,1)],
  [tpePublicDining]:[

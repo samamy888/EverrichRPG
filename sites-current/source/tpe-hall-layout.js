@@ -1,6 +1,7 @@
+import {defineTerminalSpace} from './engine/terminal-space.js';
 // Authored game scale, not dimensions measured at Taoyuan Airport.
 export const tpeHallLayout=Object.freeze({
- bounds:Object.freeze({minX:-17,maxX:17,minZ:-12.15,maxZ:5.35}),
+ bounds:Object.freeze({minX:-17,maxX:17,minZ:-14.90,maxZ:5.35}),
  sideDoorX:16.84,bankHalfWidth:2.04, bankHalfDepth:.66,
  queueNear:-2.55,queueFar:-6.16,
  concourse:Object.freeze({minZ:-1.65,maxZ:3.1}),
@@ -14,5 +15,17 @@ export const hallBankBoxes=Object.freeze(hallBanks.map(({x,z})=>Object.freeze({
 export const hallQueueRails=Object.freeze(hallBanks.flatMap(({x})=>[-1.60,1.60].map(side=>Object.freeze({
  minX:x+side-.07,maxX:x+side+.07,minZ:tpeHallLayout.queueFar,maxZ:tpeHallLayout.queueNear
 }))));
-export const tpeHallBlocks=Object.freeze([...hallBankBoxes,...hallQueueRails,Object.freeze({minX:tpeHallInfo.x-tpeHallInfo.w/2,maxX:tpeHallInfo.x+tpeHallInfo.w/2,minZ:tpeHallInfo.z-tpeHallInfo.d/2,maxZ:tpeHallInfo.z+tpeHallInfo.d/2})]);
-export const tpeHallBlocked=(x,z)=>tpeHallBlocks.some(b=>x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ);
+export const tpeHallKiosks=Object.freeze([-8.1,0,8.1].flatMap((x,i)=>[-.63,.63].map((dx,j)=>({
+ id:'t2-self-checkin-'+i+'-'+j,x:x+dx,z:-12.45,width:.50,depth:.50,height:1.16,
+ kind:'kiosk',color:0x657c85
+}))));
+const fromRect=(o,i)=>({id:'fixed-'+i,x:(o.minX+o.maxX)/2,z:(o.minZ+o.maxZ)/2,width:o.maxX-o.minX,depth:o.maxZ-o.minZ,render:false});
+export const tpeHallSpace=defineTerminalSpace({
+ id:'t2hall',floor:'3F',bounds:tpeHallLayout.bounds,
+ solids:[...hallBankBoxes.map(fromRect),...hallQueueRails.map((o,i)=>fromRect(o,i+4)),
+ {id:'info',x:tpeHallInfo.x,z:tpeHallInfo.z,width:tpeHallInfo.w,depth:tpeHallInfo.d,render:false},...tpeHallKiosks],
+ fixtures:[tpeHallInfo.point,...hallBanks.map(b=>({id:'island-'+b.n,x:b.x,z:b.z}))],
+ paths:[{id:'roving-west',x:-14,z:-10.45,toX:14,toZ:-10.45}]
+});
+export const tpeHallBlocks=tpeHallSpace.blocks;
+export const tpeHallBlocked=tpeHallSpace.blocked;

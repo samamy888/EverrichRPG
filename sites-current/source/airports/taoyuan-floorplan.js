@@ -1,3 +1,7 @@
+import {t2WingSpace,t2WingPlanFeatures} from './taoyuan-t2-wing-space.js';
+import {drawT2PublicLevel,t2PublicByFloor} from './taoyuan-t2-public-map.js';
+import {drawT1ArrivalLevel} from "./t1-arrival-map.js";
+import {drawT1PublicLevel,t1PublicByFloor} from './taoyuan-t1-public-map.js';
 import {tpeSpatialArea,tpePlanGrid} from './taoyuan-spatial-map.js';
 import {tpeA12,tpeA13} from './taoyuan-transport.js';
 import {t1Curb} from './taoyuan-t1-curb.js';
@@ -6,7 +10,7 @@ import {t1Arrival,t1Bag,t1Meet} from './taoyuan-journey.js';
 import {t1Control} from './tpe-t1-journey.js';
 import {tpeCheckpoint} from './taoyuan-journey.js';
 import {tpePublicDining,tpeNorthDeck,tpeSouthDeck} from './taoyuan-public-upper.js';
-import {hallBanks} from '../tpe-hall-layout.js';
+import {hallBanks,tpeHallKiosks} from '../tpe-hall-layout.js';
 import {curbPlan,curbPlanPosition} from '../curb-layout.js';
 import {drawTpeT1Plan} from './taoyuan-t1-plan.js';
 import {drawTpeOtherLevel} from './taoyuan-other-levels.js';
@@ -19,13 +23,18 @@ const sections=Object.freeze({
  [tpeCheckpoint]:{plot:[249,263,341,271],d:'M237 248H350L366 260L352 277H235L220 260Z',tone:'tpe3f-control'},
  atrium:{plot:[242,216,346,234],d:'M244 193H342L361 214V240H228V209Z',tone:'tpe3f-atrium'},
  terminal:{plot:[180,146,334,172],d:'M181 112H326L346 127V178L328 189H165V133Z',tone:'tpe3f-terminal'},
- gateWalk:{plot:[275,60,378,86],d:'M251 51H276V34H388L403 48V98H326V110H270V89H250Z',tone:'tpe3f-gateWalk'},
- dPier:{plot:[39,60,161,86],d:'M22 43H148L174 58V92H150V107H104V96H22Z',tone:'tpe3f-dPier'},
+ gateWalk:{d:'M43 492H378L400 513V550L378 571H47L24 552V514Z',tone:'tpe3f-gateWalk'},
+ dPier:{d:'M43 42H378L399 58V99L373 114H48L24 98V60Z',tone:'tpe3f-dPier'},
 });
 export const usesTpe3fPlan=zone=>Object.hasOwn(sections,zone);
 const range=(value,min,max)=>Number.isFinite(value)&&Number.isFinite(min)&&Number.isFinite(max)&&max>min?Math.min(1,Math.max(0,(value-min)/(max-min))):.5;
+const wingOnPlan=(zone,p)=>{
+ const north=zone==='dPier',x0=north?39:275,w=north?122:103;
+ return {x:51+(p.x-x0)*318/w,y:(north?66:522)+(p.y-60)*1.17};
+};
 export function tpe3fPosition(zone,position,bounds){
  if(!usesTpe3fPlan(zone))return null;
+ if(t2WingSpace[zone])return wingOnPlan(zone,t2WingSpace[zone].project(position?.x,position?.z));
  const connected=curbPlanPosition(zone,position);if(connected)return connected;
  const {plot,px,py}=sections[zone];
  if(!plot)return {x:px+(range(position?.x,bounds?.minX,bounds?.maxX)-.5)*54,y:py};
@@ -34,42 +43,44 @@ export function tpe3fPosition(zone,position,bounds){
 }
 export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}){
  const node=(tag,attrs={},words)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(words)n.textContent=words;return n;};
- const svg=node('svg',{viewBox:'0 0 420 473',class:'tpe3f-drawing',role:'img','aria-label':'二航 3F 遊戲平面圖：下車區、報到大廳、出境通關、中庭、免稅街與 C、D 區候機走道'});
+ const svg=node('svg',{viewBox:'0 0 420 596',class:'tpe3f-drawing',role:'img','aria-label':'二航 3F 遊戲平面圖：下車區、報到大廳、出境通關、中庭、免稅街與 C、D 區候機走道'});
  const put=(...args)=>svg.append(node(...args));
  const path=(d,cls)=>put('path',{d,class:cls});
  const rect=(x,y,width,height,cls,rx=5)=>put('rect',{x,y,width,height,rx,class:cls});
  const text=(x,y,copy,cls='tpe3f-small',align='middle')=>put('text',{x,y,class:cls,'text-anchor':align,'dominant-baseline':'central'},copy);
- rect(0,0,420,473,'tpe3f-paper',0);
- tpePlanGrid(svg,node,'tpe-t2-grid',420,473);
+ rect(0,0,420,596,'tpe3f-paper',0);
+ tpePlanGrid(svg,node,'tpe-t2-grid',420,596);
  // Continuous corridors sit under the room silhouettes. Unconnected floors
  // stay out of this drawing rather than implying more doors.
- for(const d of ['M146 79H280','M300 83V143','M293 174V296','M81 307H150','M77 332V420H179']){
+ for(const d of ['M301 97V144','M360 152H397V512H368','M293 174V296','M81 307H150','M77 332V420H179']){
   path(d,'tpe3f-path-under');path(d,'tpe3f-path');
  }
  rect(20,curbPlan.roadY,386,22,'tpe3f-road',6);
  path('M37 457H389','tpe3f-stripe');
  for(const [id,{d,tone}] of Object.entries(sections))tpeSpatialArea(put,id,d,tone,current===id);
  // Real features are drawn only where present in the game chunks.
- path('M37 65H153 M278 63H384','tpe-plan-glass');
- path('M37 87H167 M257 81H391','tpe-plan-centreline');
- path('M167 80H257 M299 95V128 M291 173V206','tpe-plan-centreline');
+ path('M300 109V129 M291 173V206','tpe-plan-centreline');
  path('M179 177H329','tpe-plan-retail-front');
  path('M247 234H339 M249 232V223 M256 232V223 M263 232V223','tpe-plan-glass');
  path('M144 363H387','tpe-plan-centreline');
  for(const x of [258,278,310,331])rect(x,258,7,14,'tpe-plan-security',1);
  for(const x of [170,192,350,371])rect(x,411,11,17,'tpe-plan-bay',3);
- text(210,15,'管制區 · 候機走廊','tpe3f-band');
- text(93,53,'D 區候機','tpe3f-label');text(331,49,'C 區候機','tpe3f-label');
- for(const [x,y,c] of [[53,78,'D5'],[347,78,'C5']]){
-  rect(x-20,y-11,40,22,'tpe3f-gate',4);text(x,y,c,'tpe3f-gate-text');
+ text(210,19,'二航 3F · 北 D／南 C','tpe3f-band');
+ text(103,56,'D 區候機','tpe3f-label');text(103,506,'C 區候機','tpe3f-label');
+ for(const zone of ['dPier','gateWalk']){
+  const data=t2WingPlanFeatures(zone);
+  for(const p of data.paths){const a=wingOnPlan(zone,p.start),b=wingOnPlan(zone,p.end);path('M'+a.x+' '+a.y+'L'+b.x+' '+b.y,p.id==='moving-walkway'?'tpe3f-path':'tpe-plan-centreline');}
+  for(const f of data.fixtures){
+   const g=wingOnPlan(zone,f);
+   if(f.kind==='gate-area'){rect(g.x-13,g.y-7,26,14,'tpe3f-gate',3);text(g.x,g.y,f.label,'tpe3f-gate-text');}
+   else if(f.kind==='seats')rect(g.x-4,g.y-2,8,4,'tpe3f-seat',1);
+  }
  }
- for(const x of [83,102,121,140,272,289,306,322]){
-  rect(x,70,8,5,'tpe3f-seat',1);rect(x,83,8,5,'tpe3f-seat',1);
- }
- text(211,68,'C／D 連通廊','tpe-plan-tiny');
- text(101,112,'往三航北廊','tpe3f-small');
+ text(60,129,'往三航北廊');
+ text(210,584,'兩翼比例為遊戲示意 · 門牌待逐一確認');
  text(260,133,'免稅街','tpe3f-label');
- for(const {zone,label,mapX:x,mapY:y,width} of tpeMapStores){
+ for(const {zone,label,mapX,mapY,width} of tpeMapStores){
+  const {x,y}=zone==='gateWalk'?{x:311,y:506}:{x:mapX,y:mapY};
   put('rect',{x:x-width/2,y:y-7,width,height:14,rx:3,class:'tpe3f-retail','pointer-events':'none'});
   put('text',{x,y,class:'tpe3f-store-name','text-anchor':'middle','dominant-baseline':'central','pointer-events':'none','data-store-zone':zone},label);
  }
@@ -82,6 +93,7 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
   rect(p.x-14,p.y-4,28,8,'tpe3f-services',2);
   path(`M${p.x-8} ${p.y+10}h16m-16 5h16`,'tpe-plan-queue-line');
  }
+ for(const k of tpeHallKiosks){const p=curbPlanPosition('t2hall',k);rect(p.x-2,p.y-2,4,4,'tpe3f-service-icon',0);}
  text(238,375,'玻璃門內長廊','tpe3f-small');
  text(73,305,'機捷 A13','tpe3f-label');text(73,323,'往 A12 一航','tpe3f-small');
  text(267,427,'3F 下車區','tpe3f-label');
@@ -119,18 +131,20 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
  return svg;
 }
 const floorGroups=Object.freeze({
- T1:[['1F','1F 報到'],['claim','1F 接機'],['2F','2F 入境'],['3F','3F 出境'],['A12','A12 機捷']],
- T2:[['1F','1F'],['2F','2F'],['3F','3F'],['deck','中庭上層'],['4F','4F'],['5F','5F']],
+ T1:[['B2','B2 機捷連通'],['B1','B1 公共區'],['1F','1F 報到'],['claim','1F 接機'],['2F','2F 入境'],['3F','3F 出境'],['4F','4F 公共區'],['A12','A12 機捷']],
+ T2:[['B2','B2'],['B1','B1'],['1F','1F'],['2F','2F'],['3F','3F'],['deck','中庭上層'],['4F','4F'],['5F','5F']],
  T3:[['3F','3F 出發層']],
 });
 export const terminalPlanFor=zone=>{
+ const publicFloor=Object.keys(t1PublicByFloor).find(level=>t1PublicByFloor[level]===zone);
+ if(publicFloor)return {terminal:'T1',floor:publicFloor};
  if(zone===t1Arrival)return {terminal:'T1',floor:'2F'};
  if(zone===t1Bag||zone===t1Meet)return {terminal:'T1',floor:'claim'};
  if(zone===t1Curb||zone==='t1hall')return {terminal:'T1',floor:'1F'};
  if(zone===tpeA12)return {terminal:'T1',floor:'A12'};
  if([t1Control,'t1a','t1gates'].includes(zone))return {terminal:'T1',floor:'3F'};
  if(zone==='north')return {terminal:'T3',floor:'3F'};
- const floor=({'tpe-meet-1f':'1F','tpe-baggage-1f':'1F','tpe-arrival-2f':'2F',atriumDeck:'deck',garden:'4F',[tpePublicDining]:'4F',[tpeNorthDeck]:'5F',[tpeSouthDeck]:'5F',forest:'secret'})[zone]??'3F';
+ const floor=({'tpe-t2-public-b1':'B1','tpe-t2-public-b2':'B2','tpe-meet-1f':'1F','tpe-baggage-1f':'1F','tpe-arrival-2f':'2F',atriumDeck:'deck',garden:'4F',[tpePublicDining]:'4F',[tpeNorthDeck]:'5F',[tpeSouthDeck]:'5F',forest:'secret'})[zone]??'3F';
  return {terminal:'T2',floor};
 };
 function drawNorth(doc,{current,position,bounds}){
@@ -175,16 +189,18 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,onZoomOut,
   }));
   const opts={current,position,bounds,forestKnown:overview.forestKnown,level:floor};
   let drawing;
-  if(activeTerminal==='T1'&&(floor==='claim'||floor==='2F'))drawing=drawTpeOtherLevel(doc,{...opts,t1:true,level:floor==='claim'?'1F':'2F'});
+  if(activeTerminal==='T1'&&t1PublicByFloor[floor])drawing=drawT1PublicLevel(doc,opts);
+  else if(activeTerminal==='T1'&&(floor==='claim'||floor==='2F'))drawing=drawT1ArrivalLevel(doc,{...opts,level:floor==='claim'?'1F':'2F'});
   else if(activeTerminal==='T1')drawing=floor==='1F'?drawT1CurbPlan(doc,opts):drawTpeT1Plan(doc,opts);
   else if(activeTerminal==='T3')drawing=drawNorth(doc,opts);
+  else if(t2PublicByFloor[floor])drawing=drawT2PublicLevel(doc,opts);
   else if(floor==='3F')drawing=drawTpe3fPlan(doc,opts);
   else if(floor==='secret')drawing=el('p','tpe-secret-note',current==='forest'?'你在霧林秘境。返程請走入口的拱門。':'霧林秘境從二航免稅街的鏡子進入。');
   else drawing=drawTpeOtherLevel(doc,opts);
   chart.replaceChildren(drawing);
   if(onTravel){
-   const ids=activeTerminal==='T1'?(floor==='claim'?[t1Bag,t1Meet]:floor==='2F'?[t1Arrival]:floor==='1F'?[t1Curb,'t1hall']:floor==='A12'?[tpeA12]:[t1Control,'t1a','t1gates']):activeTerminal==='T3'?['north']:
-    ({'1F':['tpe-baggage-1f','tpe-meet-1f'],'2F':['tpe-arrival-2f'],'3F':Object.keys(sections),deck:['atriumDeck'],'4F':[tpePublicDining,'garden'],'5F':[tpeNorthDeck,tpeSouthDeck]})[floor]??[];
+   const ids=activeTerminal==='T1'?(t1PublicByFloor[floor]?[t1PublicByFloor[floor]]:floor==='claim'?[t1Bag,t1Meet]:floor==='2F'?[t1Arrival]:floor==='1F'?[t1Curb,'t1hall']:floor==='A12'?[tpeA12]:[t1Control,'t1a','t1gates']):activeTerminal==='T3'?['north']:
+    (t2PublicByFloor[floor]?[...t2PublicByFloor[floor],...(floor==='4F'?['garden']:[])]:({'1F':['tpe-baggage-1f','tpe-meet-1f'],'2F':['tpe-arrival-2f'],'3F':Object.keys(sections),deck:['atriumDeck'],'4F':[tpePublicDining,'garden'],'5F':[tpeNorthDeck,tpeSouthDeck]})[floor]??[]);
    let options=0;
    if(ids.length)drawing.setAttribute('role','group');
    for(const id of ids){

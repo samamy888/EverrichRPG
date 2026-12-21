@@ -6,8 +6,8 @@ export const tpeTransferPointLabels=Object.freeze({t1hall:'搭機捷往 A13 二�
 // Game-side entry points are kept in the public halls and clear of queues.
 const point=(id,x,z,h,radius)=>Object.freeze({id,x,z,h,radius});
 export const tpeTerminalTransferPoints=Object.freeze({
- t1hall:Object.freeze([point(tpeTransferFixture,1.40,3.55,tpeTransferPointLabels.t1hall,2.20),
-  point(tpeTransferFixture,-14.65,1.36,tpeTransferPointLabels.t1hall,2.05)]),
+ t1hall:Object.freeze([point(tpeTransferFixture,1.40,7.52,tpeTransferPointLabels.t1hall,2.20),
+  point(tpeTransferFixture,-14.65,-6.10,tpeTransferPointLabels.t1hall,2.05)]),
  t2hall:Object.freeze([point(tpeTransferFixture,1.40,3.94,tpeTransferPointLabels.t2hall,2.25),
   point(tpeTransferFixture,-14.65,1.36,tpeTransferPointLabels.t2hall,2.05)]),
  [tpeA12]:Object.freeze([-4.78,0,4.78].map(x=>point('train',x,-1.06,'搭機捷往 A13',2.30))),

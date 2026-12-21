@@ -1,5 +1,5 @@
-import {t1Banks,t1Hall} from './taoyuan-t1-hall.js';
-import {hallBanks} from '../tpe-hall-layout.js';
+import {t1Banks,t1HallSpace} from './taoyuan-t1-hall.js';
+import {hallBanks,tpeHallSpace} from '../tpe-hall-layout.js';
 import {aHeight} from '../a-layout.js';
 import {upLane} from '../escalators.js';
 import {northGates} from '../north-layout.js';
@@ -10,10 +10,12 @@ const rosters={
  transfer:[walk(-7.2,.83,6.4,.83,1),walk(7.3,2.00,-6.5,2.00,1),walk(-5.2,-.96,5.45,-.96,2),wait(-5.2,-1.98,Math.PI,1),wait(.8,-1.83,Math.PI,2),wait(4.50,-2.1,Math.PI)],
  t2hall:[walk(-14.9,-.20,14.9,-.20,1),walk(14.5,1.62,-14.7,1.62,2),
   walk(-14.8,2.43,14.3,2.43,1),walk(7.65,3.85,-10.6,3.85,2),
-  walk(-13.5,-9.05,14.4,-9.05,1),...hallBanks.flatMap(({x})=>[
+  ...tpeHallSpace.paths.map(p=>walk(p.x,p.z,p.toX,p.toZ,1)),...hallBanks.flatMap(({x})=>[
    wait(x-.4,-4.9,Math.PI,1),wait(x+.45,-3.6,Math.PI,2),clerk(x,-7.97,'airport')
   ])],
- t1hall:[walk(-14.6,1.04,14.5,1.04,1),walk(14.8,-.60,-14.65,-.60,2),walk(-11.8,2.97,12.9,2.97,1),wait(5.1,3.6,.75),...t1Banks.flatMap(({x})=>[wait(x-.38,-4.12,Math.PI,1),wait(x+.40,-3.35,Math.PI,2),clerk(x,t1Hall.counterZ-.87,'airport')])],
+ t1hall:[...t1HallSpace.paths.map(({x1,z1,x2,z2},i)=>walk(x1,z1,x2,z2,i%2?1:2)),...t1Banks.flatMap(({x,checkinZ,clerkZ})=>[
+  wait(x-.46,checkinZ-.53,0,1),wait(x+.47,checkinZ-.22,0,2),clerk(x,clerkZ,'airport')
+ ])],
  t1a:[walk(-19.3,.66,6.9,.66,1),walk(17.9,-.63,-14.4,-.63,2),walk(-19.6,1.26,-9.1,1.26),wait(-7,-2.5,Math.PI,1),wait(4.14,-1.91,1.13),walk(5.15,8.1,10.77,8.1,1),wait(16.42,9.65,1.6,2)],
  t1gates:[walk(-11.5,1.33,10.6,1.33,1),walk(11.0,2.92,-11.4,2.92,1),walk(-7.8,-1.76,7.85,-1.76,2),wait(11.7,-1.3,2),wait(-11.1,3.78,.23),walk(10.0,3.75,3.8,3.75)],
  atrium:[walk(-8.40,.61,8.55,.61,1),walk(9.18,2.58,-8.73,2.58,1),walk(-8.91,1.67,6.76,1.67,2),walk(-5.1,3.74,5.17,3.74),walk(4.67,-.48,8.72,-.48),wait(4.6,-.88,Math.PI,1),wait(-6.73,-1.08,2.45,1),wait(8.0,-2.72,-2.9)],
