@@ -1,6 +1,6 @@
 import {tpeSpatialArea,tpePlanGrid,insetPlanShape} from './taoyuan-spatial-map.js';
 import {tpePublicDining,tpeNorthDeck,tpeSouthDeck} from './taoyuan-public-upper.js';
-import {tpeArrivalLounge,tpeBaggageHall,tpeMeetingHall} from './taoyuan-journey.js';
+import {t1Rooms,t1Template,tpeArrivalLounge,tpeBaggageHall,tpeMeetingHall} from './taoyuan-journey.js';
 const NS='http://www.w3.org/2000/svg';
 const frames={
  [tpeBaggageHall]:['1F',28,76,150,146],
@@ -20,10 +20,11 @@ export function tpeOtherLevelPosition(current,position,bounds,level){
  const [,x,y,w,h]=f;
  return {x:x+15+(w-30)*norm(position?.x,bounds?.minX,bounds?.maxX),y:y+33+(h-48)*norm(position?.z,bounds?.minZ,bounds?.maxZ)};
 }
-export function drawTpeOtherLevel(doc,{current,position,bounds,level}={}){
+export function drawTpeOtherLevel(doc,{current,position,bounds,level,t1=false}={}){
+ if(t1)current=t1Template(current);
  if(!Object.hasOwn(headings,level))return null;
  const node=(tag,attrs={},copy)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(copy)n.textContent=copy;return n;};
- const svg=node('svg',{viewBox:'0 0 420 289',class:'tpe3f-drawing',role:'img','aria-label':'桃園第二航廈 '+headings[level]+'，遊戲動線示意'});
+ const svg=node('svg',{viewBox:'0 0 420 289',class:'tpe3f-drawing',role:'img','aria-label':(t1?'桃園第一航廈 ':'桃園第二航廈 ')+headings[level]+'，遊戲動線示意'});
  const put=(...args)=>svg.append(node(...args));
  const rect=(x,y,width,height,cls,rx=5)=>put('rect',{x,y,width,height,rx,class:cls});
  const text=(x,y,copy,cls='tpe3f-small')=>put('text',{x,y,class:cls,'text-anchor':'middle','dominant-baseline':'central'},copy);
@@ -38,9 +39,9 @@ export function drawTpeOtherLevel(doc,{current,position,bounds,level}={}){
   [tpeNorthDeck]:'M29 93L52 76H193V202L172 222H26Z',
   [tpeSouthDeck]:'M226 76H367L397 94V217H246L222 195Z',
  };
- const room=(id,theme='')=>{const [,x,y,w,h]=frames[id];tpeSpatialArea(put,id,outlines[id]??insetPlanShape(x,y,w,h),theme,current===id);};
+ const room=(id,theme='')=>{const [,x,y,w,h]=frames[id];tpeSpatialArea(put,t1?t1Rooms[id]:id,outlines[id]??insetPlanShape(x,y,w,h),theme,current===id);};
  const routes=d=>{path(d,'tpe3f-path-under');path(d,'tpe3f-path');};
- rect(0,0,420,289,'tpe3f-paper',0);tpePlanGrid(svg,node,'tpe-upper-grid',420,289);text(210,28,headings[level],'tpe3f-label');
+ rect(0,0,420,289,'tpe3f-paper',0);tpePlanGrid(svg,node,'tpe-upper-grid',420,289);text(210,28,(t1?'一航 ':'')+headings[level],'tpe3f-label');
  // Sketch the authored passenger areas; these are not measured dimensions.
  if(level==='1F'){
   routes('M151 148H270');room(tpeBaggageHall,'tpe3f-terminal');room(tpeMeetingHall,'tpe3f-t2hall');
@@ -49,9 +50,9 @@ export function drawTpeOtherLevel(doc,{current,position,bounds,level}={}){
   rect(280,126,71,12,'tpe3f-services',3);
   path('M269 217H373 M280 154H358','tpe-plan-glass');
   text(103,98,'行李提領','tpe3f-label');text(317,98,'公共接機大廳','tpe3f-label');
-  text(103,197,'遊戲行李轉盤');text(316,196,'接機資訊・等候');text(316,211,'26 號門對面：計程車');
+  text(103,197,t1?'1、2、3A/B、4A/B、5、6':'遊戲行李轉盤');text(316,196,'接機資訊・等候');text(316,211,t1?'出口往一航路緣':'26 號門對面：計程車');
   text(210,148,'→','tpe3f-switch');text(210,173,'單向');
-  text(103,243,'由 2F 入境走廊下樓');text(317,243,'遊戲電梯可回 3F');
+  text(103,243,'由 2F 入境走廊下樓');text(317,243,t1?'在服務台回報後離開':'遊戲電梯可回 3F');
  }else if(level==='2F'){
   room(tpeArrivalLounge);path('M210 94V225','tpe3f-path');path('M210 90V224','tpe-plan-centreline');
   for(let i=0;i<4;i++)path(`M199 ${173+i*5}h22`,'tpe-plan-queue-line');
@@ -79,6 +80,6 @@ export function drawTpeOtherLevel(doc,{current,position,bounds,level}={}){
  }
  const marker=tpeOtherLevelPosition(current,position,bounds,level);
  if(marker){put('circle',{cx:marker.x,cy:marker.y,r:7.5,class:'tpe3f-pin','data-player-marker':'true'});circ(marker.x,marker.y,2.5,'tpe3f-pin-core');}
- text(210,274,'遊戲示意・非現場導航','tpe3f-band');
+ text(210,274,t1&&level==='2F'?'遊戲動線・入境查驗位置待確認':'遊戲示意・非現場導航','tpe3f-band');
  return svg;
 }

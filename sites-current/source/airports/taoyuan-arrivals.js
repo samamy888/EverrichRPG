@@ -1,7 +1,7 @@
 import {buildCurbSedan} from '../engine/curb-sedan.js';
 import {markSeat} from '../engine/seat-interaction.js';
 import {clerk,wait,walk} from '../engine/crowd-model.js';
-import {tpeArrivalLounge,tpeBaggageHall,tpeMeetingHall,tpePoints as p} from './taoyuan-journey.js';
+import {t1Arrival,t1Bag,t1Meet,tpeArrivalLounge,tpeBaggageHall,tpeMeetingHall,tpePoints as p} from './taoyuan-journey.js';
 export const tpeArrivalStreet=Object.freeze([
  'https://www.google.com/maps/@25.0770171,121.2330136,28a,75y,96.2h,90t/data=!3m5!1e1!3m3!1s2EVMIenChEM2EIp0BE-Xjg!2e0!7i16384',
  'https://www.google.com/maps/@25.0771859,121.233208,28a,75y,96.2h,90t/data=!3m5!1e1!3m3!1sKey37wKdqV2WzjgkLE3eBg!2e0!7i16384',
@@ -27,7 +27,7 @@ const lift={id:'tpe-public-level',x:10.06,z:-3.51,h:'搭電梯回 3F 下車區',
 
 function arrivalsArt({T,g,id,sign,disc,box,own,room}){
  const c=(...args)=>box(g,...args);
- if(id===tpeArrivalLounge){
+ if(id===tpeArrivalLounge||id===t1Arrival){
   // Layout and fixtures in controlled areas are an original compressed route.
   for(const x of [-5.39,5.39])c(0xe1ded3,x,1.50,-3.72,.17,3.0,13.9);
   for(let z=2.5;z>-10.4;z-=1.25){
@@ -38,7 +38,7 @@ function arrivalsArt({T,g,id,sign,disc,box,own,room}){
   }
   sign(g,'入境  ↓  1F 行李提領',0,2.42,-9.26,3.6,'#28517c');
   c(0x8aa6a4,corridorDesk.x,.49,corridorDesk.z,corridorDesk.w,.95,corridorDesk.d);
- }else if(id===tpeBaggageHall){
+ }else if(id===tpeBaggageHall||id===t1Bag){
   // Clear centre forecourt and separate waiting space on all sides of each belt.
   for(const {x,z,w,d} of belts){
    c(0xb1b8b5,x,.009,z,w+1.97,.012,d+.82);
@@ -49,8 +49,8 @@ function arrivalsArt({T,g,id,sign,disc,box,own,room}){
   }
   c(0xb39a78,belts[0].x+.40,.48,.52,.56,.41,.39);
   c(0x5f534a,belts[0].x+.40,.71,.52,.21,.035,.035);
-  for(const {x} of belts)sign(g,'遊戲行李轉盤',x,2.26,-3.60,2.65,'#28517c');
-  sign(g,'往公共接機大廳',0,2.48,3.55,3.55,'#28517c');
+  for(const {x} of belts)sign(g,id===t1Bag?(x<0?'1・2・3A・3B':'4A・4B・5・6'):'遊戲行李轉盤',x,2.26,-3.60,3.6,'#28517c');
+  sign(g,id===t1Bag?'海關及接機大廳':'往公共接機大廳',0,2.48,3.55,3.55,'#28517c');
   for(const side of [-1,1])c(0x769598,side*2.72,.02,0,.085,.014,9.4);
  }else{
   // Archived public 2019 Street View: pale floors, overhead white grid and
@@ -70,6 +70,11 @@ function arrivalsArt({T,g,id,sign,disc,box,own,room}){
    c(0x67757a,x,.57,z-.22,2.42,.43,.09);
   }
   for(const x of [-2.56,2.56])c(0x85a0a6,x,.014,0,.08,.016,8.11);
+  if(id===t1Meet){
+   sign(g,'一航 1F　接機資訊',meetingDesk.x,2.46,-3.23,3.6,'#28517c');
+   sign(g,'往一航室外路緣・計程車',0,2.45,3.87,4.75,'#28517c');
+   return;
+  }
   // TAIA transportation: 1F west door 26, opposite lane. Distances and furnishings are gameplay staging.
   c(0xbfc6c5,0,.009,5.37,27.93,.018,1.48);
   c(0x50585c,0,.01,7.19,27.93,.020,2.18);
@@ -85,7 +90,7 @@ function arrivalsArt({T,g,id,sign,disc,box,own,room}){
   sign(g,'3F 出境下車區',lift.x,1.77,-3.76,2.38,'#28517c');
  }
 }
-export const taoyuanArrivalRooms=Object.freeze({
+const t2Rooms=Object.freeze({
  [tpeArrivalLounge]:flow('二航 2F 入境走廊','T2 / ARRIVALS','下機後循指標步行',corridorBounds,at(0,2.18),[p.admit],
   [block(corridorDesk.x,corridorDesk.z,corridorDesk.w,corridorDesk.d)],
   [attendee(p.admit),walk(-2.36,1.4,-2.36,-8.34,2),walk(2.25,-8.37,2.25,1.66,1)]),
@@ -96,4 +101,12 @@ export const taoyuanArrivalRooms=Object.freeze({
   [block(meetingDesk.x,meetingDesk.z,meetingDesk.w,meetingDesk.d),...seats.map(([x,z])=>block(x,z,2.42,.63)),
    ...facadePanels.map(x=>block(x,4.6,1.5,.32))],
   [attendee(p.meet),wait(-9.11,-.09,.1,2),wait(9.20,1.66,2.8,1),walk(-8.1,2.35,8.2,2.35,2),walk(-1.8,-3.39,-1.8,2.67,1)]),
+});
+
+export const taoyuanArrivalRooms=Object.freeze({
+ ...t2Rooms,
+ [t1Arrival]:Object.freeze({...t2Rooms[tpeArrivalLounge],title:'一航 2F 入境走廊',tag:'T1 / ARRIVALS',subtitle:'遊戲動線・實際查驗位置待確認'}),
+ [t1Bag]:Object.freeze({...t2Rooms[tpeBaggageHall],title:'一航 1F 行李提領',tag:'T1 / BAGGAGE CLAIM',subtitle:'轉盤分組示意・往海關及接機大廳'}),
+ [t1Meet]:Object.freeze({...t2Rooms[tpeMeetingHall],title:'一航 1F 接機大廳',tag:'T1 / MEETING HALL',
+  bounds:{...publicBounds,maxZ:5.2},points:[p.meet]})
 });

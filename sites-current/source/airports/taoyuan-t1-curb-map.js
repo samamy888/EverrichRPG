@@ -21,9 +21,9 @@ export function drawT1CurbPlan(doc,{current,position}={}){
  put('path',{d:'M66 164H353 M210 191V220 M210 241V255 M65 277H354',class:'tpe-plan-centreline'});
  put('path',{d:'M46 223H181 M239 223H374',class:'tpe3f-curb-facade'});
  txt(210,82,'報到大廳','tpe3f-label');
- for(const {x,letter} of t1Banks){
+ for(const {x,label} of t1Banks){
   const cx=px(x,t1Hall.bounds);
-  rect(cx-15,101,30,19,'tpe3f-services',3);txt(cx,110,letter,'tpe3f-small');
+  rect(cx-18,93,36,20,'tpe3f-services',3);txt(cx,103,label.replace('／','–'),'tpe3f-small');
  }
  for(const x of t1Hall.boardingX){
   const cx=px(x,t1Hall.bounds);
@@ -31,8 +31,9 @@ export function drawT1CurbPlan(doc,{current,position}={}){
   txt(cx,82,'↑','tpe3f-gate-text');
   put('path',{d:'M'+cx+' 93V164',class:'tpe-plan-centreline'});
  }
- txt(210,145,'登機手扶梯往 3F 安檢');
- txt(210,44,'遊戲櫃台分組 · 實際櫃號待確認');
+ txt(210,127,'任一櫃檯皆可領證');
+ txt(210,147,'登機手扶梯往 3F 安檢');
+ txt(210,44,'1–12 號 · 遊戲分組示意');
  txt(80,174,'往 A12 月台');txt(210,231,'1F 室內入口');
  txt(117,253,'室外路緣','tpe3f-label');txt(px(t1CurbTaxi.x,t1CurbBounds),264,'計程車','tpe3f-label');
  rect(27,316,366,25,'tpe3f-road');

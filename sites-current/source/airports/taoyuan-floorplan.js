@@ -2,6 +2,7 @@ import {tpeSpatialArea,tpePlanGrid} from './taoyuan-spatial-map.js';
 import {tpeA12,tpeA13} from './taoyuan-transport.js';
 import {t1Curb} from './taoyuan-t1-curb.js';
 import {drawT1CurbPlan} from './taoyuan-t1-curb-map.js';
+import {t1Arrival,t1Bag,t1Meet} from './taoyuan-journey.js';
 import {t1Control} from './tpe-t1-journey.js';
 import {tpeCheckpoint} from './taoyuan-journey.js';
 import {tpePublicDining,tpeNorthDeck,tpeSouthDeck} from './taoyuan-public-upper.js';
@@ -118,11 +119,13 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
  return svg;
 }
 const floorGroups=Object.freeze({
- T1:[['1F','1F 報到'],['3F','3F 出境'],['A12','A12 機捷']],
+ T1:[['1F','1F 報到'],['claim','1F 接機'],['2F','2F 入境'],['3F','3F 出境'],['A12','A12 機捷']],
  T2:[['1F','1F'],['2F','2F'],['3F','3F'],['deck','中庭上層'],['4F','4F'],['5F','5F']],
  T3:[['3F','3F 出發層']],
 });
 export const terminalPlanFor=zone=>{
+ if(zone===t1Arrival)return {terminal:'T1',floor:'2F'};
+ if(zone===t1Bag||zone===t1Meet)return {terminal:'T1',floor:'claim'};
  if(zone===t1Curb||zone==='t1hall')return {terminal:'T1',floor:'1F'};
  if(zone===tpeA12)return {terminal:'T1',floor:'A12'};
  if([t1Control,'t1a','t1gates'].includes(zone))return {terminal:'T1',floor:'3F'};
@@ -172,14 +175,15 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,onZoomOut,
   }));
   const opts={current,position,bounds,forestKnown:overview.forestKnown,level:floor};
   let drawing;
-  if(activeTerminal==='T1')drawing=floor==='1F'?drawT1CurbPlan(doc,opts):drawTpeT1Plan(doc,opts);
+  if(activeTerminal==='T1'&&(floor==='claim'||floor==='2F'))drawing=drawTpeOtherLevel(doc,{...opts,t1:true,level:floor==='claim'?'1F':'2F'});
+  else if(activeTerminal==='T1')drawing=floor==='1F'?drawT1CurbPlan(doc,opts):drawTpeT1Plan(doc,opts);
   else if(activeTerminal==='T3')drawing=drawNorth(doc,opts);
   else if(floor==='3F')drawing=drawTpe3fPlan(doc,opts);
   else if(floor==='secret')drawing=el('p','tpe-secret-note',current==='forest'?'你在霧林秘境。返程請走入口的拱門。':'霧林秘境從二航免稅街的鏡子進入。');
   else drawing=drawTpeOtherLevel(doc,opts);
   chart.replaceChildren(drawing);
   if(onTravel){
-   const ids=activeTerminal==='T1'?(floor==='1F'?[t1Curb,'t1hall']:floor==='A12'?[tpeA12]:[t1Control,'t1a','t1gates']):activeTerminal==='T3'?['north']:
+   const ids=activeTerminal==='T1'?(floor==='claim'?[t1Bag,t1Meet]:floor==='2F'?[t1Arrival]:floor==='1F'?[t1Curb,'t1hall']:floor==='A12'?[tpeA12]:[t1Control,'t1a','t1gates']):activeTerminal==='T3'?['north']:
     ({'1F':['tpe-baggage-1f','tpe-meet-1f'],'2F':['tpe-arrival-2f'],'3F':Object.keys(sections),deck:['atriumDeck'],'4F':[tpePublicDining,'garden'],'5F':[tpeNorthDeck,tpeSouthDeck]})[floor]??[];
    let options=0;
    if(ids.length)drawing.setAttribute('role','group');

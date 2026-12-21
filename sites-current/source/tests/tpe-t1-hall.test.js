@@ -33,7 +33,7 @@ test('T1 hall is full size, banks occupy the queue side, and walk-through doors 
  assert.ok(crowdFor('t1hall').length>=10);
 });
 
-test('open-view hall builds 4 separate counters within the footprint and a high canopy',()=>{
+test('open-view hall builds 6 separate counters within the footprint and a high canopy',()=>{
  const g=new T.Group(),scene=new T.Scene(),mesh=(shape,color,x,y,z)=>{
   const m=new T.Mesh(shape,new T.MeshBasicMaterial({color}));m.position.set(x,y,z);g.add(m);return m;
  };

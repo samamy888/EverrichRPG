@@ -5,6 +5,7 @@ export const personInteraction=point=>!!point&&point.id!=='starter-departure'&&(
 // Compact HUD names the available action without changing the game trigger.
 export function hudAction(point,{mirrorOpen=false,scripted=false}={}){
  if(!point||point.interactive===false||point.id==='passage')return null;
+ if(point.id?.startsWith('tpe-t1-checkin-'))return '領登機證';
  if(personInteraction(point))return '互動';
  const short={
   shop:'逛店','tpe-retail':'點餐',beauty:point.shop?'逛美妝':'看美妝',lounge:'休息','fixture-seat':'坐下','fixture-stand':'起身','fixture-view':'看景','fixture-hq-directory':'樓層導覽',train:'搭機捷','tpe-terminal-transfer':'航廈轉乘',cinema:'看展覽',stamp:'領紀念章',

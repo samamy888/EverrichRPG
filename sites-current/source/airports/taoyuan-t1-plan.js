@@ -1,11 +1,13 @@
 import {tpeSpatialArea,tpePlanGrid} from './taoyuan-spatial-map.js';
 import {tpeA12} from './taoyuan-transport.js';
-import {t1Control} from './tpe-t1-journey.js';
+import {aBounds,aStudy} from '../a-layout.js';
+import {bBounds,belt} from '../b-concourse.js';
+import {t1Control,t1DepartPoints} from './tpe-t1-journey.js';
 // Game schematic only. Keep floor connections and wing order, not measured positions.
 const sections=Object.freeze({
- t1gates:{d:'M49 62H369L386 78V130L367 148H51L34 130V81Z',tone:'tpe3f-dPier',plot:[66,118,350,133]},
+ t1gates:{d:'M49 62H369L386 78V130L367 148H51L34 130V81Z',tone:'tpe3f-dPier',plot:[66,90,350,141]},
  [t1Control]:{d:'M146 145H274V164H297V240H275V264H146V242H124V164H146Z',tone:'tpe-plan-security-room',plot:[135,151,275,257]},
- t1a:{d:'M49 258H369L386 276V330L367 348H52L34 330V278Z',tone:'tpe3f-gateWalk',plot:[65,316,352,335]},
+ t1a:{d:'M49 258H369L386 276V330L367 348H52L34 330V278Z',tone:'tpe3f-gateWalk',plot:[65,285,352,341]},
  [tpeA12]:{d:'M53 65H367L386 85V153L369 173H52L34 156V83Z',tone:'tpe-plan-mrt',plot:[60,129,358,150]}
 });
 export const usesTpeT1Plan=zone=>Object.hasOwn(sections,zone);
@@ -41,10 +43,22 @@ export function drawTpeT1Plan(doc,{current,position,bounds,level}={}){
   txt(210,188,'出口往一航 1F 報到大廳');
  }else{
   txt(210,27,'第一航廈 3F 出境','tpe3f-band');
-  ink('M50 119H370 M257 131V283 M138 204H257 M48 321H372');
-  for(const [zone,label,y] of [['t1gates','B 區候機',89],['t1a','A 區候機',285]]){
-   txt(106,y,label,'tpe3f-label');txt(293,y,label[0]+' 區遊戲登機門');
-   for(const x of [67,88,109,131,153,236,258,280,302,324,346])rect(x,y+13,9,6,'tpe3f-seat',1);
+  // Draw the same stair, belt and boarding targets used by collision and interaction.
+  const a=p=>tpeT1Position('t1a',p,aBounds),b=p=>tpeT1Position('t1gates',p,bBounds);
+  const stair=a({x:aStudy.stairX,z:aStudy.stairZ});
+  const gateA=a(t1DepartPoints.gateA),gateB=b(t1DepartPoints.gateB);
+  const beltStart=b({x:belt.minX,z:belt.minZ}),beltEnd=b({x:belt.maxX,z:belt.maxZ});
+  txt(105,79,'B 區候機','tpe3f-label');txt(285,79,'步道旁往遊戲登機門');
+  rect(beltStart.x,beltStart.y,beltEnd.x-beltStart.x,beltEnd.y-beltStart.y,'tpe3f-services',2);
+  txt(205,99,'電動步道 →');
+  ink('M257 148V258 M138 204H257 M66 125H'+gateB.x+'V'+gateB.y);
+  txt(105,274,'A 區候機','tpe3f-label');txt(286,274,'A1–A3 下層候機室');
+  ink('M65 300H'+stair.x+'V'+gateA.y+'H'+gateA.x);
+  for(const dy of [-4,0,4])rect(stair.x-9,stair.y+dy,18,2,'tpe3f-service-icon',0);
+  txt(181,324,'沿藍燈廊道走到樓梯 ↓');
+  for(const {x,y} of [gateA,gateB]){
+   rect(x-6,y-6,12,12,'tpe3f-gate',2);
+   txt(x+29,y,'登機');
   }
   txt(207,184,'安檢 → 證照查驗');
   for(const y of [189,221])txt(136,y,'←');

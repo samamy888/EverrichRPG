@@ -18,7 +18,7 @@ export function dressT1DepartureControl({g,box,sign}){
  c(ink,0,3.94,-3.39,20.96,.17,.16);
  c(0xffedc6,0,3.84,-3.31,20.74,.038,.048,true);
  c(gold,0,.03,-2.95,20.68,.051,.052);
- const sections=[[-4.3,'01　安檢',0x64868b],[2.5,'02　證照查驗',0x756c70]];
+ const sections=[[-4.3,'01　出境安檢',0x64868b],[2.5,'02　通關查驗（移民署）',0x756c70]];
  for(const [x,label,accent] of sections){
   c(0xd3d2c7,x,.016,-4.57,5.26,.026,2.88);
   for(const edge of [-2.35,2.35]){
@@ -27,7 +27,7 @@ export function dressT1DepartureControl({g,box,sign}){
    c(accent,x+edge,2.80,-3.64,.29,.18,.26);
   }
   c(accent,x,2.91,-3.59,4.91,.28,.17);
-  sign(g,label,x,2.92,-3.47,3.35,'#334d57');
+  sign(g,label,x,2.92,-3.47,4.50,'#334d57');
   for(const dx of [-1.47,0,1.47]){
    const xx=x+dx;
    c(ink,xx,.335,-4.89,1.18,.65,.69);

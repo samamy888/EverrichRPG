@@ -9,6 +9,11 @@ export const advanceTpeJourney=tpeProgress.advance;
 export const tpePassHeld=value=>rank(value)>0;
 export const tpeCheckpoint='tpe-departure-checkpoint';
 export const tpeArrivalLounge='tpe-arrival-2f',tpeBaggageHall='tpe-baggage-1f',tpeMeetingHall='tpe-meet-1f';
+export const t1Arrival='tpe-t1-arrival',t1Bag='tpe-t1-baggage',t1Meet='tpe-t1-meet';
+// The original save format stored T1 returns under T2 room IDs.
+export const t1Rooms=Object.freeze({[tpeArrivalLounge]:t1Arrival,[tpeBaggageHall]:t1Bag,[tpeMeetingHall]:t1Meet});
+const templates=new Map(Object.entries(t1Rooms).map(([template,id])=>[id,template]));
+export const t1Template=id=>templates.get(id);
 export const tpeArrivalZone=id=>[tpeArrivalLounge,tpeBaggageHall,tpeMeetingHall].includes(id);
 const tpeDepartureAirside=new Set(['atrium','atriumDeck','terminal','gateWalk','dPier','north','garden','forest']);
 export function tpeDestination(id,mode,value){

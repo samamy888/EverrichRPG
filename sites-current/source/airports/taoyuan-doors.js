@@ -7,7 +7,7 @@ import {t2CorridorEdges} from './taoyuan-corridor-layout.js';
 import {t1Hall} from './taoyuan-t1-hall.js';
 import {tpePublicDining,tpeNorthDeck,tpeSouthDeck} from './taoyuan-public-upper.js';
 import {tpeHallLayout} from '../tpe-hall-layout.js';
-import {tpeArrivalLounge,tpeBaggageHall,tpeMeetingHall} from './taoyuan-journey.js';
+import {t1Arrival,t1Bag,t1Meet,tpeArrivalLounge,tpeBaggageHall,tpeMeetingHall} from './taoyuan-journey.js';
 import {door} from '../engine/passages.js';
 import {northDoor} from '../north-layout.js';
 import {aGateX} from '../a-layout.js';
@@ -39,6 +39,9 @@ export const taoyuanDoors=Object.freeze({
  gateWalk:[door('gateWalk','terminal',-t2CorridorEdges.gateWalk.side,-1),door('gateWalk','dPier',t2CorridorEdges.gateWalk.side,1),door('gateWalk','garden',t2CorridorEdges.gateWalk.front,1,'z',2.10)],
  dPier:[door('dPier','gateWalk',-10.04,-1),door('dPier','north',10.04,1)],
  north:[door('north','dPier',northDoor,-1)],
+ [t1Arrival]:[door(t1Arrival,t1Bag,-10.43,-1,'z',0,'stairs',{x:0,z:-3.76,yaw:0})],
+ [t1Bag]:[door(t1Bag,t1Meet,5.03,1,'z',0,'door',{x:0,z:-3.65,yaw:0})],
+ [t1Meet]:[door(t1Meet,t1Curb,5.03,1,'z',0,'door',{x:0,z:-3.65,yaw:0})],
  [tpeArrivalLounge]:[door(tpeArrivalLounge,tpeBaggageHall,-10.43,-1,'z',0,'stairs',{x:0,z:-3.76,yaw:0})],
  [tpeBaggageHall]:[door(tpeBaggageHall,tpeMeetingHall,5.03,1,'z',0,'door',{x:0,z:-3.65,yaw:0})],
  [tpeMeetingHall]:[],

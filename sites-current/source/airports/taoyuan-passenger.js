@@ -1,10 +1,11 @@
 import {tpeMrtPlatform,tpeMrtOrigin,tpeLegacyMrtZone} from './taoyuan-transport.js';
 import {tpeBoardingOptions} from './taoyuan-terminal-ride.js';
 import {t1Curb} from './taoyuan-t1-curb.js';
-import {t1Control,t1DepartPoints,t1DepartureDestination,t1DepartureInteraction,t1DepartureMarker,t1DepartHint,readT1Departure,advanceT1Departure,t1ArrivalPending} from './tpe-t1-journey.js';
+import {t1Hall} from './taoyuan-t1-hall.js';
+import {t1Control,t1Checkins,t1DepartPoints,t1DepartureDestination,t1DepartureInteraction,t1DepartureMarker,t1DepartHint,readT1Departure,advanceT1Departure,t1ArrivalPending} from './tpe-t1-journey.js';
 import {tpeCheckpointPoints,tpeCheckpoint} from './taoyuan-checkpoint.js';
 import {mainQuestAnchor} from '../onboarding.js';
-import {advanceTpeJourney,readTpeJourney,tpeArrivalLounge,tpeArrivalZone,tpeBaggageHall,tpeMeetingHall,tpeJourneyHint,tpeJourneyMarker,tpeDestination,tpePoints} from './taoyuan-journey.js';
+import {t1Arrival,t1Bag,t1Meet,t1Rooms,t1Template,advanceTpeJourney,readTpeJourney,tpeArrivalLounge,tpeArrivalZone,tpeBaggageHall,tpeMeetingHall,tpeJourneyHint,tpeJourneyMarker,tpeDestination,tpePoints} from './taoyuan-journey.js';
 
 const questActions=new Map(Object.entries({
  [tpePoints.checkin.id]:['checkin','領取遊戲登機證'],
@@ -16,16 +17,17 @@ const questActions=new Map(Object.entries({
 }));
 const arrivalZones=Object.freeze({admit:tpeArrivalLounge,bag:tpeBaggageHall,meet:tpeMeetingHall});
 const arrivalIsT1=state=>t1ArrivalPending(state.tpeT1Departure);
+const t1ArrivalDestination=(zone,mode,state)=>t1Rooms[tpeDestination(t1Template(zone),mode,state.tpeT1Departure)];
 const arrivalStage=state=>arrivalIsT1(state)?state.tpeT1Departure:state.tpeJourney;
 function interaction(zone,point,state){
  const task=t1DepartureInteraction(zone,point,state);if(task)return task;
  if(tpeCheckpointPoints.some(p=>p.id===point.id)&&zone!==tpeCheckpoint)return null;
- const isT1=tpeArrivalZone(zone)&&arrivalIsT1(state);
+ const isT1=!!t1Template(zone);
  const old=readTpeJourney(isT1?state.tpeT1Departure:state.tpeJourney);
  const entry=point.id===tpePoints.gate.id?old==='boarded'?['return','返抵桃園']:['board','模擬登機']:questActions.get(point.id);
  if(!entry)return null;
  const [key,label]=entry;
- if(arrivalZones[key]&&arrivalZones[key]!==zone)return null;
+ if(arrivalZones[key]&&arrivalZones[key]!==(t1Template(zone)??zone))return null;
  const busy=key==='return'&&arrivalIsT1(state);
  const next=busy?old:(isT1?advanceT1Departure:advanceTpeJourney)(old,key);
  const hint=isT1?t1DepartHint:tpeJourneyHint;
@@ -37,8 +39,11 @@ function interaction(zone,point,state){
 }
 export const taoyuanPassenger=Object.freeze({
  interaction,
- normalize:state=>({...(state.lastGameZone==='transfer'?{lastGameZone:tpeLegacyMrtZone(state.lastGameZone)}:{}),tpeJourney:readTpeJourney(state.tpeJourney),tpeT1Departure:readT1Departure(state.tpeT1Departure)}),
+ normalize:state=>({...(arrivalIsT1(state)&&Object.hasOwn(t1Rooms,state.lastGameZone)?{lastGameZone:t1Rooms[state.lastGameZone]}:{}),...(state.lastGameZone==='transfer'?{lastGameZone:tpeLegacyMrtZone(state.lastGameZone)}:{}),tpeJourney:readTpeJourney(state.tpeJourney),tpeT1Departure:readT1Departure(state.tpeT1Departure)}),
  route({from,to,mode,state,via}){
+  if(from===t1Bag&&to===t1Meet&&state.tpeT1Departure==='admitted')return {destination:null,notice:t1DepartHint('admitted')};
+  if(from===t1Meet&&to===t1Curb&&state.tpeT1Departure==='claimed')return {destination:null,notice:t1DepartHint('claimed')};
+  if(t1Template(to))return t1ArrivalDestination(to,mode,state);
   const platform=tpeMrtPlatform(to);
   if(via==='mrt'){
    if(!tpeBoardingOptions(from).some(s=>s.target===to))return {destination:null,notice:'這裡沒有往該站的列車'};
@@ -49,20 +54,20 @@ export const taoyuanPassenger=Object.freeze({
   }
   const t1=t1DepartureDestination(to,mode,state);
   if(t1!==to)return {destination:t1,notice:t1DepartHint(state.tpeT1Departure)};
-  if(from===tpeBaggageHall&&to===tpeMeetingHall&&readTpeJourney(arrivalStage(state))==='admitted'){
-   return {destination:null,notice:tpeJourneyHint(arrivalStage(state))};
+  if(from===tpeBaggageHall&&to===tpeMeetingHall&&readTpeJourney(state.tpeJourney)==='admitted'){
+   return {destination:null,notice:tpeJourneyHint(state.tpeJourney)};
   }
-  const destination=tpeDestination(to,mode,tpeArrivalZone(to)?arrivalStage(state):state.tpeJourney);
+  const destination=tpeDestination(to,mode,state.tpeJourney);
   return destination===to?to:{destination,notice:tpeJourneyHint(state.tpeJourney)};
  },
- relocate:({zone,gameplayMode,state})=>t1DepartureDestination(tpeDestination(zone,gameplayMode,tpeArrivalZone(zone)?arrivalStage(state):state.tpeJourney),gameplayMode,state),
+ relocate:({zone,gameplayMode,state})=>t1Template(zone)?t1ArrivalDestination(zone,gameplayMode,state):t1DepartureDestination(tpeDestination(zone,gameplayMode,state.tpeJourney),gameplayMode,state),
  resume(state,requested){
   if(requested||(state.startAirport!=='tpe'&&!arrivalIsT1(state)))return null;
   const zone=({arrived:tpeArrivalLounge,admitted:tpeBaggageHall,claimed:tpeMeetingHall})[readTpeJourney(arrivalStage(state))];
-  return zone?{zone,priority:10}:null;
+  return zone?{zone:arrivalIsT1(state)?t1Rooms[zone]:zone,priority:10}:null;
  },
  points(zone,_state,base){
-  if(zone==='t1hall')return [...base,t1DepartPoints.checkin];
+  if(zone==='t1hall')return [...base,...t1Checkins];
   if(zone==='t1a'||zone==='t1gates')return [...base,zone==='t1a'?t1DepartPoints.gateA:t1DepartPoints.gateB];
   if(zone===t1Control)return [...base,t1DepartPoints.screen,t1DepartPoints.passport];
   if(zone==='t2hall')return [...base,tpePoints.checkin];
@@ -71,12 +76,16 @@ export const taoyuanPassenger=Object.freeze({
   return base;
  },
  markers(zone,state){
-  const marks=[],guide=mainQuestAnchor(zone,state.onboardingStage,state.journey?.flight),quest=tpeJourneyMarker(zone,tpeArrivalZone(zone)?arrivalStage(state):state.tpeJourney);
+  const marks=[],guide=mainQuestAnchor(zone,state.onboardingStage,state.journey?.flight),quest=tpeJourneyMarker(t1Template(zone)??zone,t1Template(zone)?state.tpeT1Departure:state.tpeJourney);
   if(guide)marks.push({...guide,kind:'offer'});
   if(quest)marks.push(quest);
-  const t1=t1DepartureMarker(zone,state.tpeT1Departure);if(t1)marks.push(t1);
+  const t1=t1DepartureMarker(zone,state.tpeT1Departure);if(zone==='t1hall'&&t1?.kind==='offer'){
+   for(const desk of t1Checkins)marks.push({...desk,kind:'offer'});
+  }else if(zone==='t1hall'&&t1?.kind==='route'){
+   for(const x of t1Hall.boardingX)marks.push({...t1,x});
+  }else if(t1)marks.push(t1);
   return marks;
  },
- mapLinks:(zone,base)=>({[tpeArrivalLounge]:[tpeBaggageHall],[tpeBaggageHall]:[tpeMeetingHall],[tpeMeetingHall]:['plaza'],t2hall:base.map(id=>id==='atrium'?tpeCheckpoint:id),[t1Curb]:['t1hall'],[tpeCheckpoint]:['t2hall','atrium'],plaza:[...base,tpeMeetingHall]})[zone]??base,
- hint:(zone,state)=>['t1hall',t1Control,'t1a','t1gates'].includes(zone)?t1DepartHint(state.tpeT1Departure,zone):tpeArrivalZone(zone)?tpeJourneyHint(arrivalStage(state)):zone==='t2hall'||zone===tpeCheckpoint||zone==='gateWalk'?tpeJourneyHint(state.tpeJourney):null,
+ mapLinks:(zone,base)=>({[t1Arrival]:[t1Bag],[t1Bag]:[t1Meet],[t1Meet]:[t1Curb],[tpeArrivalLounge]:[tpeBaggageHall],[tpeBaggageHall]:[tpeMeetingHall],[tpeMeetingHall]:['plaza'],t2hall:base.map(id=>id==='atrium'?tpeCheckpoint:id),[t1Curb]:['t1hall'],[tpeCheckpoint]:['t2hall','atrium'],plaza:[...base,tpeMeetingHall]})[zone]??base,
+ hint:(zone,state)=>(t1Template(zone)||['t1hall',t1Control,'t1a','t1gates'].includes(zone))?t1DepartHint(state.tpeT1Departure,zone):tpeArrivalZone(zone)?tpeJourneyHint(state.tpeJourney):zone==='t2hall'||zone===tpeCheckpoint||zone==='gateWalk'?tpeJourneyHint(state.tpeJourney):null,
 });

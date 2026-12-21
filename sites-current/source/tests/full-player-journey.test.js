@@ -1,3 +1,4 @@
+import {t1Arrival,t1Bag,t1Meet} from '../airports/taoyuan-journey.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {airportSession,liveAirportRegistry} from '../airports/registry.js';
@@ -155,17 +156,18 @@ test('formal T1 arrives from the 1F curb, screens on 3F, and reaches both gate w
    return out.destination;
   };
   action(wing,{id},'board','boarded');
-  assert.equal(action(wing,{id},'return','arrived'),tpeArrivalLounge);
-  assert.equal(airportSession.resume(traveler),tpeArrivalLounge);
-  action(tpeArrivalLounge,tpePoints.admit,'admit','admitted');
-  cross(tpeArrivalLounge,tpeBaggageHall,traveler);
-  assert.equal(airportSession.route({from:tpeBaggageHall,to:tpeMeetingHall,state:traveler,via:'walk'}).allowed,false);
-  action(tpeBaggageHall,tpePoints.bag,'bag','claimed');
+  assert.equal(action(wing,{id},'return','arrived'),t1Arrival);
+  assert.equal(airportSession.resume(traveler),t1Arrival);
+  action(t1Arrival,tpePoints.admit,'admit','admitted');
+  cross(t1Arrival,t1Bag,traveler);
+  assert.equal(airportSession.route({from:t1Bag,to:t1Meet,state:traveler,via:'walk'}).allowed,false);
+  action(t1Bag,tpePoints.bag,'bag','claimed');
   assert.ok(heldQuestItems(traveler).some(item=>item.id==='quest-tpe-suitcase'));
-  cross(tpeBaggageHall,tpeMeetingHall,traveler);
-  action(tpeMeetingHall,tpePoints.meet,'meet','complete');
+  cross(t1Bag,t1Meet,traveler);
+  action(t1Meet,tpePoints.meet,'meet','complete');
   assert.ok(!heldQuestItems(traveler).some(item=>item.id==='quest-tpe-suitcase'));
-  assert.ok(taxiTrip(traveler,tpeMeetingHall,'starter-island',islandTaxiFor(tpeMeetingHall)));
+  cross(t1Meet,curb,traveler);
+  assert.ok(taxiTrip(traveler,curb,'starter-island',islandTaxiFor(curb)));
   assert.ok(isIslandHome(traveler));
  }
 });

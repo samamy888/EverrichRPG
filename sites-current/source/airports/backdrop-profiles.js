@@ -13,6 +13,7 @@ export const taoyuanBackdrop=Object.freeze({
  t1a:apron({side:1,offset:7,elevation:-2.30}),t1gates:apron({offset:2,elevation:-.68}),
  t2hall:road({side:1,elevation:-.75}),'tpe-departure-checkpoint':building(), atrium:building(),atriumDeck:building({elevation:-2.1}),
  terminal:building(),gateWalk:apron({offset:2,elevation:-.77}),dPier:apron({offset:-3,elevation:-1.1}),
+ 'tpe-t1-arrival':sheltered,'tpe-t1-baggage':sheltered,'tpe-t1-meet':sheltered,
  'tpe-arrival-2f':sheltered,'tpe-baggage-1f':sheltered,'tpe-meet-1f':road({side:1,elevation:-.22}),
  north:view('north',{edge:-29,elevation:-1.2,span:64}),
  garden:horizon({elevation:-1.5}),'tpe-public-dining-4f':building({elevation:-1}),'tpe-observation-north-5f':sheltered,observation:apron({elevation:-1.14}),forest:view('forest')

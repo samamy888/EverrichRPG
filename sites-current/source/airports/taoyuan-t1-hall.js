@@ -2,11 +2,14 @@
 const bounds=Object.freeze({minX:-17,maxX:17,minZ:-8.2,maxZ:7.2});
 export const t1Hall=Object.freeze({
  bounds, sideDoorX:bounds.maxX-.16, aDoorZ:bounds.maxZ-.16,
- streetDoorX:0,boardingX:Object.freeze([-8.55,8.55]),boardingZ:bounds.minZ+.16,
+ streetDoorX:0,boardingX:Object.freeze([-10.2,10.2]),boardingZ:bounds.minZ+.16,
  aisle:Object.freeze({minZ:-1.70,maxZ:2.5}), counterZ:-5.55, deskHalfWidth:1.90,
  queueFar:-4.96,queueNear:-2.59
 });
-export const t1Banks=Object.freeze([-11.4,-5.7,5.7,11.4].map((x,i)=>Object.freeze({x,letter:'ABCD'[i]})));
+export const t1Banks=Object.freeze([-14,-6.4,-2.1,2.1,6.4,14].map((x,i)=>Object.freeze({
+ x,label:(2*i+1)+'／'+(2*i+2),checkinZ:-1.03,
+ id:i===1?'tpe-t1-checkin':'tpe-t1-checkin-'+(2*i+1)
+})));
 export const t1HallBlocks=Object.freeze(t1Banks.flatMap(({x})=>[
  {minX:x-1.93,maxX:x+1.93,minZ:t1Hall.counterZ-.53,maxZ:t1Hall.counterZ+.53},
  ...[-1.73,1.73].map(d=>({minX:x+d-.10,maxX:x+d+.10,minZ:t1Hall.queueFar,maxZ:t1Hall.queueNear}))
@@ -63,19 +66,22 @@ export function dressT1Hall({T,g,scene,box,disc,sign}){
  }
  sign(g,'第一航廈 1F　出境資訊',0,4.03,-7.61,6.25,'#27475a');
  sign(g,'報到櫃台　CHECK-IN',0,2.87,-7.58,4.28,'#456066');
- sign(g,'一航遊戲報到',-6.0,2.37,-1.68,2.52,'#345f60');
+ for(const x of t1Hall.boardingX){
+  for(const dx of [-.64,.64])c(0xb48b43,x+dx,.018,-4.60,.055,.016,6.2);
+  for(const z of [-2.2,-4.4,-6.6])for(const side of [-1,1])c(0xb48b43,x+side*.17,.02,z,.46,.018,.078).rotation.y=-side*.68;
+ }
  sign(g,'1F 室外路緣',0,2.62,4.90,3.35,'#29465a');
  sign(g,'← 航廈轉乘',-14.19,2.95,-3.97,3.60,'#29465a');
  for(const x of t1Hall.boardingX)sign(g,'↑ 登機手扶梯 3F',x,2.95,-3.97,2.45,'#29465a');
 
- for(const {x,letter} of t1Banks){
+ for(const {x,label} of t1Banks){
   c(wood,x,.48,counterZ,deskHalfWidth*2,.92,1.02).name='T1 · check-in bank';
   c(0xe9e6dc,x,.962,counterZ,deskHalfWidth*2+.09,.12,1.10);
   for(const offset of [-1.22,0,1.22]){
    c(trim,x+offset,1.13,counterZ+.02,.54,.26,.14);
    c(0x9bc2bc,x+offset,1.18,counterZ+.101,.42,.11,.026,true);
   }
-  sign(g,'報到 '+letter,x,2.34,counterZ-.31,2.40,'#365a58');
+  sign(g,'報到 '+label,x,2.34,counterZ-.31,3.15,'#365a58');
   c(0xc5c8bc,x,.008,(queueFar+queueNear)/2,3.47,.014,queueNear-queueFar);
   for(const side of [-1.73,1.73]){
    c(0x596a6d,x+side,.63,(queueFar+queueNear)*.5,.035,.055,queueNear-queueFar);
