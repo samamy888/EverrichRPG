@@ -1,0 +1,111 @@
+<svg viewBox="0 0 568 286" class="tpe3f-drawing" role="img" aria-label="二航 4F 公共餐飲與空中花園，遊戲動線示意" xmlns="http://www.w3.org/2000/svg"><style>
+
+/* Compact illustrated floor plan, separate from the legacy overview. */
+.tpe-floor-map .tpe3f-chart{background:#edf3ed}
+
+.tpe3f-tabs{gap:.36rem}
+
+.tpe3f-tabs button{min-height:40px;flex:1}
+
+.tpe3f-drawing{display:block;width:100%;max-height:min(58dvh,540px);font-family:system-ui,sans-serif}
+
+.tpe3f-paper{fill:#eef4ef}
+
+.tpe3f-forecourt{fill:#e1e9e6;stroke:#b1c4c1}
+
+.tpe3f-road{fill:#c4d2d1}
+.tpe3f-stripe{stroke:#fff;stroke-width:1.5;stroke-dasharray:13 9}
+
+.tpe3f-path-under{fill:none;stroke:#789c9a;stroke-width:33;stroke-linecap:round;stroke-linejoin:round}
+
+.tpe3f-path{fill:none;stroke:#dceae1;stroke-width:30;stroke-linecap:round;stroke-linejoin:round}
+
+.tpe3f-zone{fill:#e8efeb;stroke:#789c9a;stroke-width:1.4}
+
+.tpe3f-t2hall{fill:#e0ebed}
+.tpe3f-plaza{fill:#d8e4e6}
+
+.tpe3f-terminal{fill:#f3ead2;stroke:#af9d70}
+.tpe3f-gateWalk,.tpe3f-dPier{fill:#dbece2}
+
+.tpe3f-transfer{fill:#e3e8f0;stroke:#8a9bb2}
+.tpe3f-atrium{fill:#e5eee7}
+
+.tpe3f-here{stroke:#b57d10;stroke-width:2.5;stroke-dasharray:6 3}
+
+.tpe3f-label{fill:#193845;font-size:17px;font-weight:790;paint-order:stroke;stroke:#f7fbf7;stroke-width:1.6px;stroke-linejoin:round}
+
+.tpe3f-small,.tpe3f-service-text{fill:#244953;font-size:12px;font-weight:700}
+
+.tpe3f-store-name{fill:#244953;font-size:10px;font-weight:700}
+
+.tpe3f-band{fill:#375d62;font-size:13px;letter-spacing:.025em;font-weight:750}
+
+.tpe3f-gate,.tpe3f-service-icon{fill:#24586a}
+.tpe3f-gate-text,.tpe3f-control-text{fill:#fff;font-size:13px;font-weight:800}
+
+.tpe3f-seat,.tpe3f-services{fill:#8caeae}
+.tpe3f-retail{fill:#dfcda6}
+.tpe3f-secret{fill:#e7dbef}
+
+.tpe3f-switch{fill:#345967;font-size:23px;font-weight:800}
+
+.tpe3f-control-line,.tpe3f-split{fill:none;stroke:#805544;stroke-width:1.4;stroke-dasharray:3 3}
+
+.tpe3f-control{fill:#775748}
+.tpe3f-icon-line{fill:none;stroke:#fff;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+
+.tpe3f-pin{fill:#ffd863;stroke:#432b20;stroke-width:2}
+.tpe3f-pin-core{fill:#432b20}
+
+.tpe3f-note{margin:0;padding:.18rem .52rem .42rem;text-align:right;font-size:.73rem;color:#adc6c9}
+
+
+/* The landside 3F plan shares the glass-door axis with the playable entrance. */
+.tpe3f-curb-entry-path{fill:none;stroke:#177e76;stroke-width:2.6;stroke-dasharray:3 3;stroke-linecap:round}
+
+.tpe3f-curb-facade{fill:none;stroke:#668796;stroke-width:1.8;stroke-linecap:round}
+
+.tpe3f-curb-door{fill:#dcb471;stroke:#765730;stroke-width:1}
+
+.tpe3f-drawing:has(.tpe-map-jump) text,.tpe3f-drawing:has(.tpe-map-jump) path:not(.tpe-map-jump),.tpe3f-drawing:has(.tpe-map-jump) circle,.tpe3f-drawing:has(.tpe-map-jump) rect:not(.tpe-map-jump){pointer-events:none}
+
+.tpe-level-tabs[hidden],.tpe3f-note[hidden]{display:none}
+
+
+/* Architectural cutaway with real room footprints from the game layout. */
+.tpe-plan-grid{fill:none;stroke:#648383;stroke-width:.6;opacity:.15}
+
+.tpe-plan-depth{fill:#4a6c74;opacity:.19;pointer-events:none}
+
+.tpe-plan-glass{fill:none;stroke:#739da9;stroke-width:1.6;stroke-dasharray:5 2}
+
+.tpe-plan-centreline{fill:none;stroke:#698883;stroke-width:1.15;stroke-dasharray:5 4;stroke-linecap:round}
+
+.tpe-plan-retail-front{fill:none;stroke:#aa916b;stroke-width:2.1}
+
+.tpe-plan-tiny{fill:#355962;font-size:9.5px;font-weight:750;paint-order:stroke;stroke:#f3f5e9;stroke-width:2.3px}
+
+.tpe-plan-bay{fill:#9eafb0;stroke:#637f85;stroke-width:.7}
+
+.tpe-plan-queue{fill:#dae6e9;stroke:#8ca7af;stroke-width:.8}
+
+.tpe-plan-queue-line{fill:none;stroke:#7d9699;stroke-width:.9;opacity:.68}
+
+.tpe-plan-security{fill:#b59077;stroke:#714e3d;stroke-width:.6}
+
+.tpe3f-zone.tpe-plan-curb{fill:#d3e2df}
+
+.tpe3f-zone.tpe-plan-mrt{fill:#e5dbef;stroke:#9382ab}
+
+.tpe3f-zone.tpe-plan-security-room{fill:#ede0cf;stroke:#aa886e}
+
+.tpe3f-zone.tpe3f-t2hall{fill:#e0ecee;stroke:#7596a3}
+
+.tpe3f-zone.tpe3f-atrium{fill:#dbece9;stroke:#719996}
+
+.tpe3f-zone.tpe3f-dPier,.tpe3f-zone.tpe3f-gateWalk{fill:#daeae1}
+
+.tpe3f-zone.tpe3f-here{stroke:#b57d10}
+
+.tpe3f-zone.tpe-map-jump:hover,.tpe3f-zone.tpe-map-jump:focus-visible{stroke:#1a8677;stroke-width:3}</style><rect x="0" y="0" width="568" height="286" class="tpe3f-paper"></rect><defs><pattern id="t2-public-grid-4F" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" class="tpe-plan-grid"></path></pattern></defs><rect width="568" height="286" fill="url(#t2-public-grid-4F)" aria-hidden="true"></rect><text x="284" y="24" class="tpe3f-label" text-anchor="middle" dominant-baseline="central">二航 4F 公共餐飲與空中花園</text><path d="M22 90.33076923076923h104.12307692307691v113.27692307692307h-104.12307692307691Z M296.7692307692308 90.33076923076923h101.23076923076923v113.27692307692307h-101.23076923076923Z M22 49h376v41.33076923076922h-376Z M22 203.6076923076923h376v44.392307692307696h-376Z" transform="translate(0 3)" class="tpe-plan-depth" aria-hidden="true"></path><path d="M22 90.33076923076923h104.12307692307691v113.27692307692307h-104.12307692307691Z M296.7692307692308 90.33076923076923h101.23076923076923v113.27692307692307h-101.23076923076923Z M22 49h376v41.33076923076922h-376Z M22 203.6076923076923h376v44.392307692307696h-376Z" class="tpe3f-zone tpe3f-t2hall" data-area="tpe-public-dining-4f"></path><path d="M56.70769230769231 125.53846153846155L56.70769230769231 226.56923076923076" class="tpe-plan-centreline"></path><path d="M56.70769230769231 226.56923076923076L363.29230769230776 226.56923076923076" class="tpe-plan-centreline"></path><path d="M363.29230769230776 226.56923076923076L363.29230769230776 125.53846153846155" class="tpe-plan-centreline"></path><rect x="70.59076923076921" y="106.25076923076924" width="47.433846153846176" height="26.329230769230747" rx="2" class="tpe3f-seat"></rect><rect x="70.59076923076921" y="169.7776923076923" width="47.433846153846176" height="26.329230769230776" rx="2" class="tpe3f-seat"></rect><rect x="301.9753846153846" y="106.25076923076924" width="47.43384615384616" height="26.329230769230747" rx="2" class="tpe3f-seat"></rect><rect x="301.9753846153846" y="169.7776923076923" width="47.43384615384616" height="26.329230769230776" rx="2" class="tpe3f-seat"></rect><rect x="44.415384615384625" y="62.01153846153846" width="49.16923076923075" height="15.920000000000009" rx="2" class="tpe3f-services"></rect><rect x="100.81538461538462" y="62.01153846153846" width="49.16923076923079" height="15.920000000000009" rx="2" class="tpe3f-services"></rect><rect x="270.0153846153846" y="62.01153846153846" width="49.16923076923081" height="15.920000000000009" rx="2" class="tpe3f-services"></rect><rect x="326.4153846153846" y="62.01153846153846" width="49.16923076923081" height="15.920000000000009" rx="2" class="tpe3f-services"></rect><text x="211.44615384615383" y="146.96923076923076" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">中庭挑空</text><text x="125.4" y="91.09615384615384" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">二航餐飲櫃</text><circle cx="210" cy="235.29461538461538" r="4" class="tpe3f-services"></circle><text x="210" y="225.29461538461538" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">往 3F</text><circle cx="40.80000000000001" cy="159.98076923076923" r="4" class="tpe3f-services"></circle><text x="40.80000000000001" y="170.98076923076923" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">北側觀景台</text><circle cx="379.2" cy="159.98076923076923" r="4" class="tpe3f-services"></circle><text x="379.2" y="170.98076923076923" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">南側觀景台</text><path d="M425 94H540L548 102V218L540 226H425L417 218V102Z" transform="translate(0 3)" class="tpe-plan-depth" aria-hidden="true"></path><path d="M425 94H540L548 102V218L540 226H425L417 218V102Z" class="tpe3f-zone tpe3f-atrium" data-area="garden"></path><text x="482" y="116" class="tpe3f-label" text-anchor="middle" dominant-baseline="central">空中花園</text><text x="482" y="144" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">獨立遊戲區域</text><text x="482" y="162" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">往 3F 候機區</text><text x="284" y="268" class="tpe3f-band" text-anchor="middle" dominant-baseline="central">遊戲空間示意・未量測現場比例</text></svg>

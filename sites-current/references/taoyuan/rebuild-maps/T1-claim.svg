@@ -1,0 +1,111 @@
+<svg viewBox="0 0 340 420" class="tpe3f-drawing" role="img" aria-label="一航 1F 西側接機與行李提領" xmlns="http://www.w3.org/2000/svg"><style>
+
+/* Compact illustrated floor plan, separate from the legacy overview. */
+.tpe-floor-map .tpe3f-chart{background:#edf3ed}
+
+.tpe3f-tabs{gap:.36rem}
+
+.tpe3f-tabs button{min-height:40px;flex:1}
+
+.tpe3f-drawing{display:block;width:100%;max-height:min(58dvh,540px);font-family:system-ui,sans-serif}
+
+.tpe3f-paper{fill:#eef4ef}
+
+.tpe3f-forecourt{fill:#e1e9e6;stroke:#b1c4c1}
+
+.tpe3f-road{fill:#c4d2d1}
+.tpe3f-stripe{stroke:#fff;stroke-width:1.5;stroke-dasharray:13 9}
+
+.tpe3f-path-under{fill:none;stroke:#789c9a;stroke-width:33;stroke-linecap:round;stroke-linejoin:round}
+
+.tpe3f-path{fill:none;stroke:#dceae1;stroke-width:30;stroke-linecap:round;stroke-linejoin:round}
+
+.tpe3f-zone{fill:#e8efeb;stroke:#789c9a;stroke-width:1.4}
+
+.tpe3f-t2hall{fill:#e0ebed}
+.tpe3f-plaza{fill:#d8e4e6}
+
+.tpe3f-terminal{fill:#f3ead2;stroke:#af9d70}
+.tpe3f-gateWalk,.tpe3f-dPier{fill:#dbece2}
+
+.tpe3f-transfer{fill:#e3e8f0;stroke:#8a9bb2}
+.tpe3f-atrium{fill:#e5eee7}
+
+.tpe3f-here{stroke:#b57d10;stroke-width:2.5;stroke-dasharray:6 3}
+
+.tpe3f-label{fill:#193845;font-size:17px;font-weight:790;paint-order:stroke;stroke:#f7fbf7;stroke-width:1.6px;stroke-linejoin:round}
+
+.tpe3f-small,.tpe3f-service-text{fill:#244953;font-size:12px;font-weight:700}
+
+.tpe3f-store-name{fill:#244953;font-size:10px;font-weight:700}
+
+.tpe3f-band{fill:#375d62;font-size:13px;letter-spacing:.025em;font-weight:750}
+
+.tpe3f-gate,.tpe3f-service-icon{fill:#24586a}
+.tpe3f-gate-text,.tpe3f-control-text{fill:#fff;font-size:13px;font-weight:800}
+
+.tpe3f-seat,.tpe3f-services{fill:#8caeae}
+.tpe3f-retail{fill:#dfcda6}
+.tpe3f-secret{fill:#e7dbef}
+
+.tpe3f-switch{fill:#345967;font-size:23px;font-weight:800}
+
+.tpe3f-control-line,.tpe3f-split{fill:none;stroke:#805544;stroke-width:1.4;stroke-dasharray:3 3}
+
+.tpe3f-control{fill:#775748}
+.tpe3f-icon-line{fill:none;stroke:#fff;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+
+.tpe3f-pin{fill:#ffd863;stroke:#432b20;stroke-width:2}
+.tpe3f-pin-core{fill:#432b20}
+
+.tpe3f-note{margin:0;padding:.18rem .52rem .42rem;text-align:right;font-size:.73rem;color:#adc6c9}
+
+
+/* The landside 3F plan shares the glass-door axis with the playable entrance. */
+.tpe3f-curb-entry-path{fill:none;stroke:#177e76;stroke-width:2.6;stroke-dasharray:3 3;stroke-linecap:round}
+
+.tpe3f-curb-facade{fill:none;stroke:#668796;stroke-width:1.8;stroke-linecap:round}
+
+.tpe3f-curb-door{fill:#dcb471;stroke:#765730;stroke-width:1}
+
+.tpe3f-drawing:has(.tpe-map-jump) text,.tpe3f-drawing:has(.tpe-map-jump) path:not(.tpe-map-jump),.tpe3f-drawing:has(.tpe-map-jump) circle,.tpe3f-drawing:has(.tpe-map-jump) rect:not(.tpe-map-jump){pointer-events:none}
+
+.tpe-level-tabs[hidden],.tpe3f-note[hidden]{display:none}
+
+
+/* Architectural cutaway with real room footprints from the game layout. */
+.tpe-plan-grid{fill:none;stroke:#648383;stroke-width:.6;opacity:.15}
+
+.tpe-plan-depth{fill:#4a6c74;opacity:.19;pointer-events:none}
+
+.tpe-plan-glass{fill:none;stroke:#739da9;stroke-width:1.6;stroke-dasharray:5 2}
+
+.tpe-plan-centreline{fill:none;stroke:#698883;stroke-width:1.15;stroke-dasharray:5 4;stroke-linecap:round}
+
+.tpe-plan-retail-front{fill:none;stroke:#aa916b;stroke-width:2.1}
+
+.tpe-plan-tiny{fill:#355962;font-size:9.5px;font-weight:750;paint-order:stroke;stroke:#f3f5e9;stroke-width:2.3px}
+
+.tpe-plan-bay{fill:#9eafb0;stroke:#637f85;stroke-width:.7}
+
+.tpe-plan-queue{fill:#dae6e9;stroke:#8ca7af;stroke-width:.8}
+
+.tpe-plan-queue-line{fill:none;stroke:#7d9699;stroke-width:.9;opacity:.68}
+
+.tpe-plan-security{fill:#b59077;stroke:#714e3d;stroke-width:.6}
+
+.tpe3f-zone.tpe-plan-curb{fill:#d3e2df}
+
+.tpe3f-zone.tpe-plan-mrt{fill:#e5dbef;stroke:#9382ab}
+
+.tpe3f-zone.tpe-plan-security-room{fill:#ede0cf;stroke:#aa886e}
+
+.tpe3f-zone.tpe3f-t2hall{fill:#e0ecee;stroke:#7596a3}
+
+.tpe3f-zone.tpe3f-atrium{fill:#dbece9;stroke:#719996}
+
+.tpe3f-zone.tpe3f-dPier,.tpe3f-zone.tpe3f-gateWalk{fill:#daeae1}
+
+.tpe3f-zone.tpe3f-here{stroke:#b57d10}
+
+.tpe3f-zone.tpe-map-jump:hover,.tpe3f-zone.tpe-map-jump:focus-visible{stroke:#1a8677;stroke-width:3}</style><rect width="340" height="420" class="tpe3f-paper"></rect><defs><pattern id="t1-claim-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" class="tpe-plan-grid"></path></pattern></defs><rect width="340" height="420" fill="url(#t1-claim-grid)" aria-hidden="true"></rect><text x="170" y="17" class="tpe3f-band" text-anchor="middle" dominant-baseline="central">一航 1F 行李提領／接機</text><path d="M54 28h137v346h-137Z" transform="translate(0 3)" class="tpe-plan-depth" aria-hidden="true"></path><path d="M54 28h137v346h-137Z" class="tpe3f-zone tpe3f-t2hall" data-area="tpe-t1-meet"></path><rect x="79.44285714285714" y="102.91067961165047" width="16.146428571428572" height="30.233009708737853" rx="3" class="tpe3f-services"></rect><rect x="56.98464285714285" y="242.31844660194173" width="13.112857142857145" height="22.842718446601964" rx="3" class="tpe3f-seat"></rect><rect x="72.1525" y="242.31844660194173" width="13.112857142857138" height="22.842718446601964" rx="3" class="tpe3f-seat"></rect><rect x="159.73464285714286" y="242.31844660194173" width="13.112857142857138" height="22.842718446601964" rx="3" class="tpe3f-seat"></rect><rect x="174.9025" y="242.31844660194173" width="13.112857142857138" height="22.842718446601964" rx="3" class="tpe3f-seat"></rect><rect x="64.275" y="30.01553398058251" width="15.167857142857144" height="26.873786407767007" rx="3" class="tpe3f-services"></rect><rect x="165.55714285714282" y="30.01553398058251" width="15.167857142857173" height="26.873786407767007" rx="3" class="tpe3f-services"></rect><text x="87.51607142857142" y="151.28349514563106" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">接機資訊</text><text x="77.4857142857143" y="202.67961165048538" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">北會面點（位置示意）</text><text x="122.5" y="347.126213592233" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">往室外路緣</text><path d="M192 28h108v346h-108Z" transform="translate(0 3)" class="tpe-plan-depth" aria-hidden="true"></path><path d="M192 28h108v346h-108Z" class="tpe3f-zone tpe-plan-security-room" data-area="tpe-t1-baggage"></path><rect x="201.7912087912088" y="46.73395721925139" width="32.637362637362656" height="32.84224598930478" rx="3" class="tpe3f-services"></rect><rect x="204.4021978021978" y="102.47326203208559" width="26.821978021978026" height="31.45454545454544" rx="3" class="tpe3f-services"></rect><rect x="202.0879120879121" y="151.6903743315508" width="33.230769230769226" height="38.48556149732619" rx="3" class="tpe3f-services"></rect><rect x="203.48241758241758" y="210.20508021390376" width="32.34065934065936" height="38.022994652406396" rx="3" class="tpe3f-services"></rect><rect x="204.34285714285716" y="265.66684491978606" width="27.89010989010987" height="30.71443850267383" rx="3" class="tpe3f-services"></rect><rect x="202.32527472527474" y="312.66363636363633" width="30.975824175824158" height="35.71016042780752" rx="3" class="tpe3f-services"></rect><rect x="237.84065934065933" y="355.8211229946524" width="10.978021978021985" height="7.6786096256684" rx="3" class="tpe3f-services"></rect><rect x="271.66483516483515" y="355.8211229946524" width="10.978021978021957" height="7.6786096256684" rx="3" class="tpe3f-services"></rect><text x="261.42857142857144" y="367.98663101604274" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">海關及接機大廳</text><text x="218.1098901098901" y="63.15508021390378" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">行李轉盤 6</text><text x="217.8131868131868" y="118.2005347593583" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">行李轉盤 5</text><text x="218.7032967032967" y="170.9331550802139" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">行李轉盤 4A／4B</text><text x="219.65274725274725" y="229.21657754010695" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">行李轉盤 3A／3B</text><text x="218.28791208791208" y="281.024064171123" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">行李轉盤 2</text><text x="217.8131868131868" y="330.5187165775401" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">行李轉盤 1</text><text x="170" y="403" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">轉盤分組據官方圖 · 出口與尺度為遊戲示意</text></svg>

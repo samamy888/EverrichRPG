@@ -1,0 +1,111 @@
+<svg class="tpe3f-drawing" viewBox="0 0 420 395" role="img" aria-label="桃園一航 1F 北上遊戲地圖：西側入境、東側六列報到、兩處登機手扶梯和室外計程車" xmlns="http://www.w3.org/2000/svg"><style>
+
+/* Compact illustrated floor plan, separate from the legacy overview. */
+.tpe-floor-map .tpe3f-chart{background:#edf3ed}
+
+.tpe3f-tabs{gap:.36rem}
+
+.tpe3f-tabs button{min-height:40px;flex:1}
+
+.tpe3f-drawing{display:block;width:100%;max-height:min(58dvh,540px);font-family:system-ui,sans-serif}
+
+.tpe3f-paper{fill:#eef4ef}
+
+.tpe3f-forecourt{fill:#e1e9e6;stroke:#b1c4c1}
+
+.tpe3f-road{fill:#c4d2d1}
+.tpe3f-stripe{stroke:#fff;stroke-width:1.5;stroke-dasharray:13 9}
+
+.tpe3f-path-under{fill:none;stroke:#789c9a;stroke-width:33;stroke-linecap:round;stroke-linejoin:round}
+
+.tpe3f-path{fill:none;stroke:#dceae1;stroke-width:30;stroke-linecap:round;stroke-linejoin:round}
+
+.tpe3f-zone{fill:#e8efeb;stroke:#789c9a;stroke-width:1.4}
+
+.tpe3f-t2hall{fill:#e0ebed}
+.tpe3f-plaza{fill:#d8e4e6}
+
+.tpe3f-terminal{fill:#f3ead2;stroke:#af9d70}
+.tpe3f-gateWalk,.tpe3f-dPier{fill:#dbece2}
+
+.tpe3f-transfer{fill:#e3e8f0;stroke:#8a9bb2}
+.tpe3f-atrium{fill:#e5eee7}
+
+.tpe3f-here{stroke:#b57d10;stroke-width:2.5;stroke-dasharray:6 3}
+
+.tpe3f-label{fill:#193845;font-size:17px;font-weight:790;paint-order:stroke;stroke:#f7fbf7;stroke-width:1.6px;stroke-linejoin:round}
+
+.tpe3f-small,.tpe3f-service-text{fill:#244953;font-size:12px;font-weight:700}
+
+.tpe3f-store-name{fill:#244953;font-size:10px;font-weight:700}
+
+.tpe3f-band{fill:#375d62;font-size:13px;letter-spacing:.025em;font-weight:750}
+
+.tpe3f-gate,.tpe3f-service-icon{fill:#24586a}
+.tpe3f-gate-text,.tpe3f-control-text{fill:#fff;font-size:13px;font-weight:800}
+
+.tpe3f-seat,.tpe3f-services{fill:#8caeae}
+.tpe3f-retail{fill:#dfcda6}
+.tpe3f-secret{fill:#e7dbef}
+
+.tpe3f-switch{fill:#345967;font-size:23px;font-weight:800}
+
+.tpe3f-control-line,.tpe3f-split{fill:none;stroke:#805544;stroke-width:1.4;stroke-dasharray:3 3}
+
+.tpe3f-control{fill:#775748}
+.tpe3f-icon-line{fill:none;stroke:#fff;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+
+.tpe3f-pin{fill:#ffd863;stroke:#432b20;stroke-width:2}
+.tpe3f-pin-core{fill:#432b20}
+
+.tpe3f-note{margin:0;padding:.18rem .52rem .42rem;text-align:right;font-size:.73rem;color:#adc6c9}
+
+
+/* The landside 3F plan shares the glass-door axis with the playable entrance. */
+.tpe3f-curb-entry-path{fill:none;stroke:#177e76;stroke-width:2.6;stroke-dasharray:3 3;stroke-linecap:round}
+
+.tpe3f-curb-facade{fill:none;stroke:#668796;stroke-width:1.8;stroke-linecap:round}
+
+.tpe3f-curb-door{fill:#dcb471;stroke:#765730;stroke-width:1}
+
+.tpe3f-drawing:has(.tpe-map-jump) text,.tpe3f-drawing:has(.tpe-map-jump) path:not(.tpe-map-jump),.tpe3f-drawing:has(.tpe-map-jump) circle,.tpe3f-drawing:has(.tpe-map-jump) rect:not(.tpe-map-jump){pointer-events:none}
+
+.tpe-level-tabs[hidden],.tpe3f-note[hidden]{display:none}
+
+
+/* Architectural cutaway with real room footprints from the game layout. */
+.tpe-plan-grid{fill:none;stroke:#648383;stroke-width:.6;opacity:.15}
+
+.tpe-plan-depth{fill:#4a6c74;opacity:.19;pointer-events:none}
+
+.tpe-plan-glass{fill:none;stroke:#739da9;stroke-width:1.6;stroke-dasharray:5 2}
+
+.tpe-plan-centreline{fill:none;stroke:#698883;stroke-width:1.15;stroke-dasharray:5 4;stroke-linecap:round}
+
+.tpe-plan-retail-front{fill:none;stroke:#aa916b;stroke-width:2.1}
+
+.tpe-plan-tiny{fill:#355962;font-size:9.5px;font-weight:750;paint-order:stroke;stroke:#f3f5e9;stroke-width:2.3px}
+
+.tpe-plan-bay{fill:#9eafb0;stroke:#637f85;stroke-width:.7}
+
+.tpe-plan-queue{fill:#dae6e9;stroke:#8ca7af;stroke-width:.8}
+
+.tpe-plan-queue-line{fill:none;stroke:#7d9699;stroke-width:.9;opacity:.68}
+
+.tpe-plan-security{fill:#b59077;stroke:#714e3d;stroke-width:.6}
+
+.tpe3f-zone.tpe-plan-curb{fill:#d3e2df}
+
+.tpe3f-zone.tpe-plan-mrt{fill:#e5dbef;stroke:#9382ab}
+
+.tpe3f-zone.tpe-plan-security-room{fill:#ede0cf;stroke:#aa886e}
+
+.tpe3f-zone.tpe3f-t2hall{fill:#e0ecee;stroke:#7596a3}
+
+.tpe3f-zone.tpe3f-atrium{fill:#dbece9;stroke:#719996}
+
+.tpe3f-zone.tpe3f-dPier,.tpe3f-zone.tpe3f-gateWalk{fill:#daeae1}
+
+.tpe3f-zone.tpe3f-here{stroke:#b57d10}
+
+.tpe3f-zone.tpe-map-jump:hover,.tpe3f-zone.tpe-map-jump:focus-visible{stroke:#1a8677;stroke-width:3}</style><rect x="0" y="0" width="420" height="395" rx="0" class="tpe3f-paper"></rect><text x="210" y="22" class="tpe3f-band" text-anchor="middle" dominant-baseline="central">第一航廈 1F · 北 ↑</text><defs><pattern id="tpe-t1-curb-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" class="tpe-plan-grid"></path></pattern></defs><rect width="420" height="395" fill="url(#tpe-t1-curb-grid)" aria-hidden="true"></rect><path d="M131 44H314L324 54V344L314 354H131L121 344V54Z" transform="translate(0 3)" class="tpe-plan-depth" aria-hidden="true"></path><path d="M131 44H314L324 54V344L314 354H131L121 344V54Z" class="tpe3f-zone tpe3f-t2hall" data-area="t1hall"></path><path d="M337 149H381L391 159V242L381 252H337L327 242V159Z" transform="translate(0 3)" class="tpe-plan-depth" aria-hidden="true"></path><path d="M337 149H381L391 159V242L381 252H337L327 242V159Z" class="tpe3f-zone tpe-plan-curb" data-area="tpe-t1-curb"></path><rect x="29" y="45" width="85" height="308" rx="9" class="tpe3f-zone tpe-plan-curb"></rect><text x="71" y="128" class="tpe3f-label" text-anchor="middle" dominant-baseline="central">入境側</text><text x="71" y="151" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">行李提領</text><text x="71" y="174" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">接機大廳</text><text x="70" y="211" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">另一區場景</text><path d="M143.43684210526317 348.52941176470586L143.43684210526317 49.47058823529413" class="tpe-plan-centreline"></path><path d="M294.61842105263156 348.52941176470586L294.61842105263156 49.47058823529413" class="tpe-plan-centreline"></path><rect x="174.95526315789473" y="319.07941176470587" width="89.74736842105264" height="15.13529411764705" rx="6" class="tpe3f-services" data-bank-solid="tpe-t1-checkin-1-desk"></rect><path d="M183.07526315789474 346.7058823529412h76.28526315789472" class="tpe-plan-centreline"></path><path d="M183.07526315789474 306.5882352941177h76.28526315789472" class="tpe-plan-centreline"></path><rect x="174.95526315789473" y="268.0205882352941" width="89.74736842105264" height="15.13529411764705" rx="6" class="tpe3f-services" data-bank-solid="tpe-t1-checkin-desk"></rect><path d="M183.07526315789474 295.64705882352945h76.28526315789472" class="tpe-plan-centreline"></path><path d="M183.07526315789474 255.52941176470588h76.28526315789472" class="tpe-plan-centreline"></path><rect x="174.95526315789473" y="216.96176470588233" width="89.74736842105264" height="15.13529411764705" rx="6" class="tpe3f-services" data-bank-solid="tpe-t1-checkin-5-desk"></rect><path d="M183.07526315789474 244.58823529411762h76.28526315789472" class="tpe-plan-centreline"></path><path d="M183.07526315789474 204.47058823529412h76.28526315789472" class="tpe-plan-centreline"></path><rect x="174.95526315789473" y="165.90294117647062" width="89.74736842105264" height="15.13529411764705" rx="6" class="tpe3f-services" data-bank-solid="tpe-t1-checkin-7-desk"></rect><path d="M183.07526315789474 193.52941176470588h76.28526315789472" class="tpe-plan-centreline"></path><path d="M183.07526315789474 153.41176470588235h76.28526315789472" class="tpe-plan-centreline"></path><rect x="174.95526315789473" y="114.84411764705882" width="89.74736842105264" height="15.13529411764705" rx="6" class="tpe3f-services" data-bank-solid="tpe-t1-checkin-9-desk"></rect><path d="M183.07526315789474 142.47058823529412h76.28526315789472" class="tpe-plan-centreline"></path><path d="M183.07526315789474 102.35294117647058h76.28526315789472" class="tpe-plan-centreline"></path><rect x="174.95526315789473" y="63.78529411764707" width="89.74736842105264" height="15.135294117647021" rx="6" class="tpe3f-services" data-bank-solid="tpe-t1-checkin-11-desk"></rect><path d="M183.07526315789474 91.41176470588235h76.28526315789472" class="tpe-plan-centreline"></path><path d="M183.07526315789474 51.29411764705883h76.28526315789472" class="tpe-plan-centreline"></path><rect x="277.30999999999995" y="328.28823529411767" width="4.060000000000059" height="3.6470588235293917" rx="1" class="tpe3f-service-icon"></rect><rect x="277.30999999999995" y="321.3588235294117" width="4.060000000000059" height="3.6470588235294485" rx="1" class="tpe3f-service-icon"></rect><rect x="277.30999999999995" y="226.1705882352941" width="4.060000000000059" height="3.64705882352942" rx="1" class="tpe3f-service-icon"></rect><rect x="277.30999999999995" y="219.24117647058821" width="4.060000000000059" height="3.6470588235294485" rx="1" class="tpe3f-service-icon"></rect><rect x="277.30999999999995" y="124.05294117647061" width="4.060000000000059" height="3.6470588235293917" rx="1" class="tpe3f-service-icon"></rect><rect x="277.30999999999995" y="117.1235294117647" width="4.060000000000059" height="3.647058823529406" rx="1" class="tpe3f-service-icon"></rect><text x="219.82894736842104" y="326.6470588235294" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">1–2</text><circle cx="168.01052631578946" cy="326.6470588235294" r="2.2" class="tpe3f-pin-core" data-counter="1"></circle><text x="219.82894736842104" y="275.5882352941177" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">3–4</text><circle cx="168.01052631578946" cy="275.5882352941177" r="2.2" class="tpe3f-pin-core" data-counter="3"></circle><text x="219.82894736842104" y="224.52941176470588" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">5–6</text><circle cx="168.01052631578946" cy="224.52941176470588" r="2.2" class="tpe3f-pin-core" data-counter="5"></circle><text x="219.82894736842104" y="173.47058823529412" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">7–8</text><circle cx="168.01052631578946" cy="173.47058823529412" r="2.2" class="tpe3f-pin-core" data-counter="7"></circle><text x="219.82894736842104" y="122.41176470588235" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">9–10</text><circle cx="168.01052631578946" cy="122.41176470588235" r="2.2" class="tpe3f-pin-core" data-counter="9"></circle><text x="219.82894736842104" y="71.3529411764706" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">11–12</text><circle cx="168.01052631578946" cy="71.3529411764706" r="2.2" class="tpe3f-pin-core" data-counter="11"></circle><rect x="116.70947368421052" y="284" width="19" height="16" rx="3" class="tpe3f-service-icon" data-boarding="t1-boarding-0"></rect><text x="125.70947368421052" y="292" class="tpe3f-gate-text" text-anchor="middle" dominant-baseline="central">↑</text><path d="M135.70947368421054 292H143.43684210526317" class="tpe-plan-centreline"></path><rect x="116.70947368421052" y="98.00000000000003" width="19" height="16" rx="3" class="tpe3f-service-icon" data-boarding="t1-boarding-1"></rect><text x="125.70947368421052" y="106.00000000000003" class="tpe3f-gate-text" text-anchor="middle" dominant-baseline="central">↑</text><path d="M135.70947368421054 106.00000000000003H143.43684210526317" class="tpe-plan-centreline"></path><path d="M322.29052631578946 199h24" class="tpe-plan-centreline"></path><text x="355" y="223" class="tpe3f-label" text-anchor="middle" dominant-baseline="central">室外</text><text x="358" y="169.7" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">計程車</text><text x="221" y="365" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">右：報到 1–12 號 · 左：登機手扶梯往 3F</text><text x="221" y="382" class="tpe3f-small" text-anchor="middle" dominant-baseline="central">分區與比例為遊戲配置，非實測</text></svg>
