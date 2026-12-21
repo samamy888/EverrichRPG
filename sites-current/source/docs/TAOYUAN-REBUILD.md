@@ -24,3 +24,10 @@
 ## 實走狀態
 
 雲端 Chrome 已載入程式，但無 WebGPU，也無可用的 WebGL 2 context；無法操作角色或取得本次同視角 3D 截圖。未把地圖、傳送、模型測試當成實走。需在支援 3D 的桌機／手機，用全新測試存檔在正式模式從 1F 報到起步，完整步行 T1/T2 各自出境和入境，再按 [驗收清單](PLAYER-JOURNEY-ACCEPTANCE.md) 保存影片或同視角截圖。
+
+## 建置與回歸
+
+- 程式提交：[`398764f`](https://github.com/samamy888/EverrichRPG/commit/398764f017d50277ebf0473aa93008614114a2c0)；對照頁提交：[`6df228e`](https://github.com/samamy888/EverrichRPG/commit/6df228e861fb769df64dd1de5c3ed22336557708)。
+- `npm run build` 通過。Vite 有既有型態的大檔提示；這次沒有實機 FPS 或記憶體量測。
+- 在相同環境以 `node --test --test-concurrency=6 tests/*.test.js` 對比既有套件；交接點與重建版都是 372 通過、8 失敗，失敗名稱逐一一致。另單獨執行新增的五個空間測試檔，12 項全過；合計 384 通過、8 既有失敗。桃機入境、櫃檯、機捷、公共樓層、路緣補驗 14 項全過（包含於前述數字，不重複加總）。
+- 沒有把這些測試計入 3D 實走或截圖驗收。
