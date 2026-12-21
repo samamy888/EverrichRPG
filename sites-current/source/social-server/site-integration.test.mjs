@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {DatabaseSync} from 'node:sqlite';
+import {createSocialClient} from '../social-client.js';
+
+const workerUrl=new URL('../../dist/server/index.js',import.meta.url);
+let workerSource;try{workerSource=readFileSync(workerUrl);}catch{/* build Worker first */}
+const app='https://airport-rpg.wenhui.chatgpt.site';
+test('built release serves the game and only approved browser identities can visit each other', {skip:!workerSource},async()=>{
+ const {default:worker}=await import('data:text/javascript;base64,'+workerSource.toString('base64'));
+ const db=new DatabaseSync(':memory:');
+ for(const migration of ['0000_social.sql','0001_presence.sql','0002_player_signature.sql','0003_chat.sql'])db.exec(readFileSync(new URL('./drizzle/'+migration,import.meta.url),'utf8'));
+ const DB={prepare(sql){return {bind(...args){const q=db.prepare(sql);return {
+  async first(){return q.get(...args)??null;},
+  async all(){return {results:q.all(...args)};},
+  async run(){return {meta:q.run(...args)};},
+ };}};}};
+ const from=(route,opts={})=>{
+  const h=new Headers(opts.headers);
+  if(['POST','DELETE'].includes(opts.method))h.set('origin',app);
+  return worker.fetch(new Request(app+route,{...opts,headers:h}),{DB});
+ };
+ const html=await (await from('/')).text();
+ assert.ok(html.includes(readFileSync(new URL('../index.html',import.meta.url),'utf8').match(/v[0-9]+\.[0-9]+/)[0]));assert.match(html,/weatherLabel/);
+ const path=html.match(/src="\.\/(assets\/[^"]+\.js)"/)[1];
+ const raw=await from('/'+path,{headers:{'accept-encoding':'br, gzip, deflate'}});
+ assert.equal(raw.headers.get('content-encoding'),'gzip');
+ assert.match(gunzipSync(new Uint8Array(await raw.arrayBuffer())).toString(),/好友與訪島/);
+ assert.match(await (await from('/'+path)).text(),/好友與訪島/);
+ assert.doesNotMatch(html,/atlasButton|場景圖資|id="reset"/);
+ assert.match(html,/weatherLabel/);
+ const dateResponse=await from('/api/social/weather');
+ assert.equal(dateResponse.status,200);
+ const weather=await dateResponse.json();
+ assert.ok(Number.isFinite(weather.serverTime));
+ assert.ok(['clear','cloudy','rain'].includes(weather.condition));
+ assert.equal((await from('/move-save.html')).status,200);
+ assert.equal((await from('/.openai/hosting.json')).status,404);
+ assert.equal((await from('/health')).status,200);
+ const state=()=>{const values=new Map();return {getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)}};
+ const aStore=state(),bStore=state();
+ const client=s=>createSocialClient({request:from,storage:()=>s,locks:()=>null});
+ const alice=client(aStore),bob=client(bStore),third=client(state());
+ const {uid:A}=await alice.provision(),{uid:B}=await bob.provision();
+ assert.notEqual(A,B);
+ assert.equal((await client(aStore).provision()).uid,A);
+ await alice.sync({nickname:'測試甲',islandName:'潮汐島',greeting:'進來坐'});
+ await bob.sync({nickname:'測試乙',islandName:'小陽台',greeting:'來喝茶'});
+ await third.provision();
+ await alice.requestFriend(B);
+ assert.equal((await bob.friends()).incoming[0].uid,A);
+ await assert.rejects(()=>alice.visit(B),{code:'visit_not_allowed'});
+ await bob.respond(A,true);
+ assert.equal((await alice.visit(B)).island.islandName,'小陽台');
+ assert.equal((await bob.visit(A)).island.greeting,'進來坐');
+ await assert.rejects(()=>third.visit(A),{code:'visit_not_allowed'});
+ await bob.remove(A);
+ await assert.rejects(()=>alice.visit(B),{code:'visit_not_allowed'});
+ const frame=(room,x=1)=>({room,x,y:0,z:1,yaw:.25,moving:true,look:'male',wear:['hat']});
+ const room='hq-7f';
+ const entered=await alice.presence(frame(room,1));
+ const connected=await bob.presence(frame(room,2));
+ assert.equal(connected.players[0].id,entered.self);
+ assert.equal(connected.players[0].name,'測試甲');
+ assert.deepEqual(connected.players[0].wear,['hat']);
+ assert.ok(!JSON.stringify(connected.players).includes(A));
+ assert.ok((await alice.ownSignature()).signature);
+ assert.equal((await alice.saveSignature('下一站看海')).signature,'下一站看海');
+ assert.deepEqual((await bob.playerCard(entered.self)).card,{uid:A,name:'測試甲',signature:'下一站看海'});
+ await assert.rejects(()=>third.playerCard(entered.self),{code:'player_not_nearby'});
+ const localMessage=await alice.postChat('scene',room,'樓上見');
+ assert.deepEqual((await bob.chatHistory('scene',room)).messages,[{...localMessage.message,own:false}]);
+ await assert.rejects(()=>third.chatHistory('scene',room),{code:'chat_scene_pending'});
+ const worldMessage=await bob.postChat('world',room,'全區打聲招呼');
+ assert.deepEqual((await third.chatHistory('world')).messages,[{...worldMessage.message,own:false}]);
+
+
+ assert.equal((await third.publicIsland(A)).island.greeting,'');
+ assert.equal((await third.publicIsland(A)).island.islandName,'潮汐島');
+ await alice.leavePresence();
+ await new Promise(resolve=>setTimeout(resolve,480));
+ const owner=await alice.presence(frame('home:'+A));
+ assert.ok((await third.presence(frame('home:'+A))).players.some(p=>p.id===owner.self));
+ await third.leavePresence();
+ await alice.leavePresence();
+ await new Promise(resolve=>setTimeout(resolve,480));
+ assert.deepEqual((await bob.presence(frame(room,3))).players,[]);
+ assert.deepEqual((await alice.presence(frame('khh-pickup',4))).players,[]);
+ await alice.leavePresence();await bob.leavePresence();
+});

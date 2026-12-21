@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>機場探索 RPG</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;background:#0c2432;color:#f4f8fa;text-align:center;font:16px system-ui}a{color:#ade7da}</style>
+</head><body><main><h1>機場探索 RPG</h1><p>正在開啟新網址</p><a href="/">直接進遊戲</a></main>
+<script type="module">
+import {receiveMove} from '/save-move-format.mjs';
+const fragment=location.hash;history.replaceState(null,'',location.pathname);
+let storage;try{storage=localStorage;}catch{}
+const target=receiveMove(fragment,document.referrer,storage);
+location.replace(target.href);
+</script>
+</body></html>

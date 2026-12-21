@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import * as T from 'three';
+import {t1Curb,t1CurbBounds,t1CurbTaxi,t1CurbRoom} from '../airports/taoyuan-t1-curb.js';
+import {terminalPlanFor} from '../airports/taoyuan-floorplan.js';
+import {liveAirportRegistry} from '../airports/registry.js';
+import {renderAirportRoom} from '../engine/terminal-room.js';
+import {buildSeatFixtures} from '../engine/seat-interaction.js';
+import {insideRect} from '../engine/room-movement.js';
+import {passageLanding,passagesFor} from '../walk-passages.js';
+import {taxiTrip,atTaxiStop} from '../island-home.js';
+test('T1 low public curb is an independent 1F game room with a reversible ground-level door and optional ground taxi',()=>{
+ assert.deepEqual(terminalPlanFor(t1Curb),{terminal:'T1',floor:'1F'});
+ assert.equal(liveAirportRegistry.owner(t1Curb).room,t1CurbRoom);
+ const a=passagesFor(t1Curb).find(p=>p.to==='t1hall'),b=passagesFor('t1hall').find(p=>p.to===t1Curb);
+ assert.equal(a.kind,'door');assert.equal(b.kind,'door');
+ assert.deepEqual(terminalPlanFor('t1hall'),{terminal:'T1',floor:'1F'});
+ const landing=passageLanding(b,b.center);assert.ok(insideRect(t1CurbBounds,landing.x,landing.z));
+ assert.ok(!t1CurbRoom.blocks.some(x=>insideRect(x,landing.x,landing.z)));
+ assert.ok(t1CurbTaxi.roadZ>t1CurbBounds.maxZ);
+ assert.ok(atTaxiStop(t1Curb,t1CurbTaxi));
+ assert.ok(taxiTrip({profilePhase:'settled'},t1Curb,'starter-island',t1CurbTaxi));
+});
+test('T1 curb renders with an actual car and safe waiting benches',()=>{
+ const root=new T.Group(),scene=new T.Scene(),mk=(g,geo,c,x,y,z)=>{const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:c}));m.position.set(x,y,z);g.add(m);return m;};
+ const box=(g,c,x,y,z,w,h,d)=>mk(g,new T.BoxGeometry(w,h,d),c,x,y,z);
+ const disc=(g,c,x,y,z,w,h,d)=>{const m=mk(g,new T.CylinderGeometry(.5,.5,1,12),c,x,y,z);m.scale.set(w,h,d);return m;};
+ const sign=(g,name,x,y,z,w)=>{const m=box(g,0xffffff,x,y,z,w,.2,.02);m.name=name;return m;};
+ const kit=renderAirportRoom({id:t1Curb,room:t1CurbRoom,scene,T,g:root,box,disc,sign});
+ assert.ok(root.getObjectByName('TAXI · roof sign'));
+ const seats=buildSeatFixtures(T,root,t1CurbBounds,(x,z)=>t1CurbRoom.blocks.some(b=>insideRect(b,x,z)));
+ assert.equal(seats.length,6);assert.ok(seats.every(f=>f.approaches.length));
+ kit.dispose();
+});

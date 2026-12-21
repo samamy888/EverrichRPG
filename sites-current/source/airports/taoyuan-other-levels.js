@@ -1,0 +1,84 @@
+import {tpeSpatialArea,tpePlanGrid,insetPlanShape} from './taoyuan-spatial-map.js';
+import {tpePublicDining,tpeNorthDeck,tpeSouthDeck} from './taoyuan-public-upper.js';
+import {tpeArrivalLounge,tpeBaggageHall,tpeMeetingHall} from './taoyuan-journey.js';
+const NS='http://www.w3.org/2000/svg';
+const frames={
+ [tpeBaggageHall]:['1F',28,76,150,146],
+ [tpeMeetingHall]:['1F',242,76,150,146],
+ [tpeArrivalLounge]:['2F',137,62,146,176],
+ atriumDeck:['deck',32,88,356,79],
+ garden:['4F',222,77,173,136],
+ [tpePublicDining]:['4F',25,77,173,136],
+ [tpeNorthDeck]:['5F',25,76,173,145],
+ [tpeSouthDeck]:['5F',222,76,173,145],
+};
+const headings={'1F':'1F 入境提領・接機','2F':'2F 入境走廊',deck:'中庭上層','4F':'4F 公共餐飲與空中花園','5F':'5F 北側與南側觀景台'};
+const norm=(v,a,b)=>Number.isFinite(v)&&Number.isFinite(a)&&Number.isFinite(b)&&b>a?Math.max(0,Math.min(1,(v-a)/(b-a))):.5;
+export function tpeOtherLevelPosition(current,position,bounds,level){
+ const f=Object.hasOwn(frames,current)?frames[current]:null;
+ if(!f||f[0]!==level)return null;
+ const [,x,y,w,h]=f;
+ return {x:x+15+(w-30)*norm(position?.x,bounds?.minX,bounds?.maxX),y:y+33+(h-48)*norm(position?.z,bounds?.minZ,bounds?.maxZ)};
+}
+export function drawTpeOtherLevel(doc,{current,position,bounds,level}={}){
+ if(!Object.hasOwn(headings,level))return null;
+ const node=(tag,attrs={},copy)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(copy)n.textContent=copy;return n;};
+ const svg=node('svg',{viewBox:'0 0 420 289',class:'tpe3f-drawing',role:'img','aria-label':'桃園第二航廈 '+headings[level]+'，遊戲動線示意'});
+ const put=(...args)=>svg.append(node(...args));
+ const rect=(x,y,width,height,cls,rx=5)=>put('rect',{x,y,width,height,rx,class:cls});
+ const text=(x,y,copy,cls='tpe3f-small')=>put('text',{x,y,class:cls,'text-anchor':'middle','dominant-baseline':'central'},copy);
+ const path=(d,cls)=>put('path',{d,class:cls});
+ const circ=(cx,cy,r,cls)=>put('circle',{cx,cy,r,class:cls});
+ const outlines={
+  [tpeBaggageHall]:'M42 76H165L179 96V203L166 222H29V98Z',
+  [tpeMeetingHall]:'M261 76H372L394 100V184L376 222H245V94Z',
+  [tpeArrivalLounge]:'M155 61H265L283 78V222L266 239H137V83Z',
+  atriumDeck:'M48 87H374L388 101V149L371 169H53L31 151V108Z',
+  garden:'M251 78H391V195L372 213H220V112Z',
+  [tpeNorthDeck]:'M29 93L52 76H193V202L172 222H26Z',
+  [tpeSouthDeck]:'M226 76H367L397 94V217H246L222 195Z',
+ };
+ const room=(id,theme='')=>{const [,x,y,w,h]=frames[id];tpeSpatialArea(put,id,outlines[id]??insetPlanShape(x,y,w,h),theme,current===id);};
+ const routes=d=>{path(d,'tpe3f-path-under');path(d,'tpe3f-path');};
+ rect(0,0,420,289,'tpe3f-paper',0);tpePlanGrid(svg,node,'tpe-upper-grid',420,289);text(210,28,headings[level],'tpe3f-label');
+ // Sketch the authored passenger areas; these are not measured dimensions.
+ if(level==='1F'){
+  routes('M151 148H270');room(tpeBaggageHall,'tpe3f-terminal');room(tpeMeetingHall,'tpe3f-t2hall');
+  for(const x of [61,119]){rect(x,123,27,54,'tpe3f-seat',12);rect(x+6,131,15,38,'tpe-plan-queue',7);}
+  for(const x of [261,342])rect(x,174,30,11,'tpe3f-seat',3);
+  rect(280,126,71,12,'tpe3f-services',3);
+  path('M269 217H373 M280 154H358','tpe-plan-glass');
+  text(103,98,'行李提領','tpe3f-label');text(317,98,'公共接機大廳','tpe3f-label');
+  text(103,197,'遊戲行李轉盤');text(316,196,'接機資訊・等候');text(316,211,'26 號門對面：計程車');
+  text(210,148,'→','tpe3f-switch');text(210,173,'單向');
+  text(103,243,'由 2F 入境走廊下樓');text(317,243,'遊戲電梯可回 3F');
+ }else if(level==='2F'){
+  room(tpeArrivalLounge);path('M210 94V225','tpe3f-path');path('M210 90V224','tpe-plan-centreline');
+  for(let i=0;i<4;i++)path(`M199 ${173+i*5}h22`,'tpe-plan-queue-line');
+  for(const x of [153,253])for(let y=94;y<225;y+=24)rect(x,y,14,8,'tpe3f-seat',2);
+  text(210,76,'沿指標步行');text(210,133,'入境走廊','tpe3f-label');text(210,167,'遊戲旅客流程');text(210,209,'↓','tpe3f-switch');
+  text(210,252,'沿遊戲樓梯下到 1F 行李提領');
+ }else if(level==='deck'){
+  room('atriumDeck');rect(49,178,322,46,'tpe3f-forecourt');path('M65 159H352','tpe3f-control-line');
+  for(let x=69;x<356;x+=38)rect(x,150,24,5,'tpe3f-seat',0);
+  text(210,103,'沿觀景欄杆步行','tpe3f-label');
+  text(111,137,'↓ 回 3F 中庭');text(210,200,'下方挑空（非同層）');
+  text(210,252,'上層步道與扶梯為遊戲設計');
+ }else if(level==='4F'){
+  room(tpePublicDining,'tpe3f-t2hall');room('garden','tpe3f-atrium');
+  text(111,100,'公共餐飲','tpe3f-label');text(111,125,'二航餐飲櫃');text(309,100,'空中花園','tpe3f-label');
+  text(111,142,'管制區外');text(309,142,'C 區管制區內');
+  routes('M58 174H166 M254 176Q254 156 272 156H344Q363 156 363 176Q363 194 345 194H272Q254 194 254 176');
+  text(111,241,'往 5F 南、北觀景台');text(309,241,'回 3F 候機區');
+ }else{
+  room(tpeNorthDeck,'tpe3f-t2hall');room(tpeSouthDeck,'tpe3f-t2hall');
+  text(111,103,'北側觀景台','tpe3f-label');text(309,103,'南側觀景台','tpe3f-label');
+  text(111,150,'海岸・風機');text(309,150,'遠端機坪');
+  path('M49 175H173 M246 175H370','tpe3f-control-line');
+  text(210,247,'兩側各自返回 4F 公共餐飲區');
+ }
+ const marker=tpeOtherLevelPosition(current,position,bounds,level);
+ if(marker){put('circle',{cx:marker.x,cy:marker.y,r:7.5,class:'tpe3f-pin','data-player-marker':'true'});circ(marker.x,marker.y,2.5,'tpe3f-pin-core');}
+ text(210,274,'遊戲示意・非現場導航','tpe3f-band');
+ return svg;
+}

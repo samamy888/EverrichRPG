@@ -1,0 +1,48 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {drawTpeT1Plan} from '../airports/taoyuan-t1-plan.js';
+import {drawTpeOtherLevel} from '../airports/taoyuan-other-levels.js';
+import {drawTpe3fPlan} from '../airports/taoyuan-floorplan.js';
+import {renderKhhFloorplan} from '../airports/kaohsiung-floorplan.js';
+
+const doc={createElement(tag){return this.createElementNS('',tag)},createElementNS(ns,tag){
+ return {tag,children:[],attrs:{},append(...nodes){this.children.push(...nodes);},
+  replaceChildren(...nodes){this.children=nodes;},setAttribute(k,v){this.attrs[k]=v;},addEventListener(){},
+  insertBefore(child,before){this.children=this.children.filter(n=>n!==child);const i=this.children.indexOf(before);if(i<0)this.children.push(child);else this.children.splice(i,0,child);}};
+}};
+const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function xml(n){
+ const attrs={...n.attrs,...(n.className?{class:n.className}:{})};
+ return '<'+n.tag+Object.entries(attrs).map(([k,v])=>' '+k+'="'+esc(v)+'"').join('')+'>'+esc(n.textContent??'')+n.children.map(xml).join('')+'</'+n.tag+'>';
+}
+function find(n,p){return p(n)?n:n.children.map(c=>find(c,p)).find(Boolean);}
+const tpe=drawTpe3fPlan(doc,{current:'plaza'});
+const khh=find(renderKhhFloorplan(doc,{current:'khh-curb',airsideReady:true}),n=>n.tag==='svg');
+const css=await readFile(new URL('../style.css',import.meta.url),'utf8');
+const style=css+`
+body{color:#ebf7f5;background:#102b3a;min-height:100dvh;margin:0;overflow:auto}
+.review-wrap{max-width:1060px;margin:auto;padding:.8rem 1rem 2rem}
+.review-wrap h1{font-size:clamp(1.5rem,4.6vw,2.4rem);margin:.1rem 0}
+.review-wrap p{margin:.45rem 0 .95rem;color:#bbd5d7}
+.review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.review-card{min-width:0;margin:0;background:#edf4ec;color:#244653;border-radius:11px;overflow:hidden}
+.review-card figcaption{display:block;padding:.65rem .8rem;border-bottom:1px solid #98b7b4;font-size:1.1rem;font-weight:800;background:#ddeae5}
+.review-card svg{display:block;width:100%;height:auto;max-height:none}
+.review-wrap a{color:#c1f1ff}
+@media(max-width:630px){.review-grid{grid-template-columns:1fr}.review-wrap{padding:.72rem .6rem 1.5rem}}
+`;
+const html=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園與高雄航廈地圖對照</title><style>${style}</style><body><div class="review-wrap"><h1>兩座航廈的 3F 地圖</h1><p>同樣從下車區開始。黃點標示位置，兩張都是遊戲地圖，不供現場導航</p><div class="review-grid"><figure class="review-card"><figcaption>桃園 · 二航 3F</figcaption>${xml(tpe)}</figure><figure class="review-card khh-floor-map"><figcaption>高雄 · 國際航廈 3F</figcaption>${xml(khh)}</figure></div><p><a href="./">回機場探索 RPG</a></p></div></body></html>`;
+await writeFile(new URL('../dist/terminal-map-comparison.html',import.meta.url),html);
+
+const tile=(label,drawing)=>`<figure class="review-card"><figcaption>${esc(label)}</figcaption>${xml(drawing)}</figure>`;
+const other=(level,current)=>drawTpeOtherLevel(doc,{current,level});
+const maps=[
+ tile('一航 · 3F 出境',drawTpeT1Plan(doc,{current:'t1hall'})),
+ tile('二航 · 3F 出境',tpe),
+ tile('二航 · 2F 入境走廊',other('2F','tpe-arrival-2f')),
+ tile('二航 · 1F 行李與接機',other('1F','tpe-meet-1f')),
+ tile('二航 · 中庭上層',other('deck','atriumDeck')),
+ tile('二航 · 4F 空中花園',other('4F','garden')),
+ tile('二航 · 5F 觀景台',other('5F','observation')),
+].join('');
+const separate=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園一航與二航地圖</title><style>${style}</style><body><div class="review-wrap"><h1>桃園一航與二航地圖</h1><p>分航廈、分樓層查看。黃點為示意位置，供遊戲內辨認動線，不作現場導航</p><div class="review-grid">${maps}</div><p><a href="./">回機場探索 RPG</a></p></div></body></html>`;
+await writeFile(new URL('../dist/taoyuan-terminal-maps.html',import.meta.url),separate);

@@ -1,5 +1,7 @@
 # EverrichRPG｜桃機探索 3D
 
+> **目前公開站 v1.89**：[遊戲](https://airport-rpg.wenhui.chatgpt.site/) · [目前原始碼與交接說明](sites-current/README.md)。接手 Codex 請從 `sites-current/source` 開始。下方原始說明及根目錄是舊版 IIS 專案；未在這筆同步更動。
+
 [免登入公開試玩](https://airport-rpg-t2-preview.wenhui.chatgpt.site)。
 `main` 是 Three.js／Vite 的獨立 3D 遊戲。舊版 Phaser 2D、ASP.NET Core API、MySQL 程式碼及原 IIS 工作流程保存在 [archive/legacy-2d](https://github.com/samamy888/EverrichRPG/tree/archive/legacy-2d)。Git 歷史保留；此分支切換未執行線上部署或資料移轉。
 
