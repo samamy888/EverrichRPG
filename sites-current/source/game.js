@@ -14,7 +14,7 @@ import {t1HallBlocked,t1HallBlocks} from './airports/taoyuan-t1-hall.js';
 import {airportMapJump,mapResumeDestination} from './airport-map-jump.js';
 import {renderPlayerCardEditor} from './player-card-editor.js';
 import {renderControlsHelp} from './controls-help.js';
-import {mainMenuActions,settingsMenuActions} from './menu-navigation.js';
+import {mainMenuActions,settingsMenuActions,returnToLobby} from './menu-navigation.js';
 import {createGameChat} from './game-chat.js';
 import {createPresencePopover,presenceBadgeText,presenceRosterState} from './live-player-roster.js';
 import {preferOnlinePlayer,makePlayerCard} from './player-card.js';
@@ -1318,7 +1318,7 @@ function openAirportNetwork(){
 }
 mini.button.addEventListener('click',openMap);
 function openSettings(){
- open('選單','設定','',settingsMenuActions({gameplay:openGameplaySettings,controls:openControls,reset:confirmReset,back:openHudMenu}));
+ open('選單','設定','',settingsMenuActions({gameplay:openGameplaySettings,controls:openControls,reset:confirmReset,back:()=>returnToLobby({save,navigate:()=>location.assign('./')})}));
  ui.dialog.classList.add('settings-menu');
  dialogBack=openHudMenu;
  ui.dialog.scrollTop=0;
