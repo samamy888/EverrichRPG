@@ -39,3 +39,15 @@ test('game renders noninteractive signage; only swept crossing calls answer',()=
  const script=readFileSync(new URL('../public/portal/flight.mjs',import.meta.url),'utf8');
  assert.match(script,/if\(motion.crossed\)answer\(motion.choice\)/);assert.doesNotMatch(script,/addEventListener\('click',\(\)=>answer/);assert.match(script,/keydown/);assert.match(script,/pointermove/);
 });
+
+import {securityBank,securityGuide} from '../public/portal/security-bank.mjs';
+test('security bank has curated unique source-linked workplace questions spanning all three themes',()=>{
+ const bank=validateBank(securityBank);assert.equal(bank.length,27);assert.equal(new Set(bank.map(q=>q.question)).size,27);
+ assert.deepEqual(new Set(bank.map(q=>q.category)),new Set(['帳號與權限','設備與資料','資安意識']));
+ for(const q of bank){assert.ok(q.sourceUrl.startsWith(securityGuide+'#page='));assert.match(q.source,/資通安全署/);assert.ok(q.options[q.answer]);assert.ok(q.explanation)}
+ for(let i=0;i<25;i++){const f=makeFlight(bank);assert.equal(f.questions.length,8);assert.equal(new Set(f.questions.map(q=>q.question)).size,8);assert.equal(new Set(f.questions.map(q=>q.category)).size,3);for(const q of f.questions)assert.equal(q.options[q.answer],bank.find(a=>a.question===q.question).options[bank.find(a=>a.question===q.question).answer]);}
+});
+test('optional custom source links are limited to HTTPS and original legacy imports still work',()=>{
+ const unsafe=validateBank(Array(8).fill({...sampleBank[0],sourceUrl:'javascript:alert(1)'}));assert.equal(unsafe[0].sourceUrl,undefined);
+ const publicSource=validateBank(Array(8).fill({...sampleBank[0],sourceUrl:'https://example.com/guide#page=4'}));assert.equal(publicSource[0].sourceUrl,'https://example.com/guide#page=4')
+});

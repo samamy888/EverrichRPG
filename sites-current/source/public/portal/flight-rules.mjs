@@ -16,12 +16,18 @@ export function validateBank(input){
  return data.map((q,i)=>{
   const safe=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
   if(!q||!safe(q.question,220)||!Array.isArray(q.options)||q.options.length<2||q.options.length>3||!q.options.every(v=>safe(v,150))||new Set(q.options.map(v=>v.trim())).size!==q.options.length||!Number.isInteger(q.answer)||q.answer<0||q.answer>=q.options.length||!safe(q.explanation,500)||!safe(q.source,200))throw new Error('第 '+(i+1)+' 題格式不符，請確認題目、2–3 個選項、答案索引、解析、來源');
-  return {question:q.question.trim(),options:q.options.map(v=>v.trim()),answer:q.answer,explanation:q.explanation.trim(),source:q.source.trim()};
+  const category=typeof q.category==='string'?q.category.trim().slice(0,40):'';
+  let sourceUrl='';if(typeof q.sourceUrl==='string'&&q.sourceUrl.length<=1000){try{const url=new URL(q.sourceUrl);if(url.protocol==='https:'&&!url.username&&!url.password)sourceUrl=url.href}catch{}}
+  return {question:q.question.trim(),options:q.options.map(v=>v.trim()),answer:q.answer,explanation:q.explanation.trim(),source:q.source.trim(),...(category?{category}:{}),...(sourceUrl?{sourceUrl}:{})};
  });
 }
 export function shuffle(items,random=Math.random){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 export function makeFlight(bank,random=Math.random){
- const questions=shuffle(validateBank(bank),random).slice(0,rules.rounds).map(q=>{const choices=shuffle(q.options.map((text,i)=>({text,correct:i===q.answer})),random);return {...q,options:choices.map(v=>v.text),answer:choices.findIndex(v=>v.correct)}});
+ const valid=validateBank(bank),pool=shuffle(valid,random),groups=new Map();
+ for(const question of pool){if(question.category){const group=groups.get(question.category)||[];group.push(question);groups.set(question.category,group)}}
+ // Ensure a broad mix when a curated topic supplies multiple categories.
+ const selected=[];if(groups.size>=2&&groups.size<=rules.rounds){const ordered=shuffle([...groups.values()],random);while(selected.length<rules.rounds&&ordered.some(g=>g.length)){for(const group of ordered){if(group.length&&selected.length<rules.rounds)selected.push(group.shift())}}}
+ const questions=shuffle(selected.length===rules.rounds?selected:pool.slice(0,rules.rounds),random).map(q=>{const choices=shuffle(q.options.map((text,i)=>({text,correct:i===q.answer})),random);return {...q,options:choices.map(v=>v.text),answer:choices.findIndex(v=>v.correct)}});
  return {questions,index:0,speed:rules.start,answers:[],outcome:null};
 }
 export function answerFlight(flight,choice){

@@ -1,4 +1,5 @@
 import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs';
+import {securityBank,securityGuide} from './security-bank.mjs';
 import {runway,laneCenter,gateSelection,nextGate,freshRunway} from './runway-motion.mjs';
 const $=id=>document.getElementById(id),canvas=$('runway'),ctx=canvas.getContext('2d');
 const show=(id,on)=>{$(id).hidden=!on};
@@ -7,14 +8,18 @@ const letters=['A','B','C'],recordKey='everrich-knowledge-flight-record-v1';
 let motion=freshRunway(), stick={id:null,x:0,y:0};
 const keys=new Set(), coarse=matchMedia('(pointer:coarse), (max-width:680px)');
 if(coarse.matches)$('controlHelp').textContent='拖曳搖桿操控飛機，穿過門才會判定答案';
-let bank=sampleBank,bankLabel='公開示範題庫 · 非公司內部正式規範',flight=null,phase='intro',paused=false,feedbackTime=0,outcomeTime=0,selected=-1,visualSpeed=0,roadOffset=0,lastTime=performance.now(),w=0,h=0,ratio=1;
+let bank=securityBank,topicId='security',bankLabel='公開指引 · '+securityBank.length+' 道情境題，每局 8 題',flight=null,phase='intro',paused=false,feedbackTime=0,outcomeTime=0,selected=-1,visualSpeed=0,roadOffset=0,lastTime=performance.now(),w=0,h=0,ratio=1;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function resize(){const r=canvas.getBoundingClientRect();w=r.width;h=r.height;ratio=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);ctx.setTransform(ratio,0,0,ratio,0,0)}
 new ResizeObserver(resize).observe(canvas);resize();
-function record(){try{return JSON.parse(localStorage.getItem(recordKey)||'null')}catch{return null}}
-function showRecord(){const r=record();$('record').textContent=r?'示範題庫最佳起飛：'+r.best+' km/h · 成功 '+r.wins+' 次':''}
-function saveRecord(){if(bank!==sampleBank)return;const r=record()||{best:0,wins:0};if(flight.outcome==='success'){r.best=Math.max(r.best,flight.speed);r.wins++;try{localStorage.setItem(recordKey,JSON.stringify(r))}catch{}}}
-showRecord();
+const topics={security:{bank:securityBank,label:'公開指引 · '+securityBank.length+' 道情境題，每局 8 題',source:securityGuide},demo:{bank:sampleBank,label:'公開示範題庫 · 非公司內部正式規範',source:''}};
+const activeRecordKey=()=>topicId==='demo'?recordKey:recordKey+'-'+topicId;
+function record(){if(topicId==='custom')return null;try{return JSON.parse(localStorage.getItem(activeRecordKey())||'null')}catch{return null}}
+function showRecord(){const r=record();$('record').textContent=r?'此主題最佳起飛：'+r.best+' km/h · 成功 '+r.wins+' 次':''}
+function saveRecord(){if(topicId==='custom')return;const r=record()||{best:0,wins:0};if(flight.outcome==='success'){r.best=Math.max(r.best,flight.speed);r.wins++;try{localStorage.setItem(activeRecordKey(),JSON.stringify(r))}catch{}}}
+function chooseTopic(id){const topic=topics[id];if(!topic)return;topicId=id;bank=topic.bank;bankLabel=topic.label;$('bankName').textContent=bankLabel;$('bankSource').hidden=!topic.source;if(topic.source)$('bankSource').href=topic.source;$('importStatus').textContent='';showRecord()}
+$('topic').addEventListener('change',e=>chooseTopic(e.target.value));chooseTopic('security');
+
 function setup(){flight=makeFlight(bank);phase='question';paused=false;motion=freshRunway();clearControls();selected=-1;visualSpeed=rules.start;show('intro',false);show('results',false);show('hud',true);show('resume',false);show('keyHint',true);show('flightStick',true);drawQuestion();renderHUD()}
 function renderHUD(){
  $('speed').textContent=flight.speed;$('speedFill').style.width=(flight.speed/rules.max*100)+'%';
@@ -23,7 +28,7 @@ function renderHUD(){
 }
 function drawQuestion(){
  phase='question';motion={...motion,gate:runway.spawn};selected=-1;show('status',false);show('questionPanel',true);show('answers',true);show('keyHint',true);$('pause').disabled=false;
- const q=flight.questions[flight.index];$('questionNumber').textContent='第 '+(flight.index+1)+' 題';$('question').textContent=q.question;$('timer').textContent='距離 100%';$('timeFill').style.width='100%';
+ const q=flight.questions[flight.index];$('questionNumber').textContent='第 '+(flight.index+1)+' 題'+(q.category?' · '+q.category:'');$('question').textContent=q.question;$('timer').textContent='距離 100%';$('timeFill').style.width='100%';
  $('answers').replaceChildren(...q.options.map((text,i)=>{const item=node('div',null,'gate-option');item.setAttribute('role','listitem');item.append(node('b',letters[i]),node('span',text));return item}));renderHUD();
 }
 function answer(choice){
@@ -40,8 +45,11 @@ function review(){
  const correct=flight.answers.filter(a=>a.correct).length;
  $('resultDesc').textContent=flight.outcome==='success'?'做得好！順利達到起飛速度，下一站見！':flight.outcome==='stalled'?'速度過低，飛機已停止挑戰。看看解析再試一次吧！':'跑道已到終點，但速度還不夠。答對更多題目就能起飛！';
  $('resultStats').replaceChildren(...[[flight.speed+'','最終速度'],[correct+'/'+flight.answers.length,'答對題數'],[rules.takeoff+'','起飛門檻']].map(([value,label])=>{const div=node('div');div.append(node('strong',value),node('span',label));return div}));
- const wrong=flight.answers.filter(a=>!a.correct);$('review').replaceChildren();
- if(wrong.length){$('review').append(node('strong','錯題回顧'));for(const a of wrong){const d=node('details');d.append(node('summary',a.question),node('p','你的答案：'+(a.choice===null?'未通過答案門':a.options[a.choice])),node('p','正確答案：'+a.options[a.answer]),node('p',a.explanation),node('p','來源：'+a.source));$('review').append(d)}}else $('review').append(node('p','全部答對，完成完美起飛！'));
+ const wrong=flight.answers.filter(a=>!a.correct),right=flight.answers.filter(a=>a.correct);$('review').replaceChildren();
+ $('review').append(node('strong',wrong.length?'錯題回顧':'全部答對，完成完美起飛！'));
+ function reviewQuestion(a){const d=node('details');const summary=node('summary',(a.correct?'✓ ':'✕ ')+a.question);d.append(summary,node('p','你的答案：'+(a.choice===null?'未通過答案門':a.options[a.choice])),node('p','正確答案：'+a.options[a.answer]),node('p',a.explanation));const src=node('p','來源：');if(a.sourceUrl){const link=node('a',a.source);link.href=a.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';src.append(link)}else src.append(a.source);d.append(src);return d}
+ for(const a of wrong)$('review').append(reviewQuestion(a));
+ if(right.length){$('review').append(node('strong','答對題目與知識來源'));for(const a of right)$('review').append(reviewQuestion(a))}
  $('results').scrollTop=0;$('retry').focus({preventScroll:true});showRecord();
 }
 function pause(){if(!['question','feedback'].includes(phase))return;paused=true;clearControls();show('resume',true);$('resume').focus({preventScroll:true})}
@@ -61,7 +69,7 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])$('flightSt
 $('start').addEventListener('click',setup);$('retry').addEventListener('click',setup);
 $('chooseBank').addEventListener('click',()=>{phase='intro';paused=false;flight=null;show('results',false);show('intro',true);$('start').focus({preventScroll:true})});
 $('importBank').addEventListener('click',()=>$('file').click());
-$('file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>1024*1024)throw new Error('題庫檔案需小於 1 MB');bank=validateBank(JSON.parse(await file.text()));bankLabel='自訂題庫 · '+bank.length+' 題（僅本機）';$('bankName').textContent=bankLabel;$('importStatus').textContent='題庫已載入，可以起飛'}catch(err){$('importStatus').textContent='匯入失敗：'+err.message}finally{e.target.value=''}});
+$('file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>1024*1024)throw new Error('題庫檔案需小於 1 MB');bank=validateBank(JSON.parse(await file.text()));topics.custom={bank,label:'自訂題庫 · '+bank.length+' 題（僅本機）',source:''};if(![...$('topic').options].some(o=>o.value==='custom')){const opt=node('option','自訂題庫');opt.value='custom';$('topic').append(opt)}$('topic').value='custom';chooseTopic('custom');$('importStatus').textContent='題庫已載入，可以起飛'}catch(err){$('importStatus').textContent='匯入失敗：'+err.message}finally{e.target.value=''}});
 function poly(points,fill,stroke,line=1){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.lineWidth=line;ctx.strokeStyle=stroke;ctx.stroke()}}
 function rect(x,y,ww,hh,c){ctx.fillStyle=c;ctx.fillRect(x,y,ww,hh)}
 function plane(x,y,scale,lift=0){
