@@ -1,3 +1,4 @@
+import {t2PublicEscalator} from './taoyuan-public-vertical.js';
 import {defineTerminalSpace} from '../engine/terminal-space.js';
 import {markSeat} from '../engine/seat-interaction.js';
 import {clerk,wait,walk} from '../engine/crowd-model.js';
@@ -41,7 +42,7 @@ export const taoyuanT2PublicSpaces=Object.freeze({
   solid('atrium-void',.1,-.6,11.8,7.4,'void'),
   ...diningRows.map(([x,z],i)=>solid('dining-table-'+i,x,z,3.28,1.72,'table')),
   ...[-9.75,-5.85,5.85,9.75].map((x,i)=>solid('dining-shop-'+i,x,-5.63,3.4,1.04,'counter'))
- ],[fix('dining-retail',-5.85,-4.25,'二航餐飲櫃','shop'),fix('to-3f',0,5.17,'往 3F','lift'),fix('to-north',-11.7,.25,'北側觀景台','lift'),fix('to-south',11.7,.25,'南側觀景台','lift')],
+ ],[fix('dining-retail',-5.85,-4.25,'二航餐飲櫃','shop'),fix('to-3f',0,5.17,'電梯往 3F','lift'),fix('to-3f-escalator',t2PublicEscalator.upper.x,t2PublicEscalator.upper.z+.35,'手扶梯往 3F','escalator'),fix('to-north',-11.7,.25,'北側觀景台','lift'),fix('to-south',11.7,.25,'南側觀景台','lift')],
  [{x:-10.6,z:-2,toX:-10.6,toZ:4.6},{x:-10.6,z:4.6,toX:10.6,toZ:4.6},{x:10.6,z:4.6,toX:10.6,toZ:-2}]),
  [tpeNorthDeck]:roomSpace(tpeNorthDeck,'5F',bounds,[
   floor('north-terrace',0,-3,26,8),floor('north-access',-1,3.5,20,5),
@@ -64,8 +65,13 @@ function buildSurface(space,c,isOpen){
     c(0x779eac,x+side*w/2,.50,z,.052,.99,d);
     c(0x426978,x+side*w/2,1.04,z,.077,.08,d);
     for(let dz=-d/2+.12;dz<d/2;dz+=1.65)c(0x587888,x+side*w/2,.55,z+dz,.085,1.09,.085);
-    c(0x779eac,x,.5,z+side*d/2,w,.99,.052);
-    c(0x426978,x,1.04,z+side*d/2,w,.08,.077);
+    const railZ=z+side*d/2;
+    const segments=p.id==='atrium-void'&&side===1?
+     [[x-w/2,t2PublicEscalator.upper.x-1.02],[t2PublicEscalator.upper.x+1.02,x+w/2]]:[[x-w/2,x+w/2]];
+    for(const [a,b] of segments){
+     c(0x779eac,(a+b)/2,.5,railZ,b-a,.99,.052);
+     c(0x426978,(a+b)/2,1.04,railZ,b-a,.08,.077);
+    }
    }
   }
  }

@@ -16,3 +16,13 @@ export function riderPose(elapsed,from,lane,timing=commonEscalatorTiming){
  const u=Math.min(1,(run-rideSeconds)/landSeconds);
  return u===1?{...landing,done:true}:{...interpolate(end,landing,u),done:false};
 }
+
+// Short visible ride onto a scene boundary escalator before the next floor loads.
+export const publicEscalatorRide=Object.freeze({run:3.6,rise:1.48,swap:2.45,finish:3.02});
+export const escalatorRiseSign=p=>Number.parseInt(p.toFloor)>Number.parseInt(p.fromFloor)?1:-1;
+export function publicEscalatorPose(p,elapsed){
+ const t=Math.max(0,Math.min(1,elapsed/publicEscalatorRide.swap));
+ const along=p.edge+p.dir*publicEscalatorRide.run*t;
+ return {x:p.axis==='x'?along:p.center,z:p.axis==='z'?along:p.center,
+  y:publicEscalatorRide.rise*escalatorRiseSign(p)*t};
+}

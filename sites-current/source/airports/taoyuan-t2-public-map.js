@@ -9,7 +9,7 @@ export const t2PublicMapAreas=level=>level==='4F'?[...t2PublicByFloor[level],'at
 const titleByFloor=Object.freeze({
  B1:'二航 B1 地下公共通道',
  B2:'二航 B2 餐飲與機捷連通',
- '4F':'二航 4F 中庭上層・公共餐飲・空中花園',
+ '4F':'二航 4F 中庭・公共餐飲・空中花園',
  '5F':'二航 5F 北側與南側觀景台'
 });
 const normalize=(v,min,max)=>Number.isFinite(v)&&Number.isFinite(min)&&Number.isFinite(max)&&max>min?
@@ -53,8 +53,9 @@ export function drawT2PublicLevel(doc,{current,position,bounds,level}={}){
   if(level==='4F')text(s.project(.1,-.6),'中庭挑空');
   for(const p of s.fixtures){
    const q=s.project(p.x,p.z);
-   if(p.kind==='transport'||p.kind==='lift'){
-    put('circle',{cx:q.x,cy:q.y,r:4,class:'tpe3f-services'});
+   if(p.kind==='transport'||p.kind==='lift'||p.kind==='escalator'){
+    if(p.kind==='escalator')put('path',{d:`M${q.x-5} ${q.y+3}h4v-3h4v-3h4`,class:'tpe3f-icon-line'});
+    else put('circle',{cx:q.x,cy:q.y,r:4,class:'tpe3f-services'});
     const shift=q.y>=198?-10:11;
     text({x:q.x,y:q.y+shift},p.label);
    } else text(q,p.label);
@@ -65,7 +66,7 @@ export function drawT2PublicLevel(doc,{current,position,bounds,level}={}){
  if(level==='4F'){
   // Same floor, separate game rooms. No same-floor pedestrian link is implied.
   tpeSpatialArea(put,'atriumDeck',insetPlanShape(417,48,131,92),'tpe3f-atrium','atriumDeck'===current);
-  text({x:482,y:64},'中庭上層','tpe3f-label');
+  text({x:482,y:64},'4F 中庭','tpe3f-label');
   text({x:482,y:85},'電扶梯回 3F 中庭');
   put('path',{d:'M433 104H530',class:'tpe-plan-glass'});
   if(current==='atriumDeck'&&Number.isFinite(position?.x)&&Number.isFinite(position?.z)){

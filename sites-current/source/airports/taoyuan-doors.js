@@ -7,6 +7,7 @@ import {tpeCheckpoint,tpeCheckpointBounds} from './taoyuan-checkpoint.js';
 import {t2CorridorEdges} from './taoyuan-corridor-layout.js';
 import {t1Hall} from './taoyuan-t1-hall.js';
 import {tpePublicDining,tpeNorthDeck,tpeSouthDeck,t2PublicB1,t2PublicB2} from './taoyuan-public-upper.js';
+import {t2PublicEscalator} from './taoyuan-public-vertical.js';
 import {tpeHallLayout} from '../tpe-hall-layout.js';
 import {t1Arrival,t1Bag,t1Meet,tpeArrivalLounge,tpeBaggageHall,tpeMeetingHall} from './taoyuan-journey.js';
 import {door} from '../engine/passages.js';
@@ -22,11 +23,16 @@ const boarding=()=>t1Hall.boardingX.map((x,i)=>Object.freeze({
  ...up('t1hall',t1Control,t1Hall.boardingZ,-1,'z',x,'1F','3F','3F 出境安檢'),
  pair:'t1-boarding-'+i,escalator:true,width:.78
 }));
+const publicEscalator=(source,to,fromFloor,toFloor)=>{
+ const p=fromFloor==='3F'?t2PublicEscalator.lower:t2PublicEscalator.upper;
+ return Object.freeze({...up(source,to,p.z,-1,'z',p.x,fromFloor,toFloor,toFloor+' '+(toFloor==='4F'?'公共餐飲':'報到大廳')),
+  pair:t2PublicEscalator.pair,interior:true,escalator:true,width:t2PublicEscalator.halfWidth});
+};
 const interior=(s,t,edge,dir,center,from,to,label)=>Object.freeze({...up(s,t,edge,dir,'z',center,from,to,label),interior:true});
  // Authored game routes; not real airport navigation data.
 export const taoyuanDoors=Object.freeze({
  plaza:[door('plaza',tpeA13,-10.04,-1),door('plaza','t2hall',curb.facadeZ,-1,'z',curb.doorX)],
- t2hall:[door('t2hall','plaza',curb.hallDoorZ,1,'z',curb.doorX),door('t2hall',tpeCheckpoint,tpeHallLayout.sideDoorX,1),door('t2hall',tpeA13,-tpeHallLayout.sideDoorX,-1),up('t2hall',tpePublicDining,curb.hallDoorZ,1,'z',-11.4,'3F','4F','4F 公共餐飲')],
+ t2hall:[door('t2hall','plaza',curb.hallDoorZ,1,'z',curb.doorX),door('t2hall',tpeCheckpoint,tpeHallLayout.sideDoorX,1),door('t2hall',tpeA13,-tpeHallLayout.sideDoorX,-1),up('t2hall',tpePublicDining,curb.hallDoorZ,1,'z',-11.4,'3F','4F','4F 公共餐飲'),publicEscalator('t2hall',tpePublicDining,'3F','4F')],
  [tpeCheckpoint]:[door(tpeCheckpoint,'t2hall',tpeCheckpointBounds.minX+.16,-1),door(tpeCheckpoint,'atrium',tpeCheckpointBounds.maxX-.16,1)],
  atrium:[door('atrium',tpeCheckpoint,-11.34,-1),door('atrium','terminal',11.34,1)],
  [tpeA12]:[door(tpeA12,t1PublicB2,-10.04,-1)],
@@ -57,6 +63,7 @@ export const taoyuanDoors=Object.freeze({
  garden:[door('garden','terminal',-10.04,-1),door('garden','gateWalk',10.04,1)],
  [tpePublicDining]:[
   up(tpePublicDining,'t2hall',5.84,1,'z',0,'4F','3F','3F 報到大廳'),
+  publicEscalator(tpePublicDining,'t2hall','4F','3F'),
   up(tpePublicDining,tpeNorthDeck,-12.84,-1,'x',.25,'4F','5F','北側觀景台'),
   up(tpePublicDining,tpeSouthDeck,12.84,1,'x',.25,'4F','5F','南側觀景台')
  ],

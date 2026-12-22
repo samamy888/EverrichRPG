@@ -1,3 +1,4 @@
+import {publicEscalatorRide,escalatorRiseSign} from './engine/escalator-motion.js';
 import {tpeA12,tpeA13} from './airports/taoyuan-transport.js';
 import {laneZ,laneHalfWidth,passagesFor,lateral,parallel} from './walk-passages.js';
 // Keep the visible opening and the walk trigger on exactly the same plane.
@@ -101,11 +102,11 @@ export function buildPassageEntrance({T,g,box,sign,p,label}){
 // Visible approach for the modeled T1 boarding pair. The same lane and edge
 // drive movement; floor transfer remains a short reduced-motion aware scene cut.
 export function buildBoardingEscalator({T,g,box,sign,p}){
- const rail=new T.Group();rail.name='T1 · boarding escalator';g.add(rail);
+ const rail=new T.Group();rail.name=p.pair?.startsWith('t2-public')?'T2 · public escalator':'T1 · boarding escalator';g.add(rail);
  const a= p.axis==='x'?{x:p.edge,z:p.center}:{x:p.center,z:p.edge};
  rail.position.set(a.x,0,a.z);
  rail.rotation.y=p.axis==='x'?p.dir*Math.PI/2:p.dir>0?0:Math.PI;
- const asc=p.toFloor==='3F'?1:-1,run=3.6,rise=1.48,ks=[];
+ const asc=escalatorRiseSign(p),{run,rise}=publicEscalatorRide,ks=[];
  const c=(...args)=>box(rail,...args);
  c(0x54737a,0,.012,-.35,1.45,.065,.71);
  for(const x of [-.79,.79]){
@@ -117,7 +118,7 @@ export function buildBoardingEscalator({T,g,box,sign,p}){
   const step=c(0x4c636a,0,.03,0,1.34,.11,run/13-.024);
   const light=c(0xc5b778,0,.092,0,1.27,.02,.028,true);ks.push([step,light]);
  }
- sign(rail,'登機手扶梯 · '+p.toFloor,0,2.67,-.36,2.54,'#285769').rotation.y=Math.PI;
+ sign(rail,(p.pair?.startsWith('t2-public')?'手扶梯':'登機手扶梯')+' · '+p.toFloor,0,2.67,-.36,2.54,'#285769').rotation.y=Math.PI;
  function animate(time){
   for(let i=0;i<ks.length;i++){
    const z=((i/ks.length+(time*.23)%1)%1)*run,[step,light]=ks[i];

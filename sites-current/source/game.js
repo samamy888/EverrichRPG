@@ -95,6 +95,7 @@ import {buildDepartureCurb,curbBounds} from './departure-curb.js';
 import { bBounds, belt, bArrival, bBlocks, bPoints, bRailBlocks, onBelt, buildB } from './b-concourse.js';
 import {islandBounds,t2Islands} from './t2-photo-architecture.js';
 import { atriumUpper, atriumFurnishings, photoAtriumFurnishings, buildAtrium, isAtrium } from './atrium.js';
+import {publicEscalatorRide,publicEscalatorPose} from './engine/escalator-motion.js';
 import {upLane,riderPose,escalatorBlocked,escalatorFootprint,atriumBoardingLane,crossesAtriumBoarding,atriumBoardingSteer} from './escalators.js';
 import {renderTpeFloorplan} from './airports/taoyuan-floorplan.js';
 import {renderKhhFloorplan} from './airports/kaohsiung-floorplan.js';
@@ -436,7 +437,7 @@ function activePoints(id){
  const walks=passagesFor(id,olderB);
  base=airportSession.points(id,state,base);
  const manual=base.filter(p=>!(p.id==='travel'&&walks.some(w=>w.to===p.target))&&!(id==='terminal'&&(p.id==='walk'||p.target==='t2hall'))&&!(id==='gateWalk'&&p.id==='shops')&&!(id==='forest'&&p.id==='return'));
- return [...manual,...walks.map(w=>({...worldAt(w,-.45),h:w.label??('往'+placeTitle(w.to)),id:'passage',target:w.to,kind:w.kind,escalator:w.escalator,arch:w.kind==='arch'}))];
+ return [...manual,...walks.map(w=>({...worldAt(w,-.45),h:w.label??('往'+placeTitle(w.to)),id:'passage',target:w.to,kind:w.kind,escalator:w.escalator,pair:w.pair,arch:w.kind==='arch'}))];
 }
 let boardingStepMotion=[];
 function drawPassages(zone){
@@ -480,13 +481,14 @@ function startPassage(edge){
   report(decision.notice??departureNextText());return;
  }
  const short=shortFade.matches,lift=edge.kind==='lift',stairs=edge.kind==='stairs';
+ const publicRide=edge.escalator&&edge.pair?.startsWith('t2-public')&&!short;
  passage={edge,landing:passageLanding(edge,lateral(edge,playerPos),olderB),elapsed:0,
-  swap:lift?(short?.32:.62):stairs?(short?.015:arrivalStairCut.swap):(short?.015:.095),
-  finish:lift?(short?.68:1.19):stairs?(short?.035:arrivalStairCut.finish):(short?.035:.225),swapped:false};
+  publicRide,swap:publicRide?publicEscalatorRide.swap:lift?(short?.32:.62):stairs?(short?.015:arrivalStairCut.swap):(short?.015:.095),
+  finish:publicRide?publicEscalatorRide.finish:lift?(short?.68:1.19):stairs?(short?.035:arrivalStairCut.finish):(short?.035:.225),swapped:false};
  if(lift){
   ui.passageVeil.dataset.active='lift';
-  ui.passageVeil.style.opacity='1';
-  ui.passageFloor.textContent=(edge.escalator?'登機手扶梯 · ':'電梯 · ')+edge.fromFloor+' → '+edge.toFloor;
+  ui.passageVeil.style.opacity=publicRide?'0':'1';
+  ui.passageFloor.textContent=(edge.escalator?(edge.pair?.startsWith('t2-public')?'手扶梯 · ':'登機手扶梯 · '):'電梯 · ')+edge.fromFloor+' → '+edge.toFloor;
  }
  nearby=null;ui.prompt.hidden=true;ui.act.disabled=true;
 }
@@ -1896,6 +1898,7 @@ const debug=new URLSearchParams(location.search).has('debug');
 // Interaction targeting and rendering share the same floor height, even while a dialog is open.
 function cameraFloorY(){
  if(ride?.y!=null)return ride.y;
+ if(passage?.publicRide&&!passage.swapped)return publicEscalatorPose(passage.edge,passage.elapsed).y;
  if(isA(mode))return aHeight(playerPos.z);
  if(mode==='atriumDeck')return atriumUpper.y;
  if(!sitting&&isB(mode)&&onBelt(playerPos))return .092;
@@ -1954,13 +1957,19 @@ function tick(dt){
   }
  }else if(passage){
   const p=passage;p.elapsed+=dt;
+  if(p.publicRide&&!p.swapped){
+   const pose=publicEscalatorPose(p.edge,p.elapsed);playerPos.x=pose.x;playerPos.z=pose.z;
+   player.rotation.y=p.edge.dir*(p.edge.axis==='x'?Math.PI/2:0)+(p.edge.axis==='z'&&p.edge.dir<0?Math.PI:0);
+  }
   if(!p.swapped&&p.elapsed>=p.swap){p.swapped=true;
    if(p.edge.source==='khh-arrival-corridor'&&p.edge.to===khhBaggage)recordExpedition('descend');
    if(p.edge.source===khhBaggage&&p.edge.to==='khh-arrival')recordExpedition('exitClaim');
    start(p.edge.to,false,p.landing);if(p.edge.kind==='stairs'&&!shortFade.matches)arrivalLandingLook=arrivalStairCut.hold+arrivalStairCut.ease;report(p.arrival??('抵達 '+placeTitle(p.edge.to)));}
   const opacity=p.elapsed<=p.swap?p.elapsed/p.swap:1-(p.elapsed-p.swap)/(p.finish-p.swap);
   if(p.edge.kind==='mrt')ui.passageFloor.textContent=p.swapped?p.arrival:p.label;
-  if(p.edge.kind==='lift'||p.edge.kind==='mrt'){
+  if(p.publicRide){
+   ui.passageVeil.style.opacity=String(p.swapped?Math.max(0,(p.finish-p.elapsed)/(p.finish-p.swap)):Math.max(0,Math.min(1,(p.elapsed-(p.swap-.38))/.38)));
+  }else if(p.edge.kind==='lift'||p.edge.kind==='mrt'){
    // Static floor indicator for reduced-motion users as well.
    ui.passageVeil.style.opacity=String(shortFade.matches||p.elapsed<p.finish-.19?1:Math.max(0,(p.finish-p.elapsed)/.19));
   }else ui.passageVeil.style.opacity=String(shortFade.matches?0:Math.max(0,Math.min(1,opacity)));
@@ -1970,7 +1979,7 @@ function tick(dt){
   const {elapsed,lane,from,to}=ride,p=riderPose(elapsed,from,lane);
   playerPos.x=p.x;playerPos.z=p.z;ride.y=p.y;
   player.rotation.y=(lane.up?1:-1)*Math.PI/2;
-  if(p.done){start(to,'ride');report(lane.up?'抵達 4F 中庭上層':'回到 3F 中庭');}
+  if(p.done){start(to,'ride');report(lane.up?'抵達 4F 中庭':'回到 3F 中庭');}
  }else if(!ui.dialog.open&&!sitting){
  const sx=Number(keys.has('right'))-Number(keys.has('left'))+joystick.x,sy=Number(keys.has('down'))-Number(keys.has('up'))+joystick.y;
  if(sx||sy){
@@ -2066,7 +2075,7 @@ function tick(dt){
   const ridingB=isB(mode)&&onBelt(playerPos),northRide=isNorth(mode)?northBeltAt(playerPos):null, dRide=fullArt&&mode==='dPier'&&dRideAt(playerPos);
  ui.prompt.hidden=!focusVisible||(!nearby&&!ridingB&&!northRide&&!dRide&&!roomBelt);
  ui.prompt.dataset.kind=boardingMrt?'mrt':nearby?.id==='escalator'?'escalator':nearby?.peer?'player-interaction':action?'interaction':'navigation';
- if(nearby)ui.prompt.textContent=boardingMrt?(touchControl.matches?'':'E · ')+nearby.h:nearby.id==='escalator'?(touchControl.matches?'走上踏板或點按搭乘':'走上踏板或按 E 搭乘')+' · '+nearby.h:nearby.id==='passage'?((nearby.escalator?'搭登機手扶梯':nearby.kind==='lift'?'走進電梯':nearby.kind==='stairs'?'沿樓梯下樓':nearby.arch?'穿過拱門':'穿過大門')+' · '+nearby.h):(touchControl.matches?'':'E · ')+actionLabel;
+ if(nearby)ui.prompt.textContent=boardingMrt?(touchControl.matches?'':'E · ')+nearby.h:nearby.id==='escalator'?(touchControl.matches?'走上踏板或點按搭乘':'走上踏板或按 E 搭乘')+' · '+nearby.h:nearby.id==='passage'?((nearby.escalator?(nearby.pair?.startsWith('t2-public')?'搭手扶梯':'搭登機手扶梯'):nearby.kind==='lift'?'走進電梯':nearby.kind==='stairs'?'沿樓梯下樓':nearby.arch?'穿過拱門':'穿過大門')+' · '+nearby.h):(touchControl.matches?'':'E · ')+actionLabel;
  else if(ridingB)ui.prompt.textContent='電動步道 · 往 B 區';
  else if(dRide)ui.prompt.textContent='電動步道 · 往北廊方向';
  else if(roomBelt)ui.prompt.textContent=roomBelt.label??'電動步道';

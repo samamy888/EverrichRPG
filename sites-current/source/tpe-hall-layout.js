@@ -1,3 +1,4 @@
+import {t2PublicEscalator} from './airports/taoyuan-public-vertical.js';
 import {defineTerminalSpace} from './engine/terminal-space.js';
 // Authored game scale, not dimensions measured at Taoyuan Airport.
 export const tpeHallLayout=Object.freeze({
@@ -23,7 +24,8 @@ const fromRect=(o,i)=>({id:'fixed-'+i,x:(o.minX+o.maxX)/2,z:(o.minZ+o.maxZ)/2,wi
 export const tpeHallSpace=defineTerminalSpace({
  id:'t2hall',floor:'3F',bounds:tpeHallLayout.bounds,
  solids:[...hallBankBoxes.map(fromRect),...hallQueueRails.map((o,i)=>fromRect(o,i+4)),
- {id:'info',x:tpeHallInfo.x,z:tpeHallInfo.z,width:tpeHallInfo.w,depth:tpeHallInfo.d,render:false},...tpeHallKiosks],
+ {id:'info',x:tpeHallInfo.x,z:tpeHallInfo.z,width:tpeHallInfo.w,depth:tpeHallInfo.d,render:false},...tpeHallKiosks,
+ {id:'t2-public-escalator-ramp',x:t2PublicEscalator.lower.x,z:t2PublicEscalator.lower.z-1.95,width:1.72,depth:3.40,render:false}],
  fixtures:[tpeHallInfo.point,...hallBanks.map(b=>({id:'island-'+b.n,x:b.x,z:b.z}))],
  paths:[{id:'roving-west',x:-14,z:-10.45,toX:14,toZ:-10.45}]
 });

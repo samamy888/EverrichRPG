@@ -31,3 +31,9 @@
 - `npm run build` 通過；Vite 有大檔警告。實機 FPS 和記憶體未量測。
 - 交接點 `b7e1bb9` 有 372 項通過、8 項已知失敗。新版遊戲套件 372 項通過（含 13 項新增驗證），社交 API 套件另有 13 項全過。採相同範圍比較，合計 **385 項通過、8 項已知失敗**，逐一比對沒有新增失敗。
 - 以上皆為程式測試，不算 3D 實走或同視角截圖驗收。
+
+### v1.94 — T2 3F / 4F vertical circulation
+- Single 4F map tab: the existing upper atrium is part of the 4F plan, not a mezzanine tab. Public dining, the upper atrium and the garden remain distinct fictional game rooms rather than a claim that every public/controlled room has a real pedestrian connection.
+- Added an independent public 3F ↔ 4F escalator pair with rendered moving steps, handrails, open upper railing, animated rider approach, clear return landings, and reduced-motion transition. The lift remains a separate entrance in each room. The two-way original atrium escalators remain intact.
+- Referenced the supplied official T2 4F screenshot and inspected public 3F Google Street View (September 2019). The exact 4F escalator locations and scale were not measured or confirmed from Street View. Coordinates represent game-space design, not real navigation.
+- Automated movement and landing tests verify the two routes, public lifts, the existing atrium pair and the single-floor map. Manual GPU walk-through remains pending.

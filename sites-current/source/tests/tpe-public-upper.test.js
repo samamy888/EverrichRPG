@@ -35,3 +35,37 @@ test('each public lift crosses in the right direction and exits into an unobstru
   }
  }
 });
+
+test('public 3F and 4F have distinct reciprocal escalator access as well as lifts',async()=>{
+ const {moveInRoom}=await import('../engine/room-movement.js');
+ const {entranceBlocked}=await import('../passage-entrance.js');
+ const {limitAtPassageWalls}=await import('../walk-passages.js');
+ const {tpeHallBlocked}=await import('../tpe-hall-layout.js');
+ const {taoyuanT2PublicSpaces}=await import('../airports/taoyuan-public-upper.js');
+ const {publicEscalatorRide,publicEscalatorPose}=await import('../engine/escalator-motion.js');
+ for(const [from,to,sign] of [['t2hall',tpePublicDining,1],[tpePublicDining,'t2hall',-1]]){
+  const entrances=passagesFor(from).filter(p=>p.to===to);
+  const lift=entrances.find(p=>!p.escalator),stairs=entrances.find(p=>p.escalator);
+  assert.ok(lift&&stairs&&Math.abs(lift.center-stairs.center)>3);
+  const blocked=(zone,x,z)=>entranceBlocked(zone,x,z)||(zone==='t2hall'?tpeHallBlocked(x,z):taoyuanT2PublicSpaces[zone].blocked(x,z));
+  const bounds=from==='t2hall'?extraBounds[from]:taoyuanT2PublicSpaces[from].bounds;
+  for(const dt of [1/60,.05]){
+   const pos=worldAt(stairs,-1.50);
+   let crossed=null;
+   for(let i=0;i<120&&!crossed;i++){
+    const prior={...pos};
+    moveInRoom(pos,{x:0,y:stairs.dir},dt,bounds,4,p=>limitAtPassageWalls(from,p),(x,z)=>blocked(from,x,z));
+    crossed=passageCrossing(from,prior,pos);
+   }
+   assert.equal(crossed,stairs);
+  }
+  const mid=publicEscalatorPose(stairs,publicEscalatorRide.swap/2);
+  assert.equal(Math.sign(mid.y),sign);
+  assert.ok((mid.z-stairs.edge)*stairs.dir>0);
+  assert.ok(airportSession.route({from,to,state:{gameplayMode:'formal'}}).allowed);
+  const land=passageLanding(stairs,stairs.center);
+  assert.ok(!blocked(to,land.x,land.z));
+  assert.equal(passageCrossing(to,land,land),null);
+  assert.equal(land.x,passagesFor(to).find(p=>p.escalator&&p.to===from).center);
+ }
+});
