@@ -50,3 +50,9 @@
 - The provided official T2 4F capture shows multiple dining, café and tea tenants in the side gallery. Gameplay retains a compressed, fictional arrangement, not a claim about which current tenant is at a surveyed coordinate.
 - Widened the game's rear service gallery while preserving the atrium void, 3F escalator and independent lift. Four counters now share the authored floor-space model, with separate signs, themed merchandise displays, staff, merchandise stock, interactive thresholds and map names. Two new travel foods have inspectable catalog artwork; existing purchased items and store keys are preserved.
 - Added a movement-function simulation from the 3F public hall via escalator, through all four retail thresholds, purchases and backpack balance/inventory checks, then back down. This is not a GPU-rendered walk or a surveyed measurement of the real terminal.
+
+### v1.98 — Shared responsive airport map overview
+
+- T1 and T2 3F game maps now have broad north/south wing silhouettes inspired by the provided official 3F overview captures, with their existing scene identifiers and player-marker projections retained. The view remains a stylized game map, not measured site navigation. No 3D geometry, navigation rule or quest state changed in this release.
+- Reduced redundant fixture text and moved overlapping labels; preserved shop names. Desktop map has a wider dialog; mobile uses the entire viewport, both rendering the same SVG.
+- Added buttons and pointer/wheel zoom, drag and pinch handling with a gesture guard so dragging cannot activate a map teleport. Reset restores fit; switching floors resets the view. Actual handheld pinch validation remains pending; the 390px browser layout and desktop zoom/drag were checked separately.

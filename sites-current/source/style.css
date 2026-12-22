@@ -994,3 +994,24 @@ body[data-hud=compact] #prompt[data-kind=mrt]{bottom:28px}
 .tpe3f-zone.tpe3f-dPier,.tpe3f-zone.tpe3f-gateWalk{fill:#daeae1}
 .tpe3f-zone.tpe3f-here{stroke:#b57d10}
 .tpe3f-zone.tpe-map-jump:hover,.tpe3f-zone.tpe-map-jump:focus-visible{stroke:#1a8677;stroke-width:3}
+
+/* One shared SVG map; desktop uses a wider overview and mobile uses the full panel.
+   Controls are outside the SVG, keeping their target sizes stable while zooming. */
+dialog.map-open:has(.tpe-floor-map){width:min(920px,calc(100% - 18px));padding:clamp(10px,1.6vw,18px)}
+.tpe-floor-map .tpe3f-chart{position:relative;overflow:hidden;display:grid;min-height:0}
+.tpe-floor-map .tpe3f-chart[data-overview="true"]{height:min(64dvh,640px)}
+.tpe-floor-map .tpe3f-chart[data-overview="true"] .tpe3f-drawing{width:100%;height:100%;max-height:none}
+.tpe-floor-map svg{touch-action:none;user-select:none}
+.tpe-map-zoom{position:absolute;right:8px;bottom:8px;display:flex;gap:3px;z-index:1;background:#e5eeeadc;border:1px solid #96aba5;border-radius:9px;padding:3px}
+.tpe-map-zoom button{display:grid;place-items:center;font-weight:750;padding:0;width:34px;height:34px;min-height:34px;border-radius:6px;background:#28545b;color:white}
+.tpe-map-zoom button:disabled{opacity:.45}
+@media(max-width:700px),(pointer:coarse){
+ dialog[open].map-open:has(.tpe-floor-map){inset:0;margin:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));display:flex;flex-direction:column;overflow:hidden}
+ dialog[open].map-open .tpe-floor-map{flex:1;min-height:0;display:grid;grid-template-rows:auto auto auto minmax(0,1fr);gap:4px}
+ .tpe-floor-map .tpe3f-chart[data-overview],.tpe-floor-map .tpe3f-chart[data-overview] .tpe3f-drawing{height:100%;max-height:none;min-height:0}
+ .tpe-floor-map .tpe-level-tabs{padding:.25rem;gap:.22rem}
+ .tpe-floor-map .tpe-level-tabs button{min-height:34px;flex:1 0 0;font-size:.70rem;padding:.2rem}
+ .tpe-map-zoom button{width:39px;height:39px;min-height:39px}
+ dialog[open].map-open:has(.tpe-floor-map) #actions{flex:none;margin-top:.4rem}
+}
+.tpe-plan-shell{fill:#e3eee5;stroke:#87a8a1;stroke-width:1.3;pointer-events:none}
