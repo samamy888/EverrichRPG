@@ -36,7 +36,7 @@ async function add(path,file){
  const raw=await readFile(file);
  const zipped=type.startsWith('text/')&&raw.length>768;
  const data=zipped?gzipSync(raw,{level:9}):raw;
- const cache=path.startsWith('/assets/')&&/[A-Z\d_-]{7}\./i.test(basename(path))?'public, max-age=31536000, immutable':type.startsWith('text/html')?'no-cache':'public, max-age=3600';
+ const cache=path.startsWith('/portal/')?'no-cache, must-revalidate':path.startsWith('/assets/')&&/[A-Z\d_-]{7}\./i.test(basename(path))?'public, max-age=31536000, immutable':type.startsWith('text/html')?'no-cache':'public, max-age=3600';
  items[path]=[type,zipped?'gzip':'',cache,data.toString('base64')];
 }
 for(const file of (await walk(input)).sort())await add('/'+relative(input,file),file);

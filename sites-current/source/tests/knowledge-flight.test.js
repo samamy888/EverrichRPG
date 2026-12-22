@@ -51,3 +51,16 @@ test('optional custom source links are limited to HTTPS and original legacy impo
  const unsafe=validateBank(Array(8).fill({...sampleBank[0],sourceUrl:'javascript:alert(1)'}));assert.equal(unsafe[0].sourceUrl,undefined);
  const publicSource=validateBank(Array(8).fill({...sampleBank[0],sourceUrl:'https://example.com/guide#page=4'}));assert.equal(publicSource[0].sourceUrl,'https://example.com/guide#page=4')
 });
+
+import {movementKey,tapMotion} from '../public/portal/runway-motion.mjs';
+test('WASD remains usable with Chinese IME and short key taps, plus arrow fallback',()=>{
+ assert.equal(movementKey({key:'Process',code:'KeyW'}),'w');
+ assert.equal(movementKey({key:'Unidentified',code:'KeyD'}),'d');
+ assert.equal(movementKey({key:'A',code:'KeyA'}),'a');assert.equal(movementKey({key:'ArrowLeft'}),'arrowleft');
+ assert.equal(movementKey({key:'a',code:'KeyZ'}),'a');assert.equal(movementKey({key:'Enter'}),null);
+ assert.ok(tapMotion(freshRunway(),'d').x>0);assert.ok(tapMotion(freshRunway(),'w').depth<runway.centerDepth);
+});
+test('main portal entry points use revision-pinned modules and styles; worker prevents stale cache',()=>{
+ const html=readFileSync(new URL('../public/knowledge.html',import.meta.url),'utf8'),script=readFileSync(new URL('../public/portal/flight.mjs',import.meta.url),'utf8'),worker=readFileSync(new URL('../scripts/build-sites-worker.mjs',import.meta.url),'utf8');
+ assert.match(html,/flight\.css\?v=203/);assert.match(html,/flight\.mjs\?v=203/);assert.match(script,/runway-motion\.mjs\?v=203/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
+});

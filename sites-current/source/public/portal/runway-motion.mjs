@@ -21,3 +21,16 @@ export function nextGate(state,{x=0,y=0,dt,speed,count}){
  return {x:lateral,depth,gate,crossed,choice:crossed?gateSelection(hitX,count):null};
 }
 export const freshRunway=()=>({x:0,depth:runway.centerDepth,gate:runway.spawn});
+
+// Use the physical key regardless of IME, keyboard layout, or Caps Lock.
+export function movementKey(event){
+ const physical={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'arrowup',ArrowLeft:'arrowleft',ArrowDown:'arrowdown',ArrowRight:'arrowright'};
+ if(physical[event.code])return physical[event.code];
+ const key=typeof event.key==='string'?event.key.toLowerCase():'';
+ return Object.values(physical).includes(key)?key:null;
+}
+export function tapMotion(state,key){
+ const x=key==='a'||key==='arrowleft'?-.065:key==='d'||key==='arrowright'?.065:0;
+ const y=key==='w'||key==='arrowup'?-.014:key==='s'||key==='arrowdown'?.014:0;
+ return {...state,x:clamp(state.x+x,-runway.maxX,runway.maxX),depth:clamp(state.depth+y,runway.minDepth,runway.maxDepth)};
+}

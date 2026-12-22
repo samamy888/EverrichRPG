@@ -15,3 +15,15 @@
 @media(max-width:680px){.feedback{top:var(--feedback-top,42%);bottom:auto}}
 .topic-select{display:grid;text-align:left;gap:4px;margin:12px 0 16px}.topic-select label{font-size:13px;color:#d3e4e1;font-weight:750}.topic-select select{width:100%;font-size:16px;min-height:44px;border-radius:9px;padding:9px 12px;background:#214956;color:#f7f7ed;border:1px solid #90b5b87a}.topic-select .bank{margin:4px 0 0;font-size:13px}.topic-select a{font-size:13px;color:#a9deeb;text-underline-offset:3px}.review a{color:#b2ddec;text-decoration:underline}.review details summary{color:#e8dec7}.review details p:last-child{color:#c0d4d6}
 @media(max-width:680px){.topic-select{margin:8px 0 11px}.panel p.control-help{margin:6px 0}.brief-stats{margin:10px 0}.panel .privacy{margin-top:5px}}
+/* Constrain gameplay to the viewport; only long prep/results content scrolls. */
+#flightApp{height:100dvh;min-height:0;overflow:hidden}
+header{flex:0 0 54px;min-width:0}
+footer{flex:0 0 auto;min-height:25px}
+.stage{flex:1 1 0;min-height:0;min-width:0;outline:none}
+.stage>.panel{max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain}
+.question-panel{max-height:calc(48% - 20px);overflow:auto}
+.question-panel .gate-option{min-width:0;overflow-wrap:anywhere}
+.hud{pointer-events:none}.round{pointer-events:auto}
+@media (max-width:680px){header{flex-basis:46px}.stage>.panel{max-height:calc(100% - 14px);margin:7px auto}.question-panel{top:112px;max-height:calc(54% - 112px)}.stage .feedback{max-height:25%;overflow:auto}.topic-select select{font-size:16px}.panel h1{font-size:34px}}
+@media (max-height:670px){.intro h1,.panel h1{font-size:30px}.panel{padding:14px}.panel p{margin:6px 0;font-size:14px}.brief-stats{margin:8px 0}.brief-stats div{padding:6px 3px}.brief-stats strong{font-size:20px}.topic-select{margin:6px 0}.primary{padding:10px;font-size:17px}.utilities{margin:8px 0 2px}.hud{top:7px}.speed,.round{padding:7px 9px}.question-panel{top:8px;padding:8px 11px}.question-panel h2{font-size:19px}.question-panel .answers{margin-top:4px}}
+@media (max-height:670px) and (max-width:680px){.speed strong{font-size:29px}.speed #threshold{font-size:11px}.round>span{font-size:17px}.question-panel{top:96px;max-height:calc(59% - 96px)}.question-panel h2{font-size:16px}.flight-stick{width:90px;height:90px}.flight-stick i{width:36px;height:36px}.feedback{top:var(--feedback-top,53%)}}

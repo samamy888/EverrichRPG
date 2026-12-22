@@ -1,6 +1,6 @@
-import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs';
-import {securityBank,securityGuide} from './security-bank.mjs';
-import {runway,laneCenter,gateSelection,nextGate,freshRunway} from './runway-motion.mjs';
+import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=203';
+import {securityBank,securityGuide} from './security-bank.mjs?v=203';
+import {runway,laneCenter,gateSelection,nextGate,freshRunway,movementKey,tapMotion} from './runway-motion.mjs?v=203';
 const $=id=>document.getElementById(id),canvas=$('runway'),ctx=canvas.getContext('2d');
 const show=(id,on)=>{$(id).hidden=!on};
 const node=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el};
@@ -20,7 +20,7 @@ function saveRecord(){if(topicId==='custom')return;const r=record()||{best:0,win
 function chooseTopic(id){const topic=topics[id];if(!topic)return;topicId=id;bank=topic.bank;bankLabel=topic.label;$('bankName').textContent=bankLabel;$('bankSource').hidden=!topic.source;if(topic.source)$('bankSource').href=topic.source;$('importStatus').textContent='';showRecord()}
 $('topic').addEventListener('change',e=>chooseTopic(e.target.value));chooseTopic('security');
 
-function setup(){flight=makeFlight(bank);phase='question';paused=false;motion=freshRunway();clearControls();selected=-1;visualSpeed=rules.start;show('intro',false);show('results',false);show('hud',true);show('resume',false);show('keyHint',true);show('flightStick',true);drawQuestion();renderHUD()}
+function setup(){flight=makeFlight(bank);phase='question';paused=false;motion=freshRunway();clearControls();selected=-1;visualSpeed=rules.start;show('intro',false);show('results',false);show('hud',true);show('resume',false);show('keyHint',true);show('flightStick',true);drawQuestion();renderHUD();$('flightStage').focus({preventScroll:true})}
 function renderHUD(){
  $('speed').textContent=flight.speed;$('speedFill').style.width=(flight.speed/rules.max*100)+'%';
  $('round').textContent=String(Math.min(flight.index+(phase==='feedback'?0:1),flight.questions.length)).padStart(2,'0')+' / '+String(flight.questions.length).padStart(2,'0');
@@ -53,14 +53,13 @@ function review(){
  $('results').scrollTop=0;$('retry').focus({preventScroll:true});showRecord();
 }
 function pause(){if(!['question','feedback'].includes(phase))return;paused=true;clearControls();show('resume',true);$('resume').focus({preventScroll:true})}
-function resume(){paused=false;show('resume',false);$('pause').focus({preventScroll:true})}
+function resume(){paused=false;show('resume',false);$('flightStage').focus({preventScroll:true})}
 $('pause').addEventListener('click',pause);$('resume').addEventListener('click',resume);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-const controlKeys=new Set(['w','a','s','d','arrowup','arrowleft','arrowdown','arrowright']);
 function clearControls(){keys.clear();if(stick.id!==null&&$('flightStick').hasPointerCapture(stick.id))$('flightStick').releasePointerCapture(stick.id);stick={id:null,x:0,y:0};$('flightKnob').style.transform='translate(-50%,-50%)'}
 function direction(){const has=(a,b)=>keys.has(a)||keys.has(b);return {x:Math.max(-1,Math.min(1,Number(has('d','arrowright'))-Number(has('a','arrowleft'))+stick.x)),y:Math.max(-1,Math.min(1,Number(has('s','arrowdown'))-Number(has('w','arrowup'))+stick.y))}}
-document.addEventListener('keydown',e=>{const key=e.key.toLowerCase();if(['question','feedback'].includes(phase)&&!paused&&controlKeys.has(key)){e.preventDefault();keys.add(key)}else if(e.key==='Escape'&&['question','feedback'].includes(phase)&&!e.repeat){e.preventDefault();paused?resume():pause()}});
-document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+window.addEventListener('keydown',e=>{const key=movementKey(e);if(['question','feedback'].includes(phase)&&!paused&&key){e.preventDefault();if(!keys.has(key)&&!e.repeat&&motion.depth-motion.gate>.03)motion=tapMotion(motion,key);keys.add(key)}else if(e.key==='Escape'&&['question','feedback'].includes(phase)&&!e.repeat){e.preventDefault();paused?resume():pause()}},true);
+window.addEventListener('keyup',e=>{const key=movementKey(e);if(key){keys.delete(key);if(['question','feedback'].includes(phase)&&!paused)e.preventDefault()}},true);
 window.addEventListener('blur',()=>{clearControls()});
 function joystick(e){const r=$('flightStick').getBoundingClientRect(),radius=r.width*.34;let x=(e.clientX-r.left-r.width/2)/radius,y=(e.clientY-r.top-r.height/2)/radius;const d=Math.max(1,Math.hypot(x,y));stick.x=x/d;stick.y=y/d;$('flightKnob').style.transform='translate(-50%,-50%) translate('+stick.x*radius+'px,'+stick.y*radius+'px)'}
 $('flightStick').addEventListener('pointerdown',e=>{if(paused||stick.id!==null||!['question','feedback'].includes(phase))return;e.preventDefault();stick.id=e.pointerId;$('flightStick').setPointerCapture(e.pointerId);joystick(e)});
