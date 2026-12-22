@@ -9,7 +9,13 @@ const collectible={
 };
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
 const outline='stroke="#182838" stroke-width="2.3" stroke-linejoin="round"';
-const svg=(p,c,a)=>p.slot===null?`<rect x="17" y="27" width="46" height="34" rx="5" fill="${c}" ${outline}/><path d="M16 37h48M40 27v34" stroke="${a}" stroke-width="5"/><circle cx="40" cy="41" r="8" fill="${a}" ${outline}/>`:p.id==='quest-boarding-pass'||p.id==='quest-return-pass'||(p.id==='quest-tpe-pass'||p.id==='quest-tpe-t1-pass')?
+const svg=(p,c,a)=>['terminal-coffee','terminal-milk-tea'].includes(p.id)?
+ `<path d="M24 24h32l-5 40H29z" fill="${c}" ${outline}/><path d="M26 38h28l-2 13H28z" fill="${a}" ${outline}/><path d="M21 22h38v7H21z" fill="#eee5d5" ${outline}/><path d="M27 19h26v4H27z" fill="#f9f2e2" ${outline}/>`:
+ p.id==='travel-noodles'?
+ `<path d="M12 35h56l-7 26H19z" fill="${c}" ${outline}/><ellipse cx="40" cy="35" rx="28" ry="10" fill="${a}" ${outline}/><path d="M23 33q4-6 8 0t8 0 8 0 8 0M27 37q4-6 8 0t8 0 8 0" stroke="#b87c3d" stroke-width="2.2" fill="none"/><path d="M30 18 64 37M35 16 68 35" stroke="#efcf9c" stroke-width="3" stroke-linecap="round"/>`:
+ p.id==='terminal-sandwich'?
+ `<path d="M13 55 40 20l27 35z" fill="${c}" ${outline}/><path d="m13 55 27-8 27 8v8H13z" fill="#7e9b60" ${outline}/><path d="M17 51 40 24l23 27z" fill="#f5e0ae"/><path d="M21 55h38" stroke="#d38759" stroke-width="4"/>`:
+ p.slot===null?`<rect x="17" y="27" width="46" height="34" rx="5" fill="${c}" ${outline}/><path d="M16 37h48M40 27v34" stroke="${a}" stroke-width="5"/><circle cx="40" cy="41" r="8" fill="${a}" ${outline}/>`:p.id==='quest-boarding-pass'||p.id==='quest-return-pass'||(p.id==='quest-tpe-pass'||p.id==='quest-tpe-t1-pass')?
  '<path d="M15 23h50v12q-6 0-6 5t6 5v12H15V45q6 0 6-5t-6-5z" fill="'+c+'" '+outline+'/><path d="M48 24v32" stroke="#487878" stroke-width="1.8" stroke-dasharray="2 2"/><path d="M25 34h13m-13 6h16m-16 6h9m20-11v10m5-10v10" stroke="#23515e" stroke-width="2" stroke-linecap="round"/>':p.id==='quest-tpe-suitcase'?
  '<rect x="17" y="28" width="46" height="36" rx="5" fill="'+c+'" '+outline+'/><path d="M31 28v-9h18v9M27 38v17m26-17v17" stroke="#55473e" fill="none" stroke-width="3"/>':p.id==='quest-luggage-tag'?
  '<path d="M48 27q9-22 19-18 9 5-4 21l-9 6" fill="none" stroke="#7d563a" stroke-width="6"/><path d="M15 40 41 20l19 5 6 16-28 25-23-7z" fill="'+c+'" '+outline+'/><circle cx="51" cy="31" r="3.5" fill="#fff1c3"/><path d="M23 46l15-12 10 11-16 13z" fill="#f9dcac"/><path d="m29 48 10-8m-7 11 11-8" stroke="#946b50" stroke-width="1.5"/>':p.id==='quest-tide-stone'?

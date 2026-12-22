@@ -44,3 +44,9 @@
 - A simulated player uses the same collision-limited `moveInRoom`, wall clipping, crossing and landing functions as the live game. In public 3F/4F/5F/B1/B2 game rooms, it reaches the next public floor from a normal spawn and walks back from the receiving landing; the two independent 3F/4F transitions are exercised separately.
 - Moved the fictional 4F food counter interaction, doorway and wayfinding label to the existing west-gallery counter, leaving clearance from the atrium void. The map fixture shares the same anchor. Tests approach the 4F and B2 food counters at multiple lateral offsets.
 - These are programmatic movement checks, not GPU-rendered player walk-throughs or evidence of surveyed real-world spacing. Physical visual acceptance remains pending.
+
+### v1.97 — Public 4F retail and wider service gallery
+
+- The provided official T2 4F capture shows multiple dining, café and tea tenants in the side gallery. Gameplay retains a compressed, fictional arrangement, not a claim about which current tenant is at a surveyed coordinate.
+- Widened the game's rear service gallery while preserving the atrium void, 3F escalator and independent lift. Four counters now share the authored floor-space model, with separate signs, themed merchandise displays, staff, merchandise stock, interactive thresholds and map names. Two new travel foods have inspectable catalog artwork; existing purchased items and store keys are preserved.
+- Added a movement-function simulation from the 3F public hall via escalator, through all four retail thresholds, purchases and backpack balance/inventory checks, then back down. This is not a GPU-rendered walk or a surveyed measurement of the real terminal.

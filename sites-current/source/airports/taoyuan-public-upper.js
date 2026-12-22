@@ -8,8 +8,21 @@ export const t2PublicB1='tpe-t2-public-b1',t2PublicB2='tpe-t2-public-b2';
 export const tpePublicLevelIds=Object.freeze([...tpePublicUpperIds,t2PublicB1,t2PublicB2]);
 const bounds=Object.freeze({minX:-13,maxX:13,minZ:-7,maxZ:6});
 const style=Object.freeze({floor:0xc8d2d2,sky:0xa9c7d5,roof:false,rearWall:false,clearHeight:4.6});
-// Keep the shop's threshold and label in the existing west gallery, away from the atrium railing.
-const diningCounter=Object.freeze({x:-9.75,z:-4.25,doorZ:-3.83});
+// Authored gameplay counters, inspired by the mixed dining/café/tea tenants on
+// the official 4F reference. Names, merchandise and exact placement are fictional.
+const diningBounds=Object.freeze({...bounds,minZ:-8.50});
+const serviceZ=-6.65,shopZ=-5.50,doorZ=-5.15;
+export const diningCounters=Object.freeze([
+ {id:'dining-retail',x:-9.75,title:'麵食小館',key:'tpe-4f-dining',color:0xb47455,sign:'#81503d',kind:'noodle'},
+ {id:'dining-cafe',x:-5.85,title:'旅途咖啡',key:'tpe-4f-coffee',color:0x527e67,sign:'#315c50',kind:'coffee'},
+ {id:'dining-tea',x:5.85,title:'茶飲小舖',key:'tpe-4f-tea',color:0x9c8b53,sign:'#6a633b',kind:'tea'},
+ {id:'dining-snack',x:9.75,title:'輕食廚房',key:'tpe-4f-snacks',color:0x638c9d,sign:'#355e73',kind:'snack'}
+].map(Object.freeze));
+export const tpeDiningShopPoints=Object.freeze(diningCounters.map(s=>Object.freeze({
+ x:s.x,z:shopZ,id:'tpe-retail',h:'點一份餐食',mapStoreName:s.title,radius:1,
+ shop:Object.freeze({key:s.key,title:s.title,door:Object.freeze({x:s.x,z:doorZ,dir:-1,half:1})})
+})));
+export const tpeDiningShopPoint=tpeDiningShopPoints[0];
 const diningRows=[[-8,-2.4],[-8,1.75],[8,-2.4],[8,1.75]];
 const solid=(id,x,z,width,depth,kind)=>({id,x,z,width,depth,kind,collision:kind!=='floor'});
 const floor=(id,x,z,w,d)=>solid(id,x,z,w,d,'floor');
@@ -38,14 +51,14 @@ export const taoyuanT2PublicSpaces=Object.freeze({
   ...[-15,-10,10,15].map((x,i)=>solid('b2-seat-'+i,x,3.6,2.8,.76,'seat'))
  ],[fix('to-a13',0,-10.2,'A13 連通','transport'),fix('food-west',-13,-4.5,'公共餐飲'),fix('food-east',15,-4.5,'美味旅圖','shop'),fix('to-b1',0,10,'往 B1','lift')],
  [{x:0,z:9,toX:0,toZ:-9},{x:-16,z:0,toX:16,toZ:0}]),
- [tpePublicDining]:roomSpace(tpePublicDining,'4F',bounds,[
+ [tpePublicDining]:roomSpace(tpePublicDining,'4F',diningBounds,[
   floor('west-gallery',-9.4,-.6,7.2,7.4),floor('east-gallery',9.5,-.6,7,7.4),
-  floor('rear-service-gallery',0,-5.65,26,2.7),floor('front-bridge',0,4.55,26,2.9),
+  floor('rear-service-gallery',0,-6.4,26,4.2),floor('front-bridge',0,4.55,26,2.9),
   solid('atrium-void',.1,-.6,11.8,7.4,'void'),
   ...diningRows.map(([x,z],i)=>solid('dining-table-'+i,x,z,3.28,1.72,'table')),
-  ...[-9.75,-5.85,5.85,9.75].map((x,i)=>solid('dining-shop-'+i,x,-5.63,3.4,1.04,'counter'))
- ],[fix('dining-retail',diningCounter.x,diningCounter.z,'二航餐飲櫃','shop'),fix('to-3f',0,5.17,'電梯往 3F','lift'),fix('to-3f-escalator',t2PublicEscalator.upper.x,t2PublicEscalator.upper.z+.35,'手扶梯往 3F','escalator'),fix('to-north',-11.7,.25,'北側觀景台','lift'),fix('to-south',11.7,.25,'南側觀景台','lift')],
- [{x:-10.6,z:-2,toX:-10.6,toZ:4.6},{x:-10.6,z:4.6,toX:10.6,toZ:4.6},{x:10.6,z:4.6,toX:10.6,toZ:-2}]),
+  ...diningCounters.map(s=>solid(s.id+'-counter',s.x,serviceZ,3.4,1.04,'counter'))
+ ],[...diningCounters.map(s=>fix(s.id,s.x,shopZ,s.title,'shop')),fix('to-3f',0,5.17,'電梯往 3F','lift'),fix('to-3f-escalator',t2PublicEscalator.upper.x,t2PublicEscalator.upper.z+.35,'手扶梯往 3F','escalator'),fix('to-north',-11.7,.25,'北側觀景台','lift'),fix('to-south',11.7,.25,'南側觀景台','lift')],
+ [{x:-10.6,z:-2,toX:-10.6,toZ:4.6},{x:-10.6,z:4.6,toX:10.6,toZ:4.6},{x:10.6,z:4.6,toX:10.6,toZ:-2},{x:-10.6,z:-5.48,toX:10.6,toZ:-5.48}]),
  [tpeNorthDeck]:roomSpace(tpeNorthDeck,'5F',bounds,[
   floor('north-terrace',0,-3,26,8),floor('north-access',-1,3.5,20,5),
   solid('north-west-setback',-12,3.5,2,5,'void'),solid('north-east-setback',11,3.5,4,5,'void'),...deckSeatBlocks
@@ -106,11 +119,31 @@ function upperArt({id,g,box,disc,sign}){
  const c=(...args)=>box(g,...args),plate=(label,x,y,z,w)=>sign(g,label,x,y,z,w,'#284d68');
  buildSurface(taoyuanT2PublicSpaces[id],c,id!==tpePublicDining);
  if(id===tpePublicDining){
-  c(0xc8d3d4,0,2.02,-7.23,26.3,4.05,.23);
-  for(const x of [-9.75,-5.85,5.85,9.75]){
-   c(0xf4eee2,x,3.92,-5.26,3.69,.22,2.05);
-   c(0xfdedd2,x,3.78,-4.51,3.48,.046,.105,true);
-   c(0x8ca299,x,.65,-5.63,3.38,1.27,.99);
+  c(0xc8d3d4,0,2.02,-8.62,26.3,4.05,.23);
+  for(const s of diningCounters){
+   const {x,color,kind}=s;
+   c(0xf4eee2,x,3.92,serviceZ,3.69,.22,2.05);
+   c(0xfdedd2,x,3.78,serviceZ+.75,3.48,.046,.105,true);
+   c(color,x,.59,serviceZ,3.38,1.18,.99);
+   c(0xe9d7bf,x,1.19,serviceZ,3.44,.08,1.05);
+   c(0x485d67,x+1.20,1.39,serviceZ,.30,.36,.26);
+   c(0x9daeb0,x+1.20,1.62,serviceZ+.10,.34,.16,.08);
+   sign(g,s.title,x,2.68,serviceZ+.52,3.22,s.sign);
+   for(let i=0;i<3;i++){
+    const px=x-.96+i*.63;
+    if(kind==='noodle'){
+     disc(g,0xe2d6b8,px,1.25,serviceZ+.10,.45,.14,.45);
+     disc(g,0xbb8750,px,1.33,serviceZ+.10,.32,.05,.32);
+     c(0x956740,px,1.37,serviceZ+.09,.35,.022,.027);
+    }else if(kind==='coffee'||kind==='tea'){
+     disc(g,kind==='coffee'?0xb7956e:0x7a9b62,px,1.36,serviceZ+.10,.27,.32,.27);
+     disc(g,0xf5eee1,px,1.53,serviceZ+.10,.30,.045,.30);
+    }else{
+     c(0xe6bc7c,px,1.29,serviceZ+.10,.43,.19,.32);
+     c(0x85985b,px,1.37,serviceZ+.10,.44,.045,.33);
+     c(0xe6bc7c,px,1.42,serviceZ+.10,.42,.09,.32);
+    }
+   }
   }
   for(const [x,z] of diningRows){
    c(0x344955,x,.42,z,1.85,.82,1.13);c(0xbba88a,x,.88,z,2.21,.12,1.50);
@@ -119,7 +152,6 @@ function upperArt({id,g,box,disc,sign}){
     c(0x687d85,x+sx*1.54,.66,z+zz,.10,.55,.45);
    }
   }
-  plate('二航餐飲櫃',diningCounter.x,2.48,-4.70,3.1);
   for(const x of [-11.85,11.85])for(const z of [-4.05,3.16]){
    c(0x6d8791,x,2,z,.18,4,.24);c(0x8daab7,x,4.01,z,5.1,.17,.35);c(0xfff3d9,x,3.90,z,4.65,.045,.22,true);
   }
@@ -129,7 +161,7 @@ function upperArt({id,g,box,disc,sign}){
     c(0x9ab6c3,x,1.56,z,.095,3.12,.065);
    }
   }
-  plate('4F 公共餐飲區',0,3.25,-4.91,5.0);
+  plate('4F 公共餐飲區',0,3.25,-6.65,5.0);
   plate('← 北側觀景台',-8.4,2.7,.65,3.1);
   plate('南側觀景台 →',8.4,2.7,.65,3.1);
  }else{
@@ -163,7 +195,6 @@ function upperArt({id,g,box,disc,sign}){
   }
  }
 }
-export const tpeDiningShopPoint=Object.freeze({x:diningCounter.x,z:diningCounter.z,id:'tpe-retail',h:'點一份餐食',mapStoreName:'二航餐飲櫃',radius:1,shop:Object.freeze({key:'tpe-4f-dining',title:'二航餐飲櫃',door:Object.freeze({x:diningCounter.x,z:diningCounter.doorZ,dir:-1,half:1})})});
 // This is an in-game counter, not a claim about which real tenant occupies this spot.
 export const tpeB2DiningShopPoint=Object.freeze({
  x:15,z:-4.5,id:'tpe-retail',h:'點一份餐食',mapStoreName:'美味旅圖餐飲櫃',radius:1.18,
@@ -171,12 +202,12 @@ export const tpeB2DiningShopPoint=Object.freeze({
 });
 const room=(id,title,tag,subtitle,spawn,crowd)=>Object.freeze({
  template:'terminal',title,tag,subtitle,bounds:taoyuanT2PublicSpaces[id].bounds,spawn:Object.freeze(spawn),
- points:id===tpePublicDining?[tpeDiningShopPoint]:id===t2PublicB2?[tpeB2DiningShopPoint]:[],
+ points:id===tpePublicDining?tpeDiningShopPoints:id===t2PublicB2?[tpeB2DiningShopPoint]:[],
  fixtures:[],blocks:taoyuanT2PublicSpaces[id].blocks,crowd,style,bareFloor:true,
  terminalSpace:taoyuanT2PublicSpaces[id],decorate:[t2PublicB1,t2PublicB2].includes(id)?underground:upperArt
 });
 export const taoyuanPublicUpperRooms=Object.freeze({
- [tpePublicDining]:room(tpePublicDining,'二航 4F 公共餐飲區','T2 / PUBLIC DINING','公共餐飲・挑高中庭',{x:0,z:4.55,yaw:Math.PI},[walk(-10.8,4.48,10.65,4.48,1),wait(-10.6,1.43,.5,1),wait(10.7,-2.54,-.6)]),
+ [tpePublicDining]:room(tpePublicDining,'二航 4F 公共餐飲區','T2 / PUBLIC DINING','公共餐飲・挑高中庭',{x:0,z:4.55,yaw:Math.PI},[walk(-10.8,4.48,10.65,4.48,1),wait(-10.6,1.43,.5,1),wait(10.7,-2.54,-.6),...diningCounters.map(s=>clerk(s.x,-7.62))]),
  [tpeNorthDeck]:room(tpeNorthDeck,'二航 5F 北側觀景台','T2 / NORTH DECK','公共戶外觀景區',{x:0,z:3.55,yaw:Math.PI},[wait(-4.5,-5.2,Math.PI,1),wait(5.1,-4.9,Math.PI)]),
  [tpeSouthDeck]:room(tpeSouthDeck,'二航 5F 南側觀景台','T2 / SOUTH DECK','公共戶外觀景區',{x:0,z:3.55,yaw:Math.PI},[wait(-5.1,-4.9,Math.PI),wait(4.5,-5.2,Math.PI,2)]),
  [t2PublicB1]:room(t2PublicB1,'二航 B1 公共通道','T2 / B1','地下公共連通・休息',{x:0,z:-15.1,yaw:0},[walk(-.65,-13,-.65,14,1),wait(2.7,4,-.4,2)]),

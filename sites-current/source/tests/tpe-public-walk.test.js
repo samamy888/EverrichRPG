@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {taoyuanPublicUpperRooms,tpePublicDining,tpeNorthDeck,tpeSouthDeck,t2PublicB1,t2PublicB2,tpeDiningShopPoint,tpeB2DiningShopPoint} from '../airports/taoyuan-public-upper.js';
+import {taoyuanPublicUpperRooms,tpePublicDining,tpeNorthDeck,tpeSouthDeck,t2PublicB1,t2PublicB2,tpeDiningShopPoint,tpeDiningShopPoints,tpeB2DiningShopPoint} from '../airports/taoyuan-public-upper.js';
 import {liveAirportRegistry} from '../airports/registry.js';
 import {tpeHallSpace,tpeHallBlocked} from '../tpe-hall-layout.js';
 import {extraArrival} from '../airport-world.js';
 import {moveInRoom,insideRect} from '../engine/room-movement.js';
 import {entranceBlocked} from '../passage-entrance.js';
 import {passagesFor,passageCrossing,passageLanding,limitAtPassageWalls,worldAt} from '../walk-passages.js';
+import {wardrobeStock,buyWardrobe,ownsWardrobe} from '../paper-doll.js';
+import {characterStatus} from '../character-menu.js';
 import {shopDoorFor,shopDoorCrossing} from '../shop-doors.js';
 
 // Tests authored game rooms only. Simulate normal collision-limited movement,
@@ -81,4 +83,24 @@ for(const [id,point] of [[tpePublicDining,tpeDiningShopPoint],[t2PublicB2,tpeB2D
   for(const x of [point.x-.5,point.x,point.x+.5])for(const z of [point.z-.45,point.z,point.z+.45])
    assert.ok(!blocked(id,x,z),'shop needs clearance from the atrium edge and fixtures');
  }
+});
+
+test('walk up public escalator, buy from each 4F shop, see inventory and walk back down',()=>{
+ const up=passagesFor('t2hall').find(e=>e.escalator&&e.to===tpePublicDining);
+ const down=passagesFor(tpePublicDining).find(e=>e.escalator&&e.to==='t2hall');
+ let p=walkThrough('t2hall',room('t2hall').spawn,up);
+ const state={coins:100};
+ for(const point of tpeDiningShopPoints){
+  const door=shopDoorFor(tpePublicDining,point);
+  const before=approach(tpePublicDining,p,{x:door.x,z:door.z+.18});
+  p=advance(tpePublicDining,before,0,-.30);
+  assert.equal(shopDoorCrossing(tpePublicDining,before,p,tpeDiningShopPoints),point);
+  const item=wardrobeStock(point.shop.key).find(i=>!ownsWardrobe(state,i.id));
+  assert.ok(item,point.shop.key);
+  const balance=state.coins;
+  assert.equal(buyWardrobe(state,point.shop.key,item.id),'purchased');
+  assert.equal(state.coins,balance-item.price);
+  assert.ok(characterStatus(state).items.some(i=>i.id===item.id));
+ }
+ walkThrough(tpePublicDining,p,down);
 });

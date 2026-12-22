@@ -18,7 +18,7 @@ const modes=['khh-arrival-corridor','khh-airside-u','khh-east','khh-lounge',tpeP
 const terminalPoint={id:'shop',x:-4,z:-2.5};
 const shopsIn=(mode,room)=>mode==='terminal'?[terminalPoint]:mode==='gateWalk'?[c5BrowsePoint]:room.points.filter(p=>p.shop);
 
-test('21 retail counters have a walkable entrance and sell virtual items that reach the backpack',()=>{
+test('24 retail counters have a walkable entrance and sell virtual items that reach the backpack',()=>{
  let count=0;
  for(const mode of modes){
   const room=liveAirportRegistry.owner(mode).room;
@@ -50,7 +50,7 @@ test('21 retail counters have a walkable entrance and sell virtual items that re
    }
   }
  }
- assert.equal(count,21);
+ assert.equal(count,24);
  assert.ok(shopsIn(tpePublicDining,liveAirportRegistry.owner(tpePublicDining).room).includes(tpeDiningShopPoint));
 });
 

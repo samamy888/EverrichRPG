@@ -17,6 +17,8 @@ export const wardrobeCatalog=Object.freeze([
  product('jade-bracelet','青玉手環','leftHand',12,'飾',0x6dbfaf,'淡青色手環，扣在左手腕',0xb5e9d9),
  product('navy-watch','夜航腕錶','rightHand',15,'錶',0x455c78,'右手用的霧藍旅行腕錶，搭奶油色錶面',0xffe3b1),
  product('navy-camera-bag','夜藍相機包','bag',24,'包',0x426481,'墨藍色方形側背包，搭深藍背帶與銅扣',0x283b56),
+ product('terminal-sandwich', '旅途三明治',null,10,'食',0xd4b26e,'夾著蔬菜和蛋的輕食三明治，方便帶著走。',0x7e9b60),
+ product('terminal-milk-tea', '旅途奶茶',null,9,'飲',0xc39b70,'封好杯蓋的香濃奶茶，冰涼順口。',0xe9d0a1),
  product('terminal-coffee','旅途咖啡',null,8,'飲',0x895435,'外帶紙杯裝的焙香咖啡，附隔熱套。',0xecb983),
  product('travel-noodles','旅途拌麵',null,13,'食',0xd89a55,'一盒不怕灑湯的乾拌麵，蓋子底下有一雙木筷。',0xf5dca5),
  product('flower-scent-card','花香試香卡',null,9,'香',0xcb87a6,'裝在小信封裡的試香紙，聞起來有淡淡的花香。',0xf3cbb2),
@@ -51,7 +53,10 @@ const stocks=Object.freeze({
  'west-care':['travel-care-kit', 'fabric-sachet'],
  'west-liquor':['woven-bottle-sling', 'island-tea-gift'],
  'tpe-c5-beauty':['flower-scent-card', 'wood-scent-card', 'travel-care-kit'],
- 'tpe-4f-dining':['terminal-coffee', 'travel-noodles', 'island-tea-gift'],
+ 'tpe-4f-dining':['travel-noodles', 'terminal-coffee', 'island-tea-gift'],
+ 'tpe-4f-coffee':['terminal-coffee','terminal-sandwich'],
+ 'tpe-4f-tea':['terminal-milk-tea','island-tea-gift'],
+ 'tpe-4f-snacks':['terminal-sandwich','terminal-milk-tea'],
 });
 export const wardrobeStock=store=>Object.hasOwn(stocks,store)?stocks[store].map(wardrobeItem):[];
 export const ownsWardrobe=(state,id)=>byId.has(id)&&(!byId.get(id).starter||byId.get(id).look===state.appearance)&&(id==='hat'?hasTravelHat(state):Array.isArray(state.wardrobeOwned)&&state.wardrobeOwned.includes(id));
