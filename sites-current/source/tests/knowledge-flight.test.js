@@ -9,3 +9,33 @@ test('mixed answers that finish below threshold fail at runway end',()=>{let f=c
 test('timeout counts as a mistake, invalid choice does not advance',()=>{const f=create();assert.equal(answerFlight(f,99),f);const f2=answerFlight(f,null);assert.equal(f2.speed,rules.start-rules.timeout);assert.equal(f2.answers[0].choice,null)});
 test('question bank import handles separate sources, 2 or 3 answers and avoids malformed records',()=>{const q={question:'test',options:['A','B'],answer:0,explanation:'sample',source:'doc'};assert.equal(validateBank({questions:Array(8).fill(q)}).length,8);assert.throws(()=>validateBank([q]));assert.throws(()=>validateBank(Array(8).fill({...q,answer:3})));assert.throws(()=>validateBank(Array(8).fill({...q,source:''})));assert.equal(validateBank(JSON.parse(readFileSync(new URL('../public/portal/example-bank.json',import.meta.url)))).length,8)});
 test('lobby offers both games while airport keeps original game entry and save key',()=>{const home=readFileSync(new URL('../index.html',import.meta.url),'utf8');assert.match(home,/href=".\/airport.html"/);assert.match(home,/href=".\/knowledge.html"/);const airport=readFileSync(new URL('../airport.html',import.meta.url),'utf8');assert.match(airport,/src=".\/game.js"/);assert.match(airport,/回遊戲大廳/);const game=readFileSync(new URL('../game.js',import.meta.url),'utf8');assert.match(game,/everrich-webgpu-demo-v1/);});
+
+import {runway,laneCenter,gateSelection,nextGate,freshRunway} from '../public/portal/runway-motion.mjs';
+test('all two and three lane gate centers resolve to distinct answers and gaps miss',()=>{
+ for(const n of [2,3])for(let i=0;i<n;i++)assert.equal(gateSelection(laneCenter(i,n),n),i);
+ assert.equal(gateSelection(0,2),null);assert.equal(gateSelection(1/3,3),null);
+});
+test('player steers continuously, forward and back, without choosing until crossing',()=>{
+ let s=freshRunway();
+ for(let i=0;i<10;i++)s=nextGate(s,{x:-1,y:-1,dt:.04,speed:100,count:3});
+ assert.ok(s.x<-.45);assert.ok(s.depth<runway.centerDepth);assert.equal(s.crossed,false);
+ for(let i=0;i<20;i++)s=nextGate(s,{x:1,y:1,dt:.04,speed:100,count:3});
+ assert.ok(s.x>.45);assert.ok(s.depth>runway.centerDepth);assert.equal(s.crossed,false);
+});
+test('approaching gate resolves the actual lane at crossing, not at keydown',()=>{
+ for(let i=0;i<3;i++){let s={...freshRunway(),x:laneCenter(i,3)};let hit=0;
+  for(let frame=0;frame<500;frame++){s=nextGate(s,{dt:.03,speed:220,count:3});if(s.crossed){assert.equal(s.choice,i);hit++}}
+  assert.equal(hit,1);
+ }
+ let gap={...freshRunway(),x:1/3,gate:.769};
+ gap=nextGate(gap,{dt:.05,speed:320,count:3});assert.equal(gap.crossed,true);assert.equal(gap.choice,null);
+});
+test('faster flight reaches the doors sooner and uses same rule under variable frame times',()=>{
+ const count=3;
+ const time=speed=>{let s=freshRunway(),elapsed=0;while(!s.crossed&&elapsed<25){s=nextGate(s,{dt:.016,speed,count});elapsed+=.016}assert.equal(s.choice,1);return elapsed};
+ assert.ok(time(260)<time(100));assert.ok(time(100)>6);
+});
+test('game renders noninteractive signage; only swept crossing calls answer',()=>{
+ const script=readFileSync(new URL('../public/portal/flight.mjs',import.meta.url),'utf8');
+ assert.match(script,/if\(motion.crossed\)answer\(motion.choice\)/);assert.doesNotMatch(script,/addEventListener\('click',\(\)=>answer/);assert.match(script,/keydown/);assert.match(script,/pointermove/);
+});

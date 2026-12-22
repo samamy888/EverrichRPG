@@ -1,0 +1,23 @@
+// Normalized runway coordinates: x=-1/+1 at edges, depth=0 at horizon,
+// depth=1 at the near edge. The aircraft and gates share the projection.
+export const runway=Object.freeze({spawn:.22,centerDepth:.77,minDepth:.61,maxDepth:.88,maxX:.92,steer:1.26,foreAft:.25,gateWidth:.88});
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+export const laneCenter=(index,count)=>(index+.5)*2/count-1;
+export function gateSelection(x,count){
+ if(![2,3].includes(count)||!Number.isFinite(x))return null;
+ const i=Math.min(count-1,Math.max(0,Math.floor((x+1)*count/2)));
+ return Math.abs(x-laneCenter(i,count))<=runway.gateWidth/count?i:null;
+}
+export function nextGate(state,{x=0,y=0,dt,speed,count}){
+ const t=clamp(dt,0,.1),previousDistance=state.depth-state.gate;
+ const lateral=clamp(state.x+clamp(x,-1,1)*runway.steer*t,-runway.maxX,runway.maxX);
+ const depth=clamp(state.depth+clamp(y,-1,1)*runway.foreAft*t,runway.minDepth,runway.maxDepth);
+ const gate=state.gate+(.043+Math.max(0,speed)/7200)*t;
+ // Swept intersection prevents high-speed frames skipping a gate. Resolve x
+ // at the crossing instant rather than at the end of the input frame.
+ const distance=depth-gate,crossed=previousDistance>0&&distance<=0;
+ const fraction=crossed?previousDistance/(previousDistance-distance):1;
+ const hitX=state.x+(lateral-state.x)*fraction;
+ return {x:lateral,depth,gate,crossed,choice:crossed?gateSelection(hitX,count):null};
+}
+export const freshRunway=()=>({x:0,depth:runway.centerDepth,gate:runway.spawn});
