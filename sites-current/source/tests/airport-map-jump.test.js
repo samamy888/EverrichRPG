@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {airportMapJump} from '../airport-map-jump.js';
+import {airportMapJump,mapResumeDestination} from '../airport-map-jump.js';
 import {renderTpeFloorplan} from '../airports/taoyuan-floorplan.js';
 import {renderKhhFloorplan} from '../airports/kaohsiung-floorplan.js';
 import {renderHeadquartersDirectory} from '../headquarters-ui.js';
@@ -16,16 +16,22 @@ test('only playable destinations in the same registered region can be reached by
  }
 });
 
-test('formal-mode checks and one-way story routes still block map jumps',()=>{
- assert.equal(airportMapJump({from:'khh-checkin',to:'khh-east',state:{gameplayMode:'formal'}}).allowed,false);
- assert.equal(airportMapJump({from:'khh-checkin',to:'khh-east',state:{gameplayMode:'debug'}}).allowed,true);
- assert.equal(airportMapJump({from:'t2hall',to:'gateWalk',state:{gameplayMode:'formal',tpeJourney:'screened'}}).allowed,false);
- assert.equal(airportMapJump({from:'t2hall',to:'gateWalk',state:{gameplayMode:'formal',tpeJourney:'cleared'}}).allowed,true);
- assert.equal(airportMapJump({from:'khh-checkin',to:'khh-arrival-corridor'}).allowed,false);
- assert.equal(airportMapJump({from:'khh-baggage-claim',to:'khh-arrival'}).allowed,false);
- assert.equal(airportMapJump({from:'tpe-baggage-1f',to:'plaza',state:{tpeJourney:'admitted'}}).allowed,false);
- assert.equal(airportMapJump({from:'tpe-baggage-1f',to:'tpe-meet-1f',state:{tpeJourney:'claimed'}}).allowed,true);
+test('terminal map travel ignores journey gates without mutating any progress',()=>{
+ const state=Object.freeze({gameplayMode:'formal',tpeJourney:'screened',tpeT1Departure:'new',expedition:Object.freeze({stage:'hall'})});
+ for(const [from,to] of [
+  ['khh-checkin','khh-east'],['khh-checkin','khh-arrival-corridor'],['khh-baggage-claim','khh-arrival'],
+  ['khh-arrival','khh-checkin'],['t2hall','gateWalk'],['t2hall','tpe-arrival-2f'],['t2hall','tpe-baggage-1f'],
+  ['tpe-baggage-1f','plaza'],['tpe-t1-meet','t1gates'],['atriumDeck','tpe-public-dining-4f'],['garden','observation'],
+ ])assert.deepEqual(airportMapJump({from,to,state}),{allowed:true,destination:to,notice:null});
+ assert.equal(state.tpeJourney,'screened');
+ assert.equal(state.tpeT1Departure,'new');
  assert.equal(airportMapJump({from:'terminal',to:'forest'}).allowed,false);
+ assert.equal(airportMapJump({from:'forest',to:'terminal'}).allowed,false);
+});
+test('only a still-current, ordinary map arrival can be restored without story gating',()=>{
+ assert.equal(mapResumeDestination('tpe-arrival-2f','tpe-arrival-2f'),'tpe-arrival-2f');
+ assert.equal(mapResumeDestination('gateWalk','gateWalk'),'gateWalk');
+ for(const [saved,marker] of [['t2hall','gateWalk'],['forest','forest'],['void','void'],['t2hall',null]])assert.equal(mapResumeDestination(saved,marker),null);
 });
 
 const all=(n,p)=>[...(p(n)?[n]:[]),...n.children.flatMap(c=>all(c,p))];
@@ -36,19 +42,23 @@ const doc={createElement(tag){return this.createElementNS('',tag)},createElement
   setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,v){this.handlers[k]=v;}};
 }};
 const click={preventDefault(){},stopPropagation(){}};
-test('direct Taoyuan map selection still works without duplicate buttons; locked areas cannot be selected',()=>{
+test('Taoyuan and KHH maps wire public, airside and arrival shapes to travel without duplicate controls',()=>{
  const hits=[],onTravel=id=>hits.push(id);
  const tpe=renderTpeFloorplan(doc,{current:'plaza',title:id=>id,onTravel,travelStatus:to=>airportMapJump({from:'plaza',to,state:{gameplayMode:'formal'}})});
  all(tpe,n=>n.attrs['data-area']==='t2hall')[0].handlers.click(click);
  assert.equal(all(tpe,n=>n.attrs['data-jump']).length,0);
  assert.equal(all(tpe,n=>n.attrs['data-terminal']==='traffic').length,0);
- assert.equal(all(tpe,n=>n.attrs['data-area']==='gateWalk')[0].handlers.click,undefined);
+ all(tpe,n=>n.attrs['data-area']==='gateWalk')[0].handlers.click(click);
+ all(tpe,n=>n.attrs['data-level']==='2F')[0].handlers.click();
+ all(tpe,n=>n.attrs['data-area']==='tpe-arrival-2f')[0].handlers.click(click);
  all(tpe,n=>n.attrs['data-terminal']==='T1')[0].handlers.click();
  all(tpe,n=>n.attrs['data-area']==='t1hall')[0].handlers.keydown({...click,key:'Enter'});
  const khh=renderKhhFloorplan(doc,{current:'khh-curb',onTravel,travelStatus:to=>airportMapJump({from:'khh-curb',to,state:{gameplayMode:'formal'}})});
  all(khh,n=>n.tag==='button'&&n.attrs['data-zone']==='khh-checkin')[0].handlers.click();
- assert.equal(all(khh,n=>n.tag==='button'&&n.attrs['data-zone']==='khh-east')[0].disabled,true);
+ all(khh,n=>n.tag==='button'&&n.attrs['data-zone']==='khh-east')[0].handlers.click();
+ all(khh,n=>n.attrs['data-floor']==='1F')[0].handlers.click();
+ all(khh,n=>n.tag==='button'&&n.attrs['data-zone']==='khh-baggage-claim')[0].handlers.click();
  const hq=renderHeadquartersDirectory(doc,{current:'hq-1f',onTravel});
  all(hq,n=>n.dataset.hqFloor==='hq-rooftop')[0].handlers.click();
- assert.deepEqual(hits,['t2hall','t1hall','khh-checkin','hq-rooftop']);
+ assert.deepEqual(hits,['t2hall','gateWalk','tpe-arrival-2f','t1hall','khh-checkin','khh-east','khh-baggage-claim','hq-rooftop']);
 });

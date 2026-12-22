@@ -66,7 +66,11 @@ test('world map travel is separate from physical taxis, leads to public entry zo
  assert.ok(!mapDistrictTrip(state,'starter-island','hq-street',{guest:true}));
  assert.ok(mapDistrictTrip(state,'starter-island','hq-street'));
  assert.equal(state.islandHome,undefined);
- for(const from of ['forest','khh-tidelight-realm','tpe-arrival-2f','tpe-baggage-1f','khh-arrival-corridor'])assert.equal(districtMapOptions(state,from).length,0,from);
+ for(const from of ['forest','khh-tidelight-realm'])assert.equal(districtMapOptions(state,from).length,0,from);
  assert.equal(districtMapOptions({profilePhase:'training'},'starter-island').length,0);
- assert.equal(districtMapOptions({...state,expedition:{stage:'cabin-back'}},'khh-checkin').length,0);
+ for(const from of ['tpe-arrival-2f','tpe-baggage-1f','khh-arrival-corridor'])assert.ok(districtMapOptions(state,from).length,from);
+ const returning={...state,expedition:{stage:'cabin-back'},tpeJourney:'admitted'};
+ assert.ok(mapDistrictTrip(returning,'tpe-baggage-1f','khh-curb'));
+ assert.equal(returning.tpeJourney,'admitted');
+ assert.equal(returning.expedition.stage,'cabin-back');
 });

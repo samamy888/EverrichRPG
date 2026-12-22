@@ -31,7 +31,7 @@ test('formal mode requires pass, then security, then verification before the exi
  assert.ok(step('t2hall',tpeCheckpoint).allowed);
  assert.equal(tpeJourneyMarker(tpeCheckpoint,state.tpeJourney).x,tpePoints.screen.x);
  assert.ok(!step(tpeCheckpoint,'atrium').allowed);
- assert.ok(!airportMapJump({from:tpeCheckpoint,to:'gateWalk',state}).allowed);
+ assert.ok(airportMapJump({from:tpeCheckpoint,to:'gateWalk',state}).allowed);
  assert.equal(airportSession.interaction(tpeCheckpoint,tpePoints.passport,state).action,null);
  state.tpeJourney=airportSession.interaction(tpeCheckpoint,tpePoints.screen,state).action.patch.tpeJourney;
  assert.equal(tpeJourneyMarker(tpeCheckpoint,state.tpeJourney).x,tpePoints.passport.x);

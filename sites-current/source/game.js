@@ -11,7 +11,7 @@ import {t1DepartPoints} from './airports/tpe-t1-journey.js';
 import {buildT2WingWayfinding,t2WingBlocked,t2WingSpace} from './airports/taoyuan-t2-wing-space.js';
 import {buildT1WingPanels} from './airports/taoyuan-t1-wing-panels.js';
 import {t1HallBlocked,t1HallBlocks} from './airports/taoyuan-t1-hall.js';
-import {airportMapJump} from './airport-map-jump.js';
+import {airportMapJump,mapResumeDestination} from './airport-map-jump.js';
 import {renderPlayerCardEditor} from './player-card-editor.js';
 import {renderControlsHelp} from './controls-help.js';
 import {mainMenuActions,settingsMenuActions} from './menu-navigation.js';
@@ -38,7 +38,7 @@ import {canEnterKhhAirside} from './airports/khh-gameplay-mode.js';
 import {arrivalStairCut,arrivalStairWeight} from './airports/kaohsiung-2f-corridor.js';
 import {buildTideGuardArt} from './engine/tide-art.js';
 import {attackTiming,combatPose,newMagicBolt,advanceMagicBolt,slashArc,slashReach,slashVisual,slashTouches,combatAimYaw} from './engine/combat-motion.js';
-import {expeditionCabin,expeditionIsland,isExpeditionZone,readExpedition,expeditionEvent,expeditionResume,playExpeditionAtGate,expeditionInstruction,expeditionDesk,islandBossName} from './airports/sea-expedition.js';
+import {expeditionCabin,expeditionIsland,isExpeditionZone,readExpedition,expeditionEvent,playExpeditionAtGate,expeditionInstruction,expeditionDesk,islandBossName} from './airports/sea-expedition.js';
 import {newTideGuard,strikeTideGuard,tickTideGuard,tideRadius,tideHP} from './engine/tide-combat.js';
 import {khhBaggage} from './airports/kaohsiung-baggage.js';
 import {oldGateDestination} from './airports/kaohsiung-gates.js';
@@ -699,6 +699,7 @@ function start(zone,portal=false,walkArrival=null){
   const owned=zone===starterIslandId?{airport:starterCampaign,room:selectedIslandRoom()}:liveAirportRegistry.owner(zone);if(!owned||owned.airport.status!=='playable')return;
   const room=customRoom(zone);
   if(zone!==mode)onlinePopover?.close();
+  if(state.mapResumeZone&&state.mapResumeZone!==zone)delete state.mapResumeZone;
   if(zone!==starterIslandId&&!guestIsland){state.lastGameZone=zone;save();}
   if(isHeadquartersZone(zone)){state.hqFloor=zone;save();}
   else if(state.hqFloor){delete state.hqFloor;save();}
@@ -1254,12 +1255,12 @@ function go(id){
 function leaveKhhTidelight(text='已穿過潮光鏡，回到 1F 迎客大廳'){
  close();state.hp=5;arrivalLandingLook=0;start('khh-arrival',false,arrivalMirrorReturn);focusPlay();report(text);
 }
-const mapJumpStatus=to=>airportMapJump({from:mode,to,state,context:travelContext()});
+const mapJumpStatus=to=>airportMapJump({from:mode,to});
 function jumpWithinMap(to){
  if(ride||passage||flightCut||starterTransitTimer||!ui.dialog.open||!ui.dialog.classList.contains('map-open')||ui.dialog.classList.contains('network-open'))return;
  const decision=mapJumpStatus(to);
  if(!decision.allowed)return;
- close();clearInput();start(decision.destination);focusPlay();report('抵達：'+placeTitle(decision.destination));
+ close();clearInput();state.mapResumeZone=decision.destination;start(decision.destination);focusPlay();report('抵達：'+placeTitle(decision.destination));
 }
 function openHeadquartersMap(fromLift=false){
  const floor=mode===headquartersStreetId?{title:headquartersStreetLabel}:headquartersFloors.find(f=>f.id===mode);
@@ -1275,7 +1276,6 @@ function openMap(){
  if(isHeadquartersZone(mode)){openHeadquartersMap();return;}
  if(mode===starterIslandId){open(placeTitle(mode),'島上交通',guestIsland?'到島上的計程車，回訪島前的地點。':isIslandHome(state)?'可以開台灣機場地圖，或到島上搭計程車。':'先到有「！」的機場接駁站牌接任務，再走到有「？」的接駁車旁回報。',[...(!guestIsland&&isIslandHome(state)?[['台灣機場地圖',openAirportNetwork]]:[]),['返回',close]]);return;}
  if(mode===khhTidelightRealm){open('潮光秘境','鏡中的藍色潮岸','沿燈籠往來時的入口，可用潮光鏡返回大廳。',[['返回遊戲',close]]);return;}
- const activeTrip=expeditionResume(state.expedition);
  if(isExpeditionZone(mode)){
   open('機場地圖',placeTitle(mode),'',[['查看委託',()=>openQuestLog({questId:'sea-breeze-run',back:openMap})],['返回遊戲',close]]);
   return;
@@ -1284,7 +1284,7 @@ function openMap(){
  open('',airport.label+'航廈地圖','',[['返回遊戲',close]]);
  ui.dialog.classList.add('map-open');
  if(airport.id==='khh'){
-  ui.actions.before(renderKhhFloorplan(document,{current:mode,position:playerPos,bounds:region(mode),onTravel:jumpWithinMap,travelStatus:mapJumpStatus,airsideReady:canEnterKhhAirside(state.gameplayMode,khhDepartureProgress),onZoomOut:activeTrip?null:openAirportNetwork}));
+  ui.actions.before(renderKhhFloorplan(document,{current:mode,position:playerPos,bounds:region(mode),onTravel:jumpWithinMap,travelStatus:mapJumpStatus,airsideReady:canEnterKhhAirside(state.gameplayMode,khhDepartureProgress),onZoomOut:openAirportNetwork}));
   ui.dialog.setAttribute('aria-labelledby','khhMapHeading');
   ui.dialog.setAttribute('aria-describedby','khhMapLocation');
  }else{
@@ -1344,7 +1344,7 @@ function openGameplaySettings(){
   const setting=airportSession.changeMode(mode,state.gameplayMode,next,state,travelContext());
   if(!setting.changed)return;
   state.gameplayMode=setting.gameplayMode;save();
-  if(setting.relocateTo){
+  if(setting.relocateTo&&!mapResumeDestination(mode,state.mapResumeZone)){
    khhDepartureProgress=savedDepartureProgress(state.journey);
    const destination=resolveTravel(setting.relocateTo,'mode').destination;
    close();start(destination);focusPlay();
@@ -1353,7 +1353,7 @@ function openGameplaySettings(){
   hud();openGameplaySettings();
  };
  open('設定 · 機場探索','玩法模式',
-  '目前：'+gameplayModeLabel(selected)+'。Debug（預設）可先探索候機區，不會替你完成安檢、證照查驗或登機。正式模式要先報到，再通過模擬安檢和證照查驗。模式只存在此瀏覽器。',
+  '目前：'+gameplayModeLabel(selected)+'。Debug（預設）可先探索候機區，不會替你完成安檢、證照查驗或登機。正式模式的登機任務要依序報到、安檢和查驗。地圖傳送不受玩法模式限制，也不會推進任務。模式只存在此瀏覽器。',
   [['Debug 模式（預設）',selected==='debug'?null:()=>choose('debug')],['正式模式',selected==='formal'?null:()=>choose('formal')],['回設定',openSettings]]);
  dialogBack=openSettings;
  Array.from(ui.actions.querySelectorAll('button')).slice(0,2).forEach((b,i)=>b.setAttribute('aria-pressed',String(selected===(i?'formal':'debug'))));
@@ -2223,7 +2223,8 @@ async function boot(){
   validZone(state.lastGameZone)?state.lastGameZone:
   isHeadquartersZone(state.hqFloor)?state.hqFloor:airportSession.resume(state,{fallback});
  const issued=issueStarterKit(state);
- start(bootstrapIsland?starterIslandId:airportSession.route({to:resume,state,context:travelContext(),via:'url'}).destination);
+ const restoredMapZone=!validZone(requested)&&requestedAirport?.status!=='playable'?mapResumeDestination(resume,state.mapResumeZone):null;
+ start(bootstrapIsland?starterIslandId:restoredMapZone??airportSession.route({to:resume,state,context:travelContext(),via:'url'}).destination);
  if(bootstrapIsland&&state.profilePhase==='new')openStarterWizard();
  else if(settleStarterArrival(state)||issued)save();
  if(state.profilePhase!=='new')social.provision().catch(()=>{});

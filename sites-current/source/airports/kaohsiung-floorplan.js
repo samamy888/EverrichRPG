@@ -118,7 +118,7 @@ export function renderKhhFloorplan(doc,{current,position,bounds,onTravel,travelS
   for(const a of f.areas){
    const status=travelStatus?.(a.id);
    const locked=status?!status.allowed&&!(a.id===current):!airsideReady&&isKhhAirside(a.id);
-   const here=a.id===current,travel=!here&&a.id!==khhBaggage&&typeof onTravel==='function'&&(status?.allowed??true),side=wingSide(a.id);
+   const here=a.id===current,travel=!here&&typeof onTravel==='function'&&(status?.allowed??true),side=wingSide(a.id);
    const lockHint=status?.notice??'需先通關';
    const g=node('g',{class:'khhm-zone khhm-'+a.tone+(here?' khhm-here':''),'data-zone':a.id,...(extended&&!side?{transform:`translate(0 ${wingOffset})`}:{}),...(here?{'aria-current':'location'}:travel?{role:'button',tabindex:0,'aria-label':locked?a.label+'：'+lockHint:('傳送到'+a.label)}:{})});
    g.append(node('title',{},a.label+'：'+a.detail+(locked?'，'+lockHint:'')),node('path',{d:a.d,class:'khhm-shape'}));

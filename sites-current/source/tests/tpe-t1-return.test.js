@@ -30,7 +30,7 @@ test('legacy T1 returns migrate to T1 only and keep both journeys independent',(
   assert.equal(airportSession.resume(saved),zone);
   assert.equal(terminalPlanFor(zone).terminal,'T1');
   assert.equal(terminalPlanFor(lastGameZone).terminal,'T2');
-  assert.equal(airportMapJump({from:zone,to:'t1hall',state:saved}).allowed,false);
+  assert.equal(airportMapJump({from:zone,to:'t1hall',state:saved}).allowed,true);
   const other={lastGameZone,tpeT1Departure:'complete',tpeJourney:stage};
   assert.equal(({...other,...airportSession.normalize(other)}).lastGameZone,lastGameZone);
  }

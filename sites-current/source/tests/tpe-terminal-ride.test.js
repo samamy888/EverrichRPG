@@ -43,8 +43,8 @@ test('formal mode rides land at the opposite platform and do not bypass the flig
  assert.equal(state.tpeJourney,'new');
  assert.equal(airportSession.route({from:tpeA12,to:'gateWalk',state,via:'mrt'}).allowed,false);
  assert.equal(airportSession.route({from:tpeA12,to:tpeA12,state,via:'mrt'}).allowed,false);
- assert.equal(airportMapJump({from:tpeA12,to:tpeA13,state}).allowed,false);
- assert.equal(airportMapJump({from:tpeA13,to:tpeA12,state}).allowed,false);
+ assert.equal(airportMapJump({from:tpeA12,to:tpeA13,state}).allowed,true);
+ assert.equal(airportMapJump({from:tpeA13,to:tpeA12,state}).allowed,true);
  assert.equal(airportMapJump({from:'t1hall',to:tpeA12,state}).allowed,true);
  assert.equal(airportMapJump({from:'t2hall',to:tpeA13,state}).allowed,true);
  assert.equal(tpeTransferRide('gateWalk',tpeA12),null);

@@ -78,7 +78,9 @@ test('new player completes the formal T2 round trip from onboarding to island ho
  };
 
  cross(shuttle.zone,'t2hall',state);
- assert.equal(airportMapJump({from:'t2hall',to:'gateWalk',state}).allowed,false);
+ assert.equal(airportMapJump({from:'t2hall',to:'gateWalk',state}).allowed,true);
+ assert.equal(airportSession.interaction('gateWalk',tpePoints.gate,state).action,null,'map access never grants boarding');
+ assert.equal(airportSession.interaction(tpeArrivalLounge,tpePoints.admit,state)?.action??null,null,'map access never grants arrival clearance');
  doAction('t2hall',tpePoints.checkin,'checkin','pass');
  assert.ok(held('quest-tpe-pass'),'check-in issues the inspectable pass');
  cross('t2hall',tpeCheckpoint,state);
@@ -127,7 +129,7 @@ test('formal T1 arrives from the 1F curb, screens on 3F, and reaches both gate w
  assert.ok(down&&down.kind==='lift','the lift must be usable in the other direction');
  assert.deepEqual([lift.fromFloor,lift.toFloor],['1F','3F']);
  assert.deepEqual([down.fromFloor,down.toFloor],['3F','1F']);
- for(const wing of ['t1a','t1gates'])assert.equal(airportMapJump({from:hall,to:wing,state}).allowed,false);
+ for(const wing of ['t1a','t1gates'])assert.equal(airportMapJump({from:hall,to:wing,state}).allowed,true);
  assert.equal(airportSession.route({from:hall,to:control,state,via:'walk'}).allowed,false);
  for(const [zone,id,key,next] of [
   [hall,'tpe-t1-checkin','checkin','pass'],

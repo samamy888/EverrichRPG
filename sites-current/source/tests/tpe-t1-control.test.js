@@ -21,7 +21,7 @@ test('formal gameplay has independent T1 boarding pass, ordered stages and no ma
  const state={gameplayMode:'formal',tpeJourney:'new'};
  const route=(from,to)=>airportSession.route({from,to,state,via:'walk'});
  assert.equal(route('t1hall',t1Control).allowed,false);
- assert.equal(airportMapJump({from:'t1hall',to:'t1a',state}).allowed,false);
+ assert.equal(airportMapJump({from:'t1hall',to:'t1a',state}).allowed,true);
  Object.assign(state,airportSession.interaction('t1hall',t1DepartPoints.checkin,state).action.patch);
  assert.ok(heldQuestItems(state).some(i=>i.id==='quest-tpe-t1-pass'));
  assert.ok(!heldQuestItems(state).some(i=>i.id==='quest-tpe-pass'));
