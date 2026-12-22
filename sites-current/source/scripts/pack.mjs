@@ -3,7 +3,7 @@ import {resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const dist=resolve(root,'dist');
-let html=await readFile(resolve(dist,'index.html'),'utf8');
+let html=await readFile(resolve(dist,'airport.html'),'utf8');
 const script=html.match(/<script type="module"[^>]* src="([^"]+)"[^>]*><\/script>/);
 const style=html.match(/<link rel="stylesheet"[^>]* href="([^"]+)"[^>]*>/);
 if(!script||!style)throw new Error('Vite assets missing');
@@ -13,3 +13,5 @@ html=html.replace(script[0],()=>'<script type="module">'+js.replace(/<\/script/g
 html=html.replace(style[0],()=>'<style>'+css+'</style>');
 html=html.replace('</body>','<!-- Bundled three.js license\n'+license+'\n-->\n</body>');
 await writeFile(resolve(dist,'airport-rpg-webgpu.html'),html);
+
+await writeFile(resolve(dist,'index.html'),await readFile(resolve(root,'index.html'),'utf8'));

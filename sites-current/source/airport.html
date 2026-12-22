@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>機場探索 RPG</title><link rel="stylesheet" href="./style.css"><style>.portal-home{display:grid;place-items:center;min-width:36px;min-height:36px;color:#f3fcf4;background:#193d49b8;border:1px solid #98c9cb55;border-radius:10px;text-decoration:none;font-size:23px;line-height:1}.portal-home:focus-visible{outline:2px solid #ffe396}
+</style></head><body>
+<main>
+<div id="view" aria-label="遊戲場景"></div><div id="passageVeil"><span id="passageFloor" role="status"></span></div>
+<header><div class="brand"><span>✦&nbsp; EVER RICH RPG <small id="gameVersion" title="遊戲版本">v1.99</small></span><h1 id="brandTitle">機場探索 RPG</h1><span id="brandAirport">KHH · 高雄機場</span></div><div class="header-actions"><a href="./" class="portal-home" title="回遊戲大廳" aria-label="回遊戲大廳">⌂</a><div class="chip" id="renderer">載入中</div><button id="menuButton" type="button" aria-haspopup="dialog" aria-controls="dialog">選單</button></div></header>
+<aside class="board"><div class="eyebrow" id="zone">T2 / DUTY FREE</div><div class="zone-heading"><h2 id="zoneTitle">二航免稅街</h2><span id="weatherLabel" role="img" aria-label="遊戲天氣：晴天" title="晴天" data-weather="clear">
+<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<g data-weather-icon="clear"><circle cx="12" cy="12" r="4.3"/><path d="M12 2.5v2.2m0 14.6v2.2M2.5 12h2.2m14.6 0h2.2M5.3 5.3l1.6 1.6m10.2 10.2 1.6 1.6m0-13.4-1.6 1.6M6.9 17.1l-1.6 1.6"/></g>
+<g data-weather-icon="cloudy"><path d="M6.1 17.6a3.65 3.65 0 1 1 .46-7.3 5.49 5.49 0 0 1 10.37 1.12h.77a3.09 3.09 0 0 1 0 6.18Z"/></g>
+<g data-weather-icon="rain"><path d="M6.1 14.4a3.65 3.65 0 1 1 .46-7.3 5.49 5.49 0 0 1 10.37 1.12h.77a3.09 3.09 0 0 1 0 6.18ZM8.7 17.4l-1.5 2.8m6-2.8-1.5 2.8m6-2.8-1.5 2.8"/></g>
+</svg></span></div><p id="objective" aria-live="polite">逛精品櫃，或往右走向候機區</p><button type="button" id="liveBadge" aria-haspopup="dialog" aria-controls="onlinePlayersPopover" popovertarget="onlinePlayersPopover" aria-expanded="false" hidden></button><div id="scaleInfo"><span id="links">免稅街・香氛島櫃</span><span class="scale-note">配置參考公開圖資 · 尺寸暫估</span></div></aside>
+<button id="miniMap" class="minimap" type="button" hidden aria-label="小地圖，開啟全區地圖" aria-haspopup="dialog">
+  <svg viewBox="0 0 160 100" aria-hidden="true"><g id="miniLayout"></g><g id="miniPlayer"><circle r="8.5"/><path d="M0 -6.5 L4.9 4 L0 2.4 L-4.9 4 Z"/></g></svg>
+</button>
+<div class="stats"><div class="wallet-stat"><label>旅費</label><b id="coins">🟡 60</b></div><div class="health-stat"><label>體力</label><b id="hp">♥ 5 / 5</b></div><div class="collect-stat"><label>收藏</label><b id="loot">◇ 0</b></div></div>
+<div id="travelerLabel" hidden aria-hidden="true"></div><div id="prompt" class="prompt" hidden></div><div id="toast" role="status" aria-live="polite"></div>
+<footer><strong>航廈試玩</strong><span>WASD / 方向鍵 移動　E 互動　M 地圖　J/L/I/K 視角　R 回預設　空白鍵 劈砍　Q 魔法</span></footer>
+<nav class="touch" aria-label="手機遊戲操作">
+<div class="stick-wrap"><div id="stick" class="stick" aria-label="拖曳搖桿移動"><span class="stick-mark n">▲</span><span class="stick-mark e">▶</span><span class="stick-mark s">▼</span><span class="stick-mark w">◀</span><span id="knob"></span></div><span class="control-caption">拖曳移動</span></div>
+<div class="touch-actions"><button id="act" type="button" disabled><span aria-hidden="true">◆</span><b id="actLabel">互動</b></button><button id="hit" type="button" disabled><span aria-hidden="true">✦</span>劈砍</button><button id="cast" type="button" disabled hidden><span aria-hidden="true">✧</span>魔法</button></div>
+</nav>
+<section id="gameChat" class="game-chat" aria-label="聊天室" hidden></section>
+<div id="shopViewControls" class="shop-view-controls" hidden role="group" aria-label="視角控制">
+  <div class="shop-view-buttons"><button id="shopViewFront" type="button" title="正面逛店或回斜角（V）" aria-keyshortcuts="V" aria-pressed="false">正面逛店</button><button id="shopViewSide" type="button" hidden>看另一側</button></div>
+  <div id="shopViewStick" title="拖曳旋轉；鍵盤 J/L 左右，I/K 上下，R 回預設" class="stick shop-view-stick" aria-label="拖曳右搖桿轉鏡頭，鍵盤 J 和 L 左右轉，I 和 K 調俯仰">
+    <span class="stick-mark n">▲</span><span class="stick-mark e">▶</span><span class="stick-mark s">▼</span><span class="stick-mark w">◀</span><span id="shopViewKnob" aria-hidden="true">鏡頭</span>
+  </div>
+</div>
+<dialog id="dialog" aria-labelledby="dialogTitle" aria-describedby="dialogBody"><span class="eyebrow" id="dialogTag"></span><h2 id="dialogTitle"></h2><p id="dialogBody"></p><div id="actions"></div></dialog>
+<div id="loading">正在開啟航廈…</div>
+</main><script type="module" src="./game.js"></script></body></html>

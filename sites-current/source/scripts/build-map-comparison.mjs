@@ -31,7 +31,7 @@ body{color:#ebf7f5;background:#102b3a;min-height:100dvh;margin:0;overflow:auto}
 .review-wrap a{color:#c1f1ff}
 @media(max-width:630px){.review-grid{grid-template-columns:1fr}.review-wrap{padding:.72rem .6rem 1.5rem}}
 `;
-const html=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園與高雄航廈地圖對照</title><style>${style}</style><body><div class="review-wrap"><h1>兩座航廈的 3F 地圖</h1><p>同樣從下車區開始。黃點標示位置，兩張都是遊戲地圖，不供現場導航</p><div class="review-grid"><figure class="review-card"><figcaption>桃園 · 二航 3F</figcaption>${xml(tpe)}</figure><figure class="review-card khh-floor-map"><figcaption>高雄 · 國際航廈 3F</figcaption>${xml(khh)}</figure></div><p><a href="./">回機場探索 RPG</a></p></div></body></html>`;
+const html=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園與高雄航廈地圖對照</title><style>${style}</style><body><div class="review-wrap"><h1>兩座航廈的 3F 地圖</h1><p>同樣從下車區開始。黃點標示位置，兩張都是遊戲地圖，不供現場導航</p><div class="review-grid"><figure class="review-card"><figcaption>桃園 · 二航 3F</figcaption>${xml(tpe)}</figure><figure class="review-card khh-floor-map"><figcaption>高雄 · 國際航廈 3F</figcaption>${xml(khh)}</figure></div><p><a href="./airport.html">回機場探索 RPG</a></p></div></body></html>`;
 await writeFile(new URL('../dist/terminal-map-comparison.html',import.meta.url),html);
 
 const tile=(label,drawing)=>`<figure class="review-card"><figcaption>${esc(label)}</figcaption>${xml(drawing)}</figure>`;
@@ -44,5 +44,5 @@ const maps=[
  tile('二航 · 4F 中庭上層、公共餐飲與空中花園',drawT2PublicLevel(doc,{level:'4F'})),
  tile('二航 · 5F 觀景台',other('5F','observation')),
 ].join('');
-const separate=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園一航與二航地圖</title><style>${style}</style><body><div class="review-wrap"><h1>桃園一航與二航地圖</h1><p>分航廈、分樓層查看。黃點為示意位置，供遊戲內辨認動線，不作現場導航</p><div class="review-grid">${maps}</div><p><a href="./">回機場探索 RPG</a></p></div></body></html>`;
+const separate=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園一航與二航地圖</title><style>${style}</style><body><div class="review-wrap"><h1>桃園一航與二航地圖</h1><p>分航廈、分樓層查看。黃點為示意位置，供遊戲內辨認動線，不作現場導航</p><div class="review-grid">${maps}</div><p><a href="./airport.html">回機場探索 RPG</a></p></div></body></html>`;
 await writeFile(new URL('../dist/taoyuan-terminal-maps.html',import.meta.url),separate);

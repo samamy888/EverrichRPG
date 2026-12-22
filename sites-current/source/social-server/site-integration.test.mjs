@@ -22,8 +22,10 @@ test('built release serves the game and only approved browser identities can vis
   if(['POST','DELETE'].includes(opts.method))h.set('origin',app);
   return worker.fetch(new Request(app+route,{...opts,headers:h}),{DB});
  };
- const html=await (await from('/')).text();
- assert.ok(html.includes(readFileSync(new URL('../index.html',import.meta.url),'utf8').match(/v[0-9]+\.[0-9]+/)[0]));assert.match(html,/weatherLabel/);
+ const home=await (await from('/')).text();
+ assert.match(home,/知識庫 RPG/);assert.match(home,/airport.html/);assert.equal((await from('/knowledge.html')).status,200);
+ const html=await (await from('/airport.html')).text();
+ assert.ok(html.includes(readFileSync(new URL('../airport.html',import.meta.url),'utf8').match(/v[0-9]+\.[0-9]+/)[0]));assert.match(html,/weatherLabel/);
  const path=html.match(/src="\.\/(assets\/[^"]+\.js)"/)[1];
  const raw=await from('/'+path,{headers:{'accept-encoding':'br, gzip, deflate'}});
  assert.equal(raw.headers.get('content-encoding'),'gzip');

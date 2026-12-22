@@ -9,7 +9,7 @@ const input=resolve(process.argv[2]??join(root,'source/dist'));
 const out=resolve(process.argv[3]??join(root,'dist'));
 const contentTypes={
  '.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
- '.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8',
+ '.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8',
  '.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml',
 };
 async function walk(base){

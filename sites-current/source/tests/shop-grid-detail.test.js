@@ -50,7 +50,7 @@ test('shop selection flies from the chosen tile rect to the left image rect',()=
 test('store has no temporary fitting controls; checkout stays available',async()=>{
  const {readFileSync}=await import('node:fs');
  const game=readFileSync(new URL('../game.js',import.meta.url),'utf8');
- const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../airport.html',import.meta.url),'utf8');
  assert.doesNotMatch(game+html,/shopTrial|fittingBar|免費試穿|試穿中/);
  assert.match(game,/購買 · '\+price/);
  assert.match(game,/visibleFigurine\?\.dress\(equippedOutfit\(state\)\)/);
