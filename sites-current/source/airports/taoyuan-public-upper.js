@@ -8,6 +8,8 @@ export const t2PublicB1='tpe-t2-public-b1',t2PublicB2='tpe-t2-public-b2';
 export const tpePublicLevelIds=Object.freeze([...tpePublicUpperIds,t2PublicB1,t2PublicB2]);
 const bounds=Object.freeze({minX:-13,maxX:13,minZ:-7,maxZ:6});
 const style=Object.freeze({floor:0xc8d2d2,sky:0xa9c7d5,roof:false,rearWall:false,clearHeight:4.6});
+// Keep the shop's threshold and label in the existing west gallery, away from the atrium railing.
+const diningCounter=Object.freeze({x:-9.75,z:-4.25,doorZ:-3.83});
 const diningRows=[[-8,-2.4],[-8,1.75],[8,-2.4],[8,1.75]];
 const solid=(id,x,z,width,depth,kind)=>({id,x,z,width,depth,kind,collision:kind!=='floor'});
 const floor=(id,x,z,w,d)=>solid(id,x,z,w,d,'floor');
@@ -42,7 +44,7 @@ export const taoyuanT2PublicSpaces=Object.freeze({
   solid('atrium-void',.1,-.6,11.8,7.4,'void'),
   ...diningRows.map(([x,z],i)=>solid('dining-table-'+i,x,z,3.28,1.72,'table')),
   ...[-9.75,-5.85,5.85,9.75].map((x,i)=>solid('dining-shop-'+i,x,-5.63,3.4,1.04,'counter'))
- ],[fix('dining-retail',-5.85,-4.25,'二航餐飲櫃','shop'),fix('to-3f',0,5.17,'電梯往 3F','lift'),fix('to-3f-escalator',t2PublicEscalator.upper.x,t2PublicEscalator.upper.z+.35,'手扶梯往 3F','escalator'),fix('to-north',-11.7,.25,'北側觀景台','lift'),fix('to-south',11.7,.25,'南側觀景台','lift')],
+ ],[fix('dining-retail',diningCounter.x,diningCounter.z,'二航餐飲櫃','shop'),fix('to-3f',0,5.17,'電梯往 3F','lift'),fix('to-3f-escalator',t2PublicEscalator.upper.x,t2PublicEscalator.upper.z+.35,'手扶梯往 3F','escalator'),fix('to-north',-11.7,.25,'北側觀景台','lift'),fix('to-south',11.7,.25,'南側觀景台','lift')],
  [{x:-10.6,z:-2,toX:-10.6,toZ:4.6},{x:-10.6,z:4.6,toX:10.6,toZ:4.6},{x:10.6,z:4.6,toX:10.6,toZ:-2}]),
  [tpeNorthDeck]:roomSpace(tpeNorthDeck,'5F',bounds,[
   floor('north-terrace',0,-3,26,8),floor('north-access',-1,3.5,20,5),
@@ -117,7 +119,7 @@ function upperArt({id,g,box,disc,sign}){
     c(0x687d85,x+sx*1.54,.66,z+zz,.10,.55,.45);
    }
   }
-  plate('二航餐飲櫃',-5.85,2.48,-4.70,3.1);
+  plate('二航餐飲櫃',diningCounter.x,2.48,-4.70,3.1);
   for(const x of [-11.85,11.85])for(const z of [-4.05,3.16]){
    c(0x6d8791,x,2,z,.18,4,.24);c(0x8daab7,x,4.01,z,5.1,.17,.35);c(0xfff3d9,x,3.90,z,4.65,.045,.22,true);
   }
@@ -161,7 +163,7 @@ function upperArt({id,g,box,disc,sign}){
   }
  }
 }
-export const tpeDiningShopPoint=Object.freeze({x:-5.85,z:-4.25,id:'tpe-retail',h:'點一份餐食',mapStoreName:'二航餐飲櫃',radius:1,shop:Object.freeze({key:'tpe-4f-dining',title:'二航餐飲櫃',door:Object.freeze({x:-5.85,z:-3.83,dir:-1,half:1})})});
+export const tpeDiningShopPoint=Object.freeze({x:diningCounter.x,z:diningCounter.z,id:'tpe-retail',h:'點一份餐食',mapStoreName:'二航餐飲櫃',radius:1,shop:Object.freeze({key:'tpe-4f-dining',title:'二航餐飲櫃',door:Object.freeze({x:diningCounter.x,z:diningCounter.doorZ,dir:-1,half:1})})});
 // This is an in-game counter, not a claim about which real tenant occupies this spot.
 export const tpeB2DiningShopPoint=Object.freeze({
  x:15,z:-4.5,id:'tpe-retail',h:'點一份餐食',mapStoreName:'美味旅圖餐飲櫃',radius:1.18,

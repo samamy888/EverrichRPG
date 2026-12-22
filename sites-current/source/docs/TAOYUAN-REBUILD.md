@@ -38,3 +38,9 @@
 - Referenced the supplied official T2 4F screenshot and inspected public 3F Google Street View (September 2019). The exact 4F escalator locations and scale were not measured or confirmed from Street View. Coordinates represent game-space design, not real navigation.
 - Automated movement and landing tests verify the two routes, public lifts, the existing atrium pair and the single-floor map. Manual GPU walk-through remains pending.
 - Cloud browser check loaded v1.94 and confirmed that the 3F map shows both access types and a single 4F tab opens the unified floor plan. The browser reported 3D 未啟用; this is a map UI check, not a player walk-through.
+
+### v1.95 — Public floor walking and dining access
+
+- A simulated player uses the same collision-limited `moveInRoom`, wall clipping, crossing and landing functions as the live game. In public 3F/4F/5F/B1/B2 game rooms, it reaches the next public floor from a normal spawn and walks back from the receiving landing; the two independent 3F/4F transitions are exercised separately.
+- Moved the fictional 4F food counter interaction, doorway and wayfinding label to the existing west-gallery counter, leaving clearance from the atrium void. The map fixture shares the same anchor. Tests approach the 4F and B2 food counters at multiple lateral offsets.
+- These are programmatic movement checks, not GPU-rendered player walk-throughs or evidence of surveyed real-world spacing. Physical visual acceptance remains pending.
