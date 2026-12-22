@@ -176,8 +176,6 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,onZoomOut,
  const terminals=el('div','khhm-tabs tpe3f-tabs');terminals.setAttribute('role','group');terminals.setAttribute('aria-label','選擇航廈');
  const floors=el('div','tpe-level-tabs');floors.setAttribute('role','group');floors.setAttribute('aria-label','選擇樓層');
  const chart=el('div','tpe3f-chart');
- const jumpHint=el('p','tpe3f-note','點區塊跳轉；跨據點請開台灣機場地圖');
- const note=el('p','tpe3f-note','遊戲示意 · 不是實測平面圖');
  const locations=terminalPlanFor(current),remembered={T1:'1F',T2:'3F',T3:'3F',[locations.terminal]:locations.floor},terminalButtons=new Map();
  let activeTerminal=locations.terminal;
  const browse=(focusFloor=false)=>{
@@ -204,19 +202,16 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,onZoomOut,
   if(onTravel){
    const ids=activeTerminal==='T1'?(t1PublicByFloor[floor]?[t1PublicByFloor[floor]]:floor==='claim'?[t1Bag,t1Meet]:floor==='2F'?[t1Arrival]:floor==='1F'?[t1Curb,'t1hall']:floor==='A12'?[tpeA12]:[t1Control,'t1a','t1gates']):activeTerminal==='T3'?['north']:
     (t2PublicByFloor[floor]?t2PublicMapAreas(floor):({'1F':['tpe-baggage-1f','tpe-meet-1f'],'2F':['tpe-arrival-2f'],'3F':Object.keys(sections)})[floor]??[]);
-   let options=0;
    if(ids.length)drawing.setAttribute('role','group');
    for(const id of ids){
     const status=travelStatus?.(id),shape=drawing.querySelector?.('[data-area="'+id+'"]');
     if(!shape||id===current||!(status?.allowed??true))continue;
-    options++;
     shape.classList.add('tpe-map-jump');shape.setAttribute('role','button');shape.setAttribute('tabindex','0');
     shape.setAttribute('aria-label','跳轉到'+title(id));
     const go=e=>{e.preventDefault();onTravel(id);};
     shape.addEventListener('click',go);
     shape.addEventListener('keydown',e=>{if(!e.repeat&&(e.key==='Enter'||e.key===' '))go(e);});
    }
-   jumpHint.hidden=options===0;
   }
   if(focusFloor)floors.querySelector?.('[aria-pressed="true"]')?.focus?.({preventScroll:true});
  };
@@ -224,5 +219,5 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,onZoomOut,
   const b=el('button','khhm-tab',label);b.type='button';
   b.setAttribute('data-terminal',id);b.addEventListener('click',()=>{activeTerminal=id;browse();});terminals.append(b);terminalButtons.set(id,b);
  }
- shell.append(level,terminals,floors,chart);if(onTravel)shell.append(jumpHint);shell.append(note);browse();return shell;
+ shell.append(level,terminals,floors,chart);browse();return shell;
 }

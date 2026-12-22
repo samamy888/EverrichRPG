@@ -789,7 +789,7 @@ body[data-starter-practice='on'] .board #scaleInfo{display:none}
 .tpe3f-control-line,.tpe3f-split{fill:none;stroke:#805544;stroke-width:1.4;stroke-dasharray:3 3}
 .tpe3f-control{fill:#775748}.tpe3f-icon-line{fill:none;stroke:#fff;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
 .tpe3f-pin{fill:#ffd863;stroke:#432b20;stroke-width:2}.tpe3f-pin-core{fill:#432b20}
-.tpe3f-note{margin:0;padding:.18rem .52rem .42rem;text-align:right;font-size:.73rem;color:#adc6c9}
+.tpe-floor-map .tpe3f-drawing{max-height:min(66dvh,600px)}
 .tpe-level-tabs{display:flex;flex-wrap:wrap;gap:.27rem;padding:.32rem .52rem;background:#dce9e5;border-bottom:1px solid #9ab8b4}
 .tpe-level-tabs button{flex:1 0 auto;min-height:36px;padding:.29rem .36rem;font-size:clamp(.73rem,2.9vw,.88rem);white-space:nowrap}
 .tpe-level-tabs button[aria-pressed=true]{background:#214f59;color:#f5fcf8}
@@ -956,7 +956,7 @@ body[data-hud=compact] #prompt:is([data-kind=player-interaction],[data-kind=esca
 .tpe-traffic-mrt{stroke:#76539b;stroke-width:5}
 .tpe-traffic-bus{stroke:#627c90;stroke-width:3;stroke-dasharray:5 6}
 .tpe-transport-drawing{min-height:0}
-.tpe-level-tabs[hidden],.tpe3f-note[hidden]{display:none}
+.tpe-level-tabs[hidden]{display:none}
 
 #passageVeil[data-active="mrt"]{display:grid;place-items:center;z-index:8;background:repeating-linear-gradient(104deg,transparent 0 26px,#c4a2ed22 30px 36px,transparent 42px 76px),#221a39}
 #passageVeil[data-active="mrt"] #passageFloor{background:#48366d;border-color:#c5a9ee;color:#fff}

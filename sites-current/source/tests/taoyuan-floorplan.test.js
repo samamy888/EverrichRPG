@@ -59,4 +59,6 @@ test('Taoyuan map does not render a traffic tab or duplicate buttons below the d
  assert.equal(all(chart,n=>n.attrs['data-store-zone']).length,3);
  assert.equal(all(map,n=>n.attrs['data-jump']).length,0);
  assert.equal(map.children.some(n=>n.className==='tpe-travel-shortcuts'),false);
+ assert.equal(map.children.length,4,'only header, terminal tabs, floor tabs and drawing');
+ assert.equal(all(map,n=>n.className==='tpe3f-note').length,0);
 });
