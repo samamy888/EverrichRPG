@@ -33,7 +33,7 @@ test('approaching gate resolves the actual lane at crossing, not at keydown',()=
 test('faster flight reaches the doors sooner and uses same rule under variable frame times',()=>{
  const count=3;
  const time=speed=>{let s=freshRunway(),elapsed=0;while(!s.crossed&&elapsed<25){s=nextGate(s,{dt:.016,speed,count});elapsed+=.016}assert.equal(s.choice,1);return elapsed};
- assert.ok(time(260)<time(100));assert.ok(time(100)>6);
+ assert.ok(time(260)<time(100));assert.ok(time(100)>5&&time(100)<5.4);
 });
 test('game renders noninteractive signage; only swept crossing calls answer',()=>{
  const script=readFileSync(new URL('../public/portal/flight.mjs',import.meta.url),'utf8');
@@ -62,5 +62,26 @@ test('WASD remains usable with Chinese IME and short key taps, plus arrow fallba
 });
 test('main portal entry points use revision-pinned modules and styles; worker prevents stale cache',()=>{
  const html=readFileSync(new URL('../public/knowledge.html',import.meta.url),'utf8'),script=readFileSync(new URL('../public/portal/flight.mjs',import.meta.url),'utf8'),worker=readFileSync(new URL('../scripts/build-sites-worker.mjs',import.meta.url),'utf8');
- assert.match(html,/flight\.css\?v=203/);assert.match(html,/flight\.mjs\?v=203/);assert.match(script,/runway-motion\.mjs\?v=203/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
+ assert.match(html,/flight\.css\?v=204/);assert.match(html,/flight\.mjs\?v=204/);assert.match(script,/runway-motion\.mjs\?v=204/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
+});
+import {gateSeconds,secondsUntilGate} from '../public/portal/runway-motion.mjs';
+import {aircraftPolygonCount,worldPosition,projectWorld} from '../public/portal/runway-scene.mjs';
+test('round progression shortens actual gate crossing time from five seconds to about three',()=>{
+ for(const speed of [72,100,324]){
+  let previous=Infinity;
+  for(let index=0;index<8;index++){
+   let s=freshRunway(),elapsed=0;while(!s.crossed&&elapsed<8){s=nextGate(s,{dt:.01,speed,count:3,index});elapsed+=.01}
+   assert.ok(Math.abs(elapsed-gateSeconds(speed,index))<.02);assert.ok(elapsed<previous);previous=elapsed;
+  }
+ }
+ assert.ok(gateSeconds(100,0)>=5&&gateSeconds(100,7)<3.1);assert.equal(secondsUntilGate({...freshRunway(),gate:.8},100,0),0)
+});
+test('polygon aircraft has real 3D mesh and gates share crossing world coordinates',()=>{
+ assert.ok(aircraftPolygonCount>200);
+ const pos=worldPosition({x:.5,depth:.77,gate:.77});assert.equal(pos.x,4.5);assert.equal(pos.z,pos.gateZ);
+ for(const [w,h] of [[940,600],[375,575]]){
+  const near=projectWorld([0,1,0],w,h),far=projectWorld([0,1,-25],w,h),upper=projectWorld([0,3,0],w,h);
+  assert.ok(near.depth<far.depth);assert.ok(near.y>upper.y);assert.ok(near.x===w/2);
+  assert.ok(projectWorld([3,1,0],w,h).x>near.x);
+ }
 });

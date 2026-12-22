@@ -24,9 +24,10 @@ test('built release serves the game and only approved browser identities can vis
  };
  const home=await (await from('/')).text();
  assert.match(home,/知識庫 RPG/);assert.match(home,/airport.html/);assert.equal((await from('/knowledge.html')).status,200);
- const knowledgeHtml=await (await from('/knowledge.html')).text();assert.match(knowledgeHtml,/flight\.mjs\?v=203/);
- const script=await from('/portal/flight.mjs?v=203');assert.equal(script.status,200);assert.match(script.headers.get('cache-control'),/no-cache/);assert.match(await script.text(),/movementKey/);
- const motion=await from('/portal/runway-motion.mjs?v=203');assert.equal(motion.status,200);assert.match(await motion.text(),/KeyW/);
+ const knowledgeHtml=await (await from('/knowledge.html')).text();assert.match(knowledgeHtml,/flight\.mjs\?v=204/);
+ const script=await from('/portal/flight.mjs?v=204');assert.equal(script.status,200);assert.match(script.headers.get('cache-control'),/no-cache/);assert.match(await script.text(),/movementKey/);
+ const motion=await from('/portal/runway-motion.mjs?v=204');assert.equal(motion.status,200);assert.match(await motion.text(),/KeyW/);
+ const scene=await from('/portal/runway-scene.mjs?v=204');assert.equal(scene.status,200);assert.match(await scene.text(),/drawRunway3D/);
  const html=await (await from('/airport.html')).text();
  assert.ok(html.includes(readFileSync(new URL('../airport.html',import.meta.url),'utf8').match(/v[0-9]+\.[0-9]+/)[0]));assert.match(html,/weatherLabel/);
  const path=html.match(/src="\.\/(assets\/[^"]+\.js)"/)[1];

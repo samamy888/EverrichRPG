@@ -1,6 +1,6 @@
 // Normalized runway coordinates: x=-1/+1 at edges, depth=0 at horizon,
 // depth=1 at the near edge. The aircraft and gates share the projection.
-export const runway=Object.freeze({spawn:.22,centerDepth:.77,minDepth:.61,maxDepth:.88,maxX:.92,steer:1.26,foreAft:.25,gateWidth:.88});
+export const runway=Object.freeze({spawn:.22,centerDepth:.77,minDepth:.68,maxDepth:.85,maxX:.92,steer:1.26,foreAft:.21,gateWidth:.88});
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 export const laneCenter=(index,count)=>(index+.5)*2/count-1;
 export function gateSelection(x,count){
@@ -8,11 +8,20 @@ export function gateSelection(x,count){
  const i=Math.min(count-1,Math.max(0,Math.floor((x+1)*count/2)));
  return Math.abs(x-laneCenter(i,count))<=runway.gateWidth/count?i:null;
 }
-export function nextGate(state,{x=0,y=0,dt,speed,count}){
+// 5.2s to 3s at baseline; score speed has a bounded effect, so even a
+// struggling player gets progressively shorter windows.
+export function gateSeconds(speed,index=0){
+ const pace=5.2-Math.min(7,Math.max(0,index))*.31;
+ const factor=clamp(1+(100-Math.max(0,speed))/1250,.87,1.12);
+ return pace*factor;
+}
+export const gateRate=(speed,index=0)=>(runway.centerDepth-runway.spawn)/gateSeconds(speed,index);
+export const secondsUntilGate=(state,speed,index=0)=>Math.max(0,(state.depth-state.gate)/gateRate(speed,index));
+export function nextGate(state,{x=0,y=0,dt,speed,count,index=0}){
  const t=clamp(dt,0,.1),previousDistance=state.depth-state.gate;
  const lateral=clamp(state.x+clamp(x,-1,1)*runway.steer*t,-runway.maxX,runway.maxX);
  const depth=clamp(state.depth+clamp(y,-1,1)*runway.foreAft*t,runway.minDepth,runway.maxDepth);
- const gate=state.gate+(.043+Math.max(0,speed)/7200)*t;
+ const gate=state.gate+gateRate(speed,index)*t;
  // Swept intersection prevents high-speed frames skipping a gate. Resolve x
  // at the crossing instant rather than at the end of the input frame.
  const distance=depth-gate,crossed=previousDistance>0&&distance<=0;
