@@ -3,13 +3,14 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {handleSocial,presencePayload} from './api.mjs';
+import {seedAccount,testGoogleClientId,testSessionCookie} from './test-accounts.mjs';
 import {presenceRoomIds} from './presence-catalog.mjs';
 
-const schema=['0000_social','0001_presence','0002_player_signature','0003_chat'].map(id=>readFileSync(new URL('./drizzle/'+id+'.sql',import.meta.url),'utf8')).join('\n');
+const schema=['0000_social','0001_presence','0002_player_signature','0003_chat','0004_google_auth'].map(id=>readFileSync(new URL('./drizzle/'+id+'.sql',import.meta.url),'utf8')).join('\n');
 const app='https://airport-rpg.example.test',backend='https://game-social.example.test';
 function setup(){
  const database=new DatabaseSync(':memory:');database.exec(schema);
- const env={SOCIAL_ALLOWED_ORIGIN:app,DB:{
+ const env={GOOGLE_CLIENT_ID:testGoogleClientId,SOCIAL_ALLOWED_ORIGIN:app,DB:{
   prepare(sql){return {bind(...args){const q=database.prepare(sql);return {
    async first(){return q.get(...args)??null;},
    async all(){return {results:q.all(...args)};},
@@ -19,29 +20,32 @@ function setup(){
  const call=(path,{data,token,method=data===undefined?'GET':'POST',origin=app,raw,headers={},url=backend,configuration=env}={})=>{
   const h=new Headers(headers);
   if(origin!==null)h.set('origin',origin);
-  if(token)h.set('authorization','Bearer '+token);
+  if(token)h.set('cookie',testSessionCookie(token));
   if(data!==undefined)h.set('content-type','application/json');
   return handleSocial(new Request(url+path,{method,headers:h,body:raw??(data===undefined?undefined:JSON.stringify(data))}),configuration);
  };
+ call.seed=(nickname,fields)=>seedAccount(database,nickname,fields);
  return {database,env,call};
 }
 const get=async response=>({status:response.status,...await response.json()});
 const me='/api/social/me',invite='/api/social/invite',friends='/api/social/friends',respond='/api/social/respond',visit='/api/social/visit/';
-const profile=async (call,nickname,more={})=>get(await call(me,{data:{nickname,...more}}));
+const profile=async (call,nickname,more={})=>{const seeded=call.seed(nickname,more);return {...seeded,status:200};};
 
 test('independent persistent player UIDs, stable profile edits, credentials hidden from reads',async()=>{
  const {call,database}=setup();
  const alice=await profile(call,'阿澄');
  const bob=await profile(call,'布丁');
- assert.equal(alice.status,201);assert.equal(bob.status,201);
+ assert.equal(alice.status,200);assert.equal(bob.status,200);
  assert.match(alice.player.uid,/^[A-HJ-NP-Z2-9]{12}$/);
  assert.notEqual(alice.player.uid,bob.player.uid);
  assert.match(alice.token,/^[a-f0-9]{64}$/);
  const stored=database.prepare('SELECT credential_hash FROM social_players WHERE uid=?').get(alice.player.uid).credential_hash;
  assert.match(stored,/^[a-f0-9]{64}$/);assert.notEqual(stored,alice.token);
- assert.deepEqual(await get(await call(me)),{status:200,player:null});
+ assert.deepEqual(await get(await call(me)),{status:401,error:'sign_in_required'});
  assert.deepEqual(await get(await call(me,{token:alice.token})),{status:200,player:alice.player});
- assert.deepEqual(await get(await call(me,{token:'invalid',data:{nickname:'假'}})),{status:401,error:'invalid_session'});
+ assert.equal((await call(me,{headers:{authorization:'Bearer '+alice.legacy}})).status,401);
+ assert.equal((await call(me,{data:{nickname:'訪客'}})).status,401);
+ assert.deepEqual(await get(await call(me,{token:'invalid',data:{nickname:'假'}})),{status:401,error:'sign_in_required'});
  const update=await get(await call(me,{token:alice.token,data:{islandName:'海風小屋',greeting:'今天也歡迎回家'}}));
  assert.deepEqual(update,{status:200,player:{uid:alice.player.uid,nickname:'阿澄',islandName:'海風小屋',greeting:'今天也歡迎回家'}});
  assert.equal((await get(await call(me,{token:bob.token}))).player.islandName,'初始之島');
@@ -78,19 +82,19 @@ test('recipient can reject; quota applies even to repeatedly searched invalid ta
  assert.deepEqual(await get(await call(invite,{token:alice.token,data:{uid:bob.player.uid}})),{status:429,error:'invite_limit'});
 });
 test('exact CORS origin, bounded inputs, schema health, production-style same-origin defaults',async()=>{
- const {call,env}=setup();
+ const {call,env}=setup();const {token}=await profile(call,'旅人');
  const ok=await call(me,{method:'OPTIONS'});
  assert.equal(ok.status,204);assert.equal(ok.headers.get('access-control-allow-origin'),app);
  const bad=await call(me,{method:'OPTIONS',origin:'https://evil.example.test'});
  assert.equal(bad.status,403);assert.equal(bad.headers.get('access-control-allow-origin'),null);
  assert.equal((await call(me,{origin:null,data:{nickname:'阿澄'}})).status,403);
- assert.equal((await call(me,{data:{nickname:'甲'.repeat(13)}})).status,400);
- assert.equal((await call(me,{data:{nickname:'阿澄\u202e'}})).status,400);
- assert.equal((await call(me,{data:{nickname:'阿澄',greeting:'x'.repeat(4000)}})).status,400);
- assert.equal((await call(me,{method:'POST',raw:'plain'})).status,400);
+ assert.equal((await call(me,{token,data:{nickname:'甲'.repeat(13)}})).status,400);
+ assert.equal((await call(me,{token,data:{nickname:'阿澄\u202e'}})).status,400);
+ assert.equal((await call(me,{token,data:{nickname:'阿澄',greeting:'x'.repeat(4000)}})).status,400);
+ assert.equal((await call(me,{token,method:'POST',raw:'plain'})).status,400);
  assert.equal((await call('/health')).status,200);
  assert.equal((await call('/health',{configuration:{},origin:null})).status,503);
- assert.equal((await call(me,{url:app,configuration:{DB:env.DB},data:{nickname:'布丁'}})).status,201);
+ assert.equal((await call(me,{url:app,configuration:{DB:env.DB,GOOGLE_CLIENT_ID:testGoogleClientId},token,data:{nickname:'布丁'}})).status,200);
 });
 
 const presencePath='/api/social/presence';
@@ -196,7 +200,7 @@ test('online roster requires auth, lists active public locations, and hides home
  const {call,database}=setup();
  const alice=await profile(call,'甲'),bob=await profile(call,'乙'),charlie=await profile(call,'丙');
  assert.deepEqual(await get(await call(online)),{status:401,error:'sign_in_required'});
- assert.deepEqual(await get(await call(online,{token:'invalid'})),{status:401,error:'invalid_session'});
+ assert.deepEqual(await get(await call(online,{token:'invalid'})),{status:401,error:'sign_in_required'});
  assert.equal((await call(online,{token:alice.token,data:{}})).status,404);
  for(const [person,room] of [[alice,'starter-island'],[bob,'home:'+alice.player.uid],[charlie,'plaza']]){
   assert.equal((await call(presencePath,{token:person.token,data:at(room)})).status,200);
@@ -224,7 +228,7 @@ test('online roster is capped at 48, includes an active caller even beyond the n
  VALUES (?,?,'plaza',0,0,0,0,0,'male','[]',?,?)`);
  for(let i=0;i<50;i++){
   const uid='other-'+i;
-  addPlayer.run(uid,'scope-'+i,'訪客 '+i);
+  addPlayer.run(uid,'scope-'+i,'訪客 '+i);database.prepare('INSERT INTO auth_accounts(google_sub,uid,created_at) VALUES (?,?,?)').run('test-other-'+i,uid,Date.now());
   addPresence.run(uid,'ephemeral-'+i,Date.now(),Date.now()+12000+i);
  }
  const roster=await get(await call(online,{token:own.token}));

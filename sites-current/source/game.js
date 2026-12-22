@@ -138,7 +138,15 @@ const livePlayers=createLivePresence({exchange:data=>social.presence(data),remov
   if(onlineRoster.kind==='online'&&livePlayers.state().enabled)worldPresence.setEnabled(true);
  }});
 let presenceWalking=false,sitting=null,seatFixtures=[];
-const social=createSocialClient();
+let authenticatedSocial=false;
+const social=createSocialClient({onUnauthorized:()=>{if(authenticatedSocial){authenticatedSocial=false;syncAutomaticPresence();}}});
+async function refreshSocialAuth(){try{const profile=await social.refresh();authenticatedSocial=!!profile?.uid;}catch{authenticatedSocial=false;}syncAutomaticPresence();}
+function requireSocialLogin(back=openHudMenu){
+ if(authenticatedSocial)return true;
+ open('多人遊戲','請先登入 Google','訪客可以單人探索。登入後才能使用好友、名片、訪島及多人連線。',[
+  ['回遊戲大廳登入',()=>{save();location.assign('./')}],['返回',back]]);
+ dialogBack=back;return false;
+}
 const worldPresence=createWorldPresence({fetchRoster:()=>social.onlineRoster(),locationFor:onlineLocation,onChange:roster=>{
  if(liveBadge){
   liveBadge.title='查看全區線上玩家';
@@ -1389,6 +1397,7 @@ function confirmGuestReturn(){
  ]);
 }
 function openPublicIsland(){
+ if(!requireSocialLogin(openTaxiIslandChoice))return;
  const from=mode;
  if(guestIsland||!canUseIslandHome(state)||!atTaxiStop(from,playerPos))return;
  open('計程車 · 公開訪島','要去誰的島？','輸入島主的 UID，不用先加好友。',[['回島嶼選擇',openTaxiIslandChoice],['取消',close]]);
@@ -1416,7 +1425,7 @@ function openPublicIsland(){
  });
 }
 function openFriends(back=openHudMenu){
- if(state.profilePhase==='new')return;
+ if(state.profilePhase==='new'||!requireSocialLogin(back))return;
  open('社交 · UID','好友與訪島','用 UID 互加好友。要拜訪朋友，請走到計程車旁。',[['返回',back]]);
  let panel=null,busy=false,viewProfile=null,groups={friends:[],incoming:[],outgoing:[]};
  const paint=(status,active=!!viewProfile)=>{
@@ -1495,7 +1504,7 @@ function editIslandText(kind){
  form.append(label,input,error);ui.actions.before(form);input.focus();
 }
 function openTaxiIslandChoice(){
- if(!canVisitFriends())return;
+ if(!canVisitFriends()||!requireSocialLogin(openIslandTaxi))return;
  open('計程車','要拜訪哪一座島？','可選好友，也可用 UID 找公開島嶼。',[['好友島嶼',()=>openFriends(openTaxiIslandChoice)],['輸入島主 UID',openPublicIsland],['回台灣地圖',openIslandTaxi]]);
 }
 function openIslandTaxi(){
@@ -1594,9 +1603,9 @@ function openStarterWizard(){
    if(!nickname){error.textContent='請輸入 1–12 個字的姓名或暱稱';input.setAttribute('aria-invalid','true');input.focus();return;}
    draft.name=nickname;
    if(!prepareStarterProfile(state,draft))return;
-   save();social.provision().catch(()=>{});close();playerRig.appearance(state.appearance,false);hud();focusPlay();syncAutomaticPresence();
+   save();close();playerRig.appearance(state.appearance,false);hud();focusPlay();syncAutomaticPresence();
   };
-  open('初始之島 · 2 / 2','旅人叫什麼名字？','請用遊戲暱稱。建好角色後會自動連線，全區玩家看得到你的遊戲暱稱和所在區域；同場景也看得到角色與穿搭。',[['開始練習',next],['返回選造型',chooseLook]]);
+  open('初始之島 · 2 / 2','旅人叫什麼名字？','請用遊戲暱稱。訪客可單人遊玩；已登入的玩家會自動連線，其他玩家可看到你的遊戲暱稱和角色。',[['開始練習',next],['返回選造型',chooseLook]]);
   const panel=document.createElement('div');panel.className='starter-content starter-name';
   const label=document.createElement('label');label.htmlFor='starterPlayerName';label.textContent='旅人姓名';
   input=document.createElement('input');input.id='starterPlayerName';input.type='text';input.value=draft.name;input.maxLength=24;input.autocomplete='off';
@@ -1631,7 +1640,7 @@ if(liveBadge){
  liveBadge.addEventListener('click',event=>{event.preventDefault();if(livePlayers.state().enabled&&!ride&&!passage&&!flightCut&&!ui.dialog.open)onlinePopover.show();});
 }
 function syncAutomaticPresence(){
- const enabled=shouldJoinPresence(state?.profilePhase,backend);
+ const enabled=authenticatedSocial&&shouldJoinPresence(state?.profilePhase,backend);
  livePlayers.setEnabled(enabled);
  if(liveBadge)liveBadge.hidden=!enabled;
  if(!enabled){worldPresence.setEnabled(false);onlinePopover?.close();}
@@ -1640,7 +1649,7 @@ function syncAutomaticPresence(){
 document.addEventListener('visibilitychange',()=>{livePlayers.setBackground(document.hidden);worldPresence.setVisible(!document.hidden);});
 livePlayers.setBackground(document.hidden);worldPresence.setVisible(!document.hidden);
 window.addEventListener('pagehide',()=>{livePlayers.suspend();worldPresence.setVisible(false);});
-window.addEventListener('pageshow',()=>{livePlayers.resume();worldPresence.setVisible(!document.hidden);});
+window.addEventListener('pageshow',()=>{livePlayers.resume();worldPresence.setVisible(!document.hidden);if(state)void refreshSocialAuth();});
 function openOnlinePlayerCard(peer){
  open('玩家名片',peer.name,'讀取中…',[['返回遊戲',close]]);
  const marker=ui.actions.firstElementChild;
@@ -1655,6 +1664,7 @@ function openOnlinePlayerCard(peer){
  });
 }
 function openOwnPlayerCard(){
+ if(!requireSocialLogin())return;
  open('選單','玩家名片','',[['回選單',openHudMenu]]);
  ui.dialog.classList.add('player-card-editor-open');
  const editor=renderPlayerCardEditor(document,{name:state.playerName,portrait:portraitSource(state.appearance),
@@ -2236,7 +2246,7 @@ async function boot(){
  start(bootstrapIsland?starterIslandId:restoredMapZone??airportSession.route({to:resume,state,context:travelContext(),via:'url'}).destination);
  if(bootstrapIsland&&state.profilePhase==='new')openStarterWizard();
  else if(settleStarterArrival(state)||issued)save();
- if(state.profilePhase!=='new')social.provision().catch(()=>{});
+ void refreshSocialAuth();
  const r=new T.WebGPURenderer({antialias:!touchControl.matches,alpha:false,forceWebGL:flags.get('renderer')==='webgl'});
  r.onDeviceLost=(info)=>{
   console.warn('Graphics device unavailable',info.message);

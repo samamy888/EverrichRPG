@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {DatabaseSync} from 'node:sqlite';
+import {sampleBank,makeFlight} from '../public/portal/flight-rules.mjs';
+import {seedAccount,testGoogleClientId,testSessionCookie} from './test-accounts.mjs';
 import {createSocialClient} from '../social-client.js';
 
 const workerUrl=new URL('../../dist/server/index.js',import.meta.url);
@@ -11,23 +13,23 @@ const app='https://airport-rpg.wenhui.chatgpt.site';
 test('built release serves the game and only approved browser identities can visit each other', {skip:!workerSource},async()=>{
  const {default:worker}=await import('data:text/javascript;base64,'+workerSource.toString('base64'));
  const db=new DatabaseSync(':memory:');
- for(const migration of ['0000_social.sql','0001_presence.sql','0002_player_signature.sql','0003_chat.sql'])db.exec(readFileSync(new URL('./drizzle/'+migration,import.meta.url),'utf8'));
+ for(const migration of ['0000_social.sql','0001_presence.sql','0002_player_signature.sql','0003_chat.sql','0004_google_auth.sql','0005_flight_rooms.sql'])db.exec(readFileSync(new URL('./drizzle/'+migration,import.meta.url),'utf8'));
  const DB={prepare(sql){return {bind(...args){const q=db.prepare(sql);return {
   async first(){return q.get(...args)??null;},
   async all(){return {results:q.all(...args)};},
   async run(){return {meta:q.run(...args)};},
  };}};}};
- const from=(route,opts={})=>{
+ const from=(route,opts={},token=null)=>{
   const h=new Headers(opts.headers);
-  if(['POST','DELETE'].includes(opts.method))h.set('origin',app);
-  return worker.fetch(new Request(app+route,{...opts,headers:h}),{DB});
+  if(['POST','DELETE'].includes(opts.method))h.set('origin',app);if(token)h.set('cookie',testSessionCookie(token));
+  return worker.fetch(new Request(app+route,{...opts,headers:h}),{DB,GOOGLE_CLIENT_ID:testGoogleClientId});
  };
  const home=await (await from('/')).text();
  assert.match(home,/知識庫 RPG/);assert.match(home,/airport.html/);assert.equal((await from('/knowledge.html')).status,200);
- const knowledgeHtml=await (await from('/knowledge.html')).text();assert.match(knowledgeHtml,/flight\.mjs\?v=204/);
- const script=await from('/portal/flight.mjs?v=204');assert.equal(script.status,200);assert.match(script.headers.get('cache-control'),/no-cache/);assert.match(await script.text(),/movementKey/);
- const motion=await from('/portal/runway-motion.mjs?v=204');assert.equal(motion.status,200);assert.match(await motion.text(),/KeyW/);
- const scene=await from('/portal/runway-scene.mjs?v=204');assert.equal(scene.status,200);assert.match(await scene.text(),/drawRunway3D/);
+ const knowledgeHtml=await (await from('/knowledge.html')).text();assert.match(knowledgeHtml,/flight\.mjs\?v=205/);
+ const script=await from('/portal/flight.mjs?v=205');assert.equal(script.status,200);assert.match(script.headers.get('cache-control'),/no-cache/);assert.match(await script.text(),/movementKey/);
+ const motion=await from('/portal/runway-motion.mjs?v=205');assert.equal(motion.status,200);assert.match(await motion.text(),/KeyW/);
+ const scene=await from('/portal/runway-scene.mjs?v=205');assert.equal(scene.status,200);assert.match(await scene.text(),/drawRunway3D/);
  const html=await (await from('/airport.html')).text();
  assert.ok(html.includes(readFileSync(new URL('../airport.html',import.meta.url),'utf8').match(/v[0-9]+\.[0-9]+/)[0]));assert.match(html,/weatherLabel/);
  const path=html.match(/src="\.\/(assets\/[^"]+\.js)"/)[1];
@@ -45,10 +47,12 @@ test('built release serves the game and only approved browser identities can vis
  assert.equal((await from('/move-save.html')).status,200);
  assert.equal((await from('/.openai/hosting.json')).status,404);
  assert.equal((await from('/health')).status,200);
- const state=()=>{const values=new Map();return {getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)}};
- const aStore=state(),bStore=state();
- const client=s=>createSocialClient({request:from,storage:()=>s,locks:()=>null});
- const alice=client(aStore),bob=client(bStore),third=client(state());
+ const guest=await from('/api/auth/status');assert.deepEqual(await guest.json(),{configured:true,clientId:testGoogleClientId,user:null});
+ for(const route of ['/api/social/me','/api/social/online','/api/social/chat?scope=world','/api/flight/rooms'])assert.equal((await from(route)).status,401);
+ assert.equal((await from('/api/social/me',{method:'POST',body:JSON.stringify({nickname:'假的'})})).status,401);
+ const aStore=seedAccount(db,'旅人'),bStore=seedAccount(db,'旅人'),cStore=seedAccount(db,'旅人');
+ const client=s=>createSocialClient({request:(route,opts)=>from(route,opts,s.token)});
+ const alice=client(aStore),bob=client(bStore),third=client(cStore);
  const {uid:A}=await alice.provision(),{uid:B}=await bob.provision();
  assert.notEqual(A,B);
  assert.equal((await client(aStore).provision()).uid,A);
@@ -95,4 +99,17 @@ test('built release serves the game and only approved browser identities can vis
  assert.deepEqual((await bob.presence(frame(room,3))).players,[]);
  assert.deepEqual((await alice.presence(frame('khh-pickup',4))).players,[]);
  await alice.leavePresence();await bob.leavePresence();
+ const flightApi=async(store,route,payload)=>{const r=await from('/api/flight/'+route,payload===undefined?{}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)},store.token);assert.ok(r.ok,route+' returned '+r.status);return r.json()};
+ const questions=makeFlight(sampleBank,()=>.5).questions;
+ const invitation=await flightApi(aStore,'invite',{uid:B,questions});
+ assert.equal(invitation.room.phase,'pending');assert.ok(!invitation.room.questions);
+ const pending=await flightApi(bStore,'rooms');assert.equal(pending.rooms[0].id,invitation.room.id);
+ const roomId=invitation.room.id;
+ assert.equal((await from('/api/flight/room/'+roomId,{},cStore.token)).status,404);
+ const accepted=await flightApi(bStore,'respond',{roomId,accept:true});assert.deepEqual(accepted.room.questions,questions);
+ const started=await flightApi(aStore,'start',{roomId});assert.equal(started.room.phase,'running');
+ const peer=await flightApi(bStore,'room/'+roomId);assert.deepEqual(peer.room.questions,questions);assert.equal(peer.room.startAt,started.room.startAt);
+ await new Promise(resolve=>setTimeout(resolve,Math.max(0,started.room.startAt-Date.now())+30));
+ for(let index=0;index<questions.length;index++)await Promise.all([flightApi(aStore,'answer',{roomId,index,choice:questions[index].answer}),flightApi(bStore,'answer',{roomId,index,choice:questions[index].answer})]);
+ const finished=await flightApi(bStore,'room/'+roomId);assert.equal(finished.room.phase,'finished');assert.equal(finished.room.self.speed,356);assert.equal(finished.room.peer.correct,8);
 });

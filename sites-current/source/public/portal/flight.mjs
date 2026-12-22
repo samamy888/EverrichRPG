@@ -1,7 +1,9 @@
-import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=204';
-import {securityBank,securityGuide} from './security-bank.mjs?v=204';
-import {runway,laneCenter,gateSelection,nextGate,freshRunway,movementKey,tapMotion,secondsUntilGate,gateSeconds,gateRate} from './runway-motion.mjs?v=204';
-import {drawRunway3D} from './runway-scene.mjs?v=204';
+import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=205';
+import {securityBank,securityGuide} from './security-bank.mjs?v=205';
+import {runway,laneCenter,gateSelection,nextGate,freshRunway,movementKey,tapMotion,secondsUntilGate,gateSeconds,gateRate} from './runway-motion.mjs?v=205';
+import {createRaceClient} from './race-client.mjs?v=205';
+import {importExcelBank,downloadExcelTemplate,excelMaxBytes} from './excel-bank.mjs?v=205';
+import {drawRunway3D} from './runway-scene.mjs?v=205';
 const $=id=>document.getElementById(id),canvas=$('runway'),ctx=canvas.getContext('2d');
 const show=(id,on)=>{$(id).hidden=!on};
 const node=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el};
@@ -21,27 +23,32 @@ function saveRecord(){if(topicId==='custom')return;const r=record()||{best:0,win
 function chooseTopic(id){const topic=topics[id];if(!topic)return;topicId=id;bank=topic.bank;bankLabel=topic.label;$('bankName').textContent=bankLabel;$('bankSource').hidden=!topic.source;if(topic.source)$('bankSource').href=topic.source;$('importStatus').textContent='';showRecord()}
 $('topic').addEventListener('change',e=>chooseTopic(e.target.value));chooseTopic('security');
 
-function setup(){flight=makeFlight(bank);phase='question';paused=false;motion=freshRunway();clearControls();selected=-1;visualSpeed=rules.start;show('intro',false);show('results',false);show('hud',true);show('resume',false);show('keyHint',true);show('flightStick',true);drawQuestion();renderHUD();$('flightStage').focus({preventScroll:true})}
+function setup(raceRoom=null){
+ const shared=raceRoom&&Array.isArray(raceRoom.questions)?raceRoom:null;
+ flight=shared?{questions:shared.questions,index:0,speed:rules.start,answers:[],outcome:null}:makeFlight(bank);
+ if(shared)for(const choice of shared.self?.choices||[])flight=answerFlight(flight,choice);
+ phase='question';paused=false;motion=freshRunway();clearControls();selected=-1;visualSpeed=rules.start;show('intro',false);show('results',false);show('hud',true);show('resume',false);show('keyHint',true);show('flightStick',true);if(flight.outcome){review();return}drawQuestion();renderHUD();$('flightStage').focus({preventScroll:true})}
 function renderHUD(){
  $('speed').textContent=flight.speed;$('speedFill').style.width=(flight.speed/rules.max*100)+'%';
  $('round').textContent=String(Math.min(flight.index+(phase==='feedback'?0:1),flight.questions.length)).padStart(2,'0')+' / '+String(flight.questions.length).padStart(2,'0');
  $('roundDots').replaceChildren(...flight.questions.map((_,i)=>node('i',null,flight.answers[i]?(flight.answers[i].correct?'yes':'no'):'')));
 }
 function drawQuestion(){
- phase='question';motion={...motion,gate:runway.spawn};$('timer').classList.remove('urgent');selected=-1;show('status',false);show('questionPanel',true);show('answers',true);show('keyHint',true);$('pause').disabled=false;
+ phase='question';motion={...motion,gate:runway.spawn};$('timer').classList.remove('urgent');selected=-1;show('status',false);show('questionPanel',true);show('answers',true);show('keyHint',true);$('pause').disabled=race.isActive();
  const q=flight.questions[flight.index];$('questionNumber').textContent='第 '+(flight.index+1)+' 題'+(q.category?' · '+q.category:'');$('question').textContent=q.question;$('timer').textContent=secondsUntilGate(motion,flight.speed,flight.index).toFixed(1)+' 秒';$('timeFill').style.width='100%';
  $('answers').replaceChildren(...q.options.map((text,i)=>{const item=node('div',null,'gate-option');item.setAttribute('role','listitem');item.append(node('b',letters[i]),node('span',text));return item}));renderHUD();
 }
 function answer(choice){
  if(phase!=='question'||paused)return;
- const next=answerFlight(flight,choice);if(next===flight)return;
+ const index=flight.index,next=answerFlight(flight,choice);if(next===flight)return;
+ if(race.isActive())race.submit(index,choice);
  selected=choice??-1;flight=next;phase='feedback';feedbackTime=0;
  const a=flight.answers.at(-1);[...$('answers').children].forEach((b,i)=>{if(i===a.answer)b.classList.add('right');else if(i===choice)b.classList.add('wrong')});
  const status=$('status');status.classList.toggle('bad',!a.correct);status.replaceChildren(node('strong',(a.correct?'答對！ +':choice===null?'未通過答案門！ ':'答錯！ ')+a.change+' km/h'),node('p',a.correct?'保持速度，準備下一題': '正解：'+a.options[a.answer]));status.style.setProperty('--feedback-top',($('questionPanel').offsetTop+$('questionPanel').offsetHeight+8)+'px');show('status',true);renderHUD();
 }
 function endAnimation(){phase='takeoff';outcomeTime=0;show('questionPanel',false);show('answers',false);show('status',false);show('keyHint',false);show('flightStick',false);clearControls();$('pause').disabled=true}
 function review(){
- phase='result';saveRecord();show('hud',false);show('results',true);$('resultKicker').textContent=flight.outcome==='success'?'TAKEOFF SUCCESS':'FLIGHT REPORT';
+ phase='result';if(!race.isActive())saveRecord();else race.markFinished();show('hud',false);show('results',true);$('resultKicker').textContent=flight.outcome==='success'?'TAKEOFF SUCCESS':'FLIGHT REPORT';
  $('resultTitle').textContent=flight.outcome==='success'?'起飛成功！':flight.outcome==='stalled'?'滑行中止':'起飛失敗';
  const correct=flight.answers.filter(a=>a.correct).length;
  $('resultDesc').textContent=flight.outcome==='success'?'做得好！順利達到起飛速度，下一站見！':flight.outcome==='stalled'?'速度過低，飛機已停止挑戰。看看解析再試一次吧！':'跑道已到終點，但速度還不夠。答對更多題目就能起飛！';
@@ -51,9 +58,9 @@ function review(){
  function reviewQuestion(a){const d=node('details');const summary=node('summary',(a.correct?'✓ ':'✕ ')+a.question);d.append(summary,node('p','你的答案：'+(a.choice===null?'未通過答案門':a.options[a.choice])),node('p','正確答案：'+a.options[a.answer]),node('p',a.explanation));const src=node('p','來源：');if(a.sourceUrl){const link=node('a',a.source);link.href=a.sourceUrl;link.target='_blank';link.rel='noopener noreferrer';src.append(link)}else src.append(a.source);d.append(src);return d}
  for(const a of wrong)$('review').append(reviewQuestion(a));
  if(right.length){$('review').append(node('strong','答對題目與知識來源'));for(const a of right)$('review').append(reviewQuestion(a))}
- $('results').scrollTop=0;$('retry').focus({preventScroll:true});showRecord();
+ $('retry').textContent=race.isActive()?'返回雙人房間':'再挑戰一次';$('results').scrollTop=0;$('retry').focus({preventScroll:true});showRecord();
 }
-function pause(){if(!['question','feedback'].includes(phase))return;paused=true;clearControls();show('resume',true);$('resume').focus({preventScroll:true})}
+function pause(){if(race.isActive()||!['question','feedback'].includes(phase))return;paused=true;clearControls();show('resume',true);$('resume').focus({preventScroll:true})}
 function resume(){paused=false;show('resume',false);$('flightStage').focus({preventScroll:true})}
 $('pause').addEventListener('click',pause);$('resume').addEventListener('click',resume);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
@@ -66,10 +73,20 @@ function joystick(e){const r=$('flightStick').getBoundingClientRect(),radius=r.w
 $('flightStick').addEventListener('pointerdown',e=>{if(paused||stick.id!==null||!['question','feedback'].includes(phase))return;e.preventDefault();stick.id=e.pointerId;$('flightStick').setPointerCapture(e.pointerId);joystick(e)});
 $('flightStick').addEventListener('pointermove',e=>{if(stick.id===e.pointerId)joystick(e)});
 for(const type of ['pointerup','pointercancel','lostpointercapture'])$('flightStick').addEventListener(type,e=>{if(stick.id===e.pointerId){stick={id:null,x:0,y:0};$('flightKnob').style.transform='translate(-50%,-50%)'}});
-$('start').addEventListener('click',setup);$('retry').addEventListener('click',setup);
-$('chooseBank').addEventListener('click',()=>{phase='intro';paused=false;flight=null;show('results',false);show('intro',true);$('start').focus({preventScroll:true})});
+$('start').addEventListener('click',()=>setup());
+async function backToBriefing(){await race.leave();phase='intro';paused=false;flight=null;show('hud',false);show('questionPanel',false);show('status',false);show('results',false);show('intro',true);show('resume',false);show('flightStick',false);show('keyHint',false);show('raceReport',false);$('start').focus({preventScroll:true})}
+$('retry').addEventListener('click',()=>race.isActive()?backToBriefing():setup());
+$('chooseBank').addEventListener('click',backToBriefing);
 $('importBank').addEventListener('click',()=>$('file').click());
-$('file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>1024*1024)throw new Error('題庫檔案需小於 1 MB');bank=validateBank(JSON.parse(await file.text()));topics.custom={bank,label:'自訂題庫 · '+bank.length+' 題（僅本機）',source:''};if(![...$('topic').options].some(o=>o.value==='custom')){const opt=node('option','自訂題庫');opt.value='custom';$('topic').append(opt)}$('topic').value='custom';chooseTopic('custom');$('importStatus').textContent='題庫已載入，可以起飛'}catch(err){$('importStatus').textContent='匯入失敗：'+err.message}finally{e.target.value=''}});
+$('excelTemplate').addEventListener('click',downloadExcelTemplate);
+$('file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(/\.xlsx$/i.test(file.name)){if(file.size>excelMaxBytes)throw new Error('Excel 題庫檔案需小於 5 MB');bank=await importExcelBank(file);}else{if(file.size>1024*1024)throw new Error('JSON 題庫檔案需小於 1 MB');bank=validateBank(JSON.parse(await file.text()));}topics.custom={bank,label:'自訂題庫 · '+bank.length+' 題（僅本機）',source:''};if(![...$('topic').options].some(o=>o.value==='custom')){const opt=node('option','自訂題庫');opt.value='custom';$('topic').append(opt)}$('topic').value='custom';chooseTopic('custom');$('importStatus').textContent='題庫已載入，可以起飛'}catch(err){$('importStatus').textContent='匯入失敗：'+err.message}finally{e.target.value=''}});
+const race=createRaceClient({
+ root:$('raceLauncher'),match:$('raceMatch'),peerHud:$('racePeer'),report:$('raceReport'),
+ questionsForInvite:()=>makeFlight(bank).questions,
+ canStart:()=>phase==='intro'||phase==='result',
+ onStart:room=>setup(room),
+ onCancelled:message=>{void backToBriefing().then(()=>{$('importStatus').textContent=message})},
+});
 function draw(){
  drawRunway3D(ctx,w,h,{motion,phase,flight,selected,roadOffset,bank:bankAngle,outcomeTime});
 }

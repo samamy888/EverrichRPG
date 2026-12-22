@@ -1,6 +1,7 @@
 import {normalizeFriendUid} from './social-client.js';
 
 const errors={
+ sign_in_required:'請先回到遊戲大廳，使用 Google 帳號登入',
  invalid_uid:'請輸入有效的 12 碼 UID，不能加自己',uid_not_found:'找不到這個 UID，確認一下有沒有打錯',
  already_linked:'這位玩家已是好友，或已有待回覆的邀請',invite_limit:'邀請太多了，晚點再試',
  friend_limit:'好友與待處理的邀請已達上限',invite_not_found:'這份邀請已經處理過了，請重新整理',

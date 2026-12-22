@@ -1,71 +1,79 @@
-# Airport RPG Friends API
-This backend stores only character UID and an opaque bearer credential digest,
-nickname, island title, optional welcome text, invite quota, and friend links.
-Travel, clothes, money, and task saves remain local. Friendship is mutual only
-after explicit acceptance. Island metadata is read-only; known UIDs can be
-looked up by authenticated players, but only trusted friends can retrieve
-the custom greeting. There is no public island directory.
-Presence is an opt-in view of nearby avatars; quest, combat, money, pickups,
-and other gameplay state are not synchronized.
+# EverrichRPG account, social and flight API (v2.05)
 
-## Endpoints and auth
-- `GET /health`: the worker is deployable and its D1 schema is available.
-- `GET /api/social/me`: `{player:null}` without credentials, or the authenticated profile.
-- `POST /api/social/me` with `{nickname,islandName?,greeting?}`: provision without
-  Authorization (201, `{player,token}`), otherwise update/return the same UID
-  (200, `{player}`). Never display or transmit the token in invite links. Keep it
-  local to the browser and send `Authorization: Bearer …` on subsequent API calls.
-- `GET /api/social/friends`: `{friends,incoming,outgoing}`, arrays of `{uid,nickname}`.
-- `POST /api/social/invite`: `{uid}`; `POST /api/social/respond`: `{uid,accept}`.
-- `GET /api/social/visit/:uid`: authorized friends get `{island:{uid,nickname,islandName,greeting}}`.
-- `GET /api/social/public-island/:uid`: authenticated players get that island by UID,
-  with the same fields but `greeting` always empty. Unknown UIDs return 404.
-- `POST /api/social/presence`: upload `{room,x,y,z,yaw,moving,look,wear}` and get
-  `{self,players:[{id,name,x,y,z,yaw,moving,look,wear}]}`, excluding the requesting
-  player. Use the generated playable-zone list, split flight IDs, or a public
-  `home:<UID>` for an existing owner. Distinct island UIDs are distinct rooms.
-  Friendship is not required to visit a public island, but authorization is.
-  Room avatar IDs are ephemeral (not player UIDs). Nicknames come from the
-  authenticated profile; only approved look and equipped outfit IDs are accepted.
-- `GET /api/social/online`: authenticated, read-only list of active opt-in players
-  across zones (`{players:[{name,room,self}],more}`, up to 48). Home rooms
-  appear as `public-island` without owner UID, actual island name, coordinates,
-  outfit, or private profile values. An active caller is included first.
-- `DELETE /api/social/presence`: best-effort leave the current room. Presence
-  has one active row per UID and expires after 12 seconds without a heartbeat;
-  indexed reads hide expired rows immediately, and opportunistic bounded sweeps
-  prune them once polling resumes. Multiple tabs represent the same player, not
-  separate characters.
-- Clients should poll around 0.7–1.0s while moving, 1.8–2.5s idle; suspend when
-  hidden/disconnected. Throttle responses use HTTP 429. Exact movement updates
-  are quantized, and an unchanged snapshot writes at most every 4 seconds.
-  This is D1-backed HTTPS polling, not WebSocket frame synchronization.
-- Mutations require JSON and the configured site's exact browser Origin; all
-  social JSON is non-cacheable. The backend defaults to the request URL's origin
-  and has no wildcard. An optional explicit `SOCIAL_ALLOWED_ORIGIN` permits a
-  separate frontend (one origin). This endpoint is not a public UID directory.
+The public Site allows guest single-player play. Google Identity Services is the
+optional account provider; all multiplayer API routes require a server-verified
+account session. Weather and health remain public. Character, inventory,
+currency and quest saves remain browser-local; account UID is shared across
+devices. The server does not store Google email, name, OAuth access tokens, or
+refresh tokens.
 
-## Build and verification
-`api.mjs` exports the named `handleSocial(request,env)` handler and a Worker ES
-module default export. It uses native Web APIs and a D1 binding called `DB`;
-there are no runtime dependencies. Copy `drizzle/` (schema + migration journal) to
-the top level of the Sites checkout and declare `"d1": "DB"` in its hosted
-Worker manifest. Sites copies the folder into the deployment artifact and runs
-its schema migrations before the Worker. To host standalone, copy `api.mjs` as
-the sole Worker source; for an integrated Worker, route `/api/social/*` and
-`/health` to its named handler and serve static frontend assets independently
-from those routes. The standalone backend has no front-end asset requirement.
+## Configure Google sign-in
 
-Run `node --test api.test.mjs` (Node 24+) for a real SQLite schema and a D1 API
-adapter. Then verify `/health` after deployment and exercise two isolated browser
-identities (create, invite, accept, visit, deny anonymous). These local tests do
-not assert that a hosted D1 binding is active.
+1. Open Google Cloud Console → Google Auth Platform → Clients.
+2. Configure the app branding/audience and create an OAuth client of type Web
+   application. Add the exact **Authorized JavaScript origin**:
+   `https://airport-rpg.wenhui.chatgpt.site`.
+   The app uses the GIS popup callback, not OAuth code exchange; no redirect URI
+   or client secret is used by this app. If the Google app is in testing mode,
+   add intended testers; publish its consent configuration when appropriate.
+3. In the existing Site's environment variable settings set `GOOGLE_CLIENT_ID`
+   to the public client ID ending in `.apps.googleusercontent.com`. Do not enter
+   the Client Secret, password, or access token.
+4. Redeploy the current release after changing runtime variables. Verify
+   `GET /api/auth/status` gives configured:true, then test a real Google login
+   with two distinct accounts. Without configuration, only guest play works.
 
-## Scope
-Browser storage is not a portable account. Losing the browser's profile token
-means losing access to that friend's identity; there is currently no account
-recovery. Never silently replace an invalid token with a new UID. Invite rate
-limits (18 attempts/hour/profile), bounded metadata, and the relationship cap
-(100 combined links/profile) help with abuse. An internet-scale rollout should
-add a hosting-layer registration abuse limit and authenticated recovery rather
-than increasing the client rate alone.
+Official integration:
+https://developers.google.com/identity/gsi/web/guides/verify-google-id-token
+
+## Authentication and migration
+
+- GET /api/auth/status: configured, public clientId, and optional user {uid,nickname}.
+- POST /api/auth/challenge: one-time, time-limited nonce.
+- POST /api/auth/google: Google credential JWT; optional browser legacyToken.
+  Verifies signature with Google rotating keys, issuer, audience, expiry, nonce.
+  First verified login issues a server UID. Existing browser UID is linked only
+  if the verified legacy bearer matches an unclaimed record; the user may opt out.
+- POST /api/auth/logout: invalidates the opaque session and clears its cookie.
+- Cookie: HttpOnly, Secure, SameSite=Lax; only hashed session tokens are stored.
+- No old anonymous token can authenticate multiplayer. Public player identities
+  show game names and issued UID, not personal Google data.
+
+## Airport multiplayer
+
+- GET/POST /api/social/me reads/updates the authenticated player's profile.
+- /api/social/friends, invite, respond, remove and visit/:uid are authenticated.
+- /api/social/public-island/:uid exposes island title (not greeting) for known UID.
+- /api/social/presence, online, chat and signature require signed-in UID.
+- Presence uses D1-backed HTTPS polling rather than WebSocket frame sync, with
+  idle backoff and rate limits. Guests never join presence or chat.
+
+## Knowledge race
+
+- GET /api/flight/rooms: room summaries for the signed-in player only.
+- POST /api/flight/invite: target UID + validated ordered 8-question bank.
+- POST /api/flight/respond: invited player accepts or declines.
+- POST /api/flight/start: host starts both players from same server timestamp.
+- GET /api/flight/room/:id: members only, shared bank after acceptance, own
+  answers and opponent score/progress; no public room directory.
+- POST /api/flight/answer: sequential choice (or null for miss). Server derives
+  score and progress; duplicate retries cannot earn extra points. This is casual
+  cooperative/competitive play, not a secure examination or anticheat platform.
+- POST /api/flight/leave: cancels unfinished room, removes question data. Expired
+  records cannot be accessed; cleanup is bounded and opportunistic.
+- Excel/JSON imports are local for solo play. A room invitation explicitly shares
+  only that round's 8 selected questions with the invited player.
+
+## Verification
+
+Run:
+```
+node --test social-server/api.test.mjs social-server/auth.test.mjs social-server/flight-rooms.test.mjs
+node --test tests/knowledge-flight.test.js tests/excel-bank.test.js
+npm run build
+node scripts/build-sites-worker.mjs
+node --test social-server/site-integration.test.mjs
+```
+Hosted Worker binds D1 as DB. Preserve migrations 0000 to 0005; do not edit or
+delete already-applied migrations. The SQL fixture tests verify auth and two
+independent players, but do not substitute for a live Google-account check.

@@ -1,9 +1,8 @@
 import {presenceRoomIds,presenceLookIds,presenceWearIds} from './presence-catalog.mjs';
 import {sharedForecastAt} from '../engine/world-weather.js';
+import {getAuthSession} from './auth.mjs';
 const headerMaxBytes=2048;
-const uidAlphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const uidPattern=/^[A-HJ-NP-Z2-9]{12}$/;
-const tokenPattern=/^[a-f0-9]{64}$/;
 const defaultIslandName='初始之島';
 const playerFields='uid,nickname,island_name AS islandName,greeting';
 const text=(value,limit,empty=false)=>{
@@ -13,8 +12,6 @@ const text=(value,limit,empty=false)=>{
 };
 const parseUid=value=>typeof value==='string'&&value.length<=20&&uidPattern.test(value.trim().toUpperCase())?value.trim().toUpperCase():null;
 const randomHex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
-const randomUid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>uidAlphabet[b&31]).join('');
-const tokenHash=async token=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,'0')).join('');
 const linksPair=(a,b)=>a<b?[a,b]:[b,a];
 const dbQuery=(db,sql,...params)=>db.prepare(sql).bind(...params);
 const changes=result=>result?.meta?.changes??0;
@@ -68,7 +65,7 @@ async function presence(db,player,input,now,reply,error){
  // Island presence is public to authenticated players who know the UID.
  // The room still belongs to one real player; never create arbitrary rooms.
  if(home!==null&&home!==uid){
-  const owner=await dbQuery(db,'SELECT uid FROM social_players WHERE uid=?',home).first();
+  const owner=await dbQuery(db,'SELECT uid FROM auth_accounts WHERE uid=?',home).first();
   if(!owner)return error(404,'uid_not_found');
  }
  const old=player.presenceRoom===next.room&&player.presenceExpires>now;
@@ -98,7 +95,7 @@ async function presence(db,player,input,now,reply,error){
   }catch{/* The indexed read still excludes expired rows even if cleanup fails. */}
  }
  const list=await dbQuery(db,`SELECT s.avatar_id AS id,p.nickname AS name,s.x,s.y,s.z,s.yaw,s.moving,s.look,s.wear
-  FROM social_presence s JOIN social_players p ON p.uid=s.uid
+  FROM social_presence s JOIN social_players p ON p.uid=s.uid JOIN auth_accounts a ON a.uid=s.uid
   WHERE s.room=? AND s.expires_at>? AND s.uid<>?
   ORDER BY s.expires_at DESC LIMIT 24`,
   next.room,now,uid).all();
@@ -113,13 +110,13 @@ async function onlineRoster(db,uid,now){
  // Limit indexed candidates before joining profile aliases. Keep an active
  // caller in the snapshot even when the public roster limit is reached.
  const list=await dbQuery(db,`WITH registered(room) AS (VALUES ${onlineRooms}),
-    own AS (SELECT s.uid,s.room,s.expires_at,1 AS self FROM social_presence s
+    own AS (SELECT s.uid,s.room,s.expires_at,1 AS self FROM social_presence s JOIN auth_accounts a ON a.uid=s.uid
       WHERE s.uid=? AND s.expires_at>? AND ${eligibleOnlineRoom('s')}),
-    others AS (SELECT s.uid,s.room,s.expires_at,0 AS self FROM social_presence s
+    others AS (SELECT s.uid,s.room,s.expires_at,0 AS self FROM social_presence s JOIN auth_accounts a ON a.uid=s.uid
       WHERE s.expires_at>? AND s.uid<>? AND ${eligibleOnlineRoom('s')}
       ORDER BY s.expires_at DESC LIMIT ?),
     roster AS (SELECT * FROM own UNION ALL SELECT * FROM others),
-    total AS (SELECT count(*) AS count FROM social_presence s JOIN social_players p ON p.uid=s.uid
+    total AS (SELECT count(*) AS count FROM social_presence s JOIN social_players p ON p.uid=s.uid JOIN auth_accounts a ON a.uid=s.uid
       WHERE s.expires_at>? AND ${eligibleOnlineRoom('s')})
     SELECT (SELECT count FROM total) AS total,p.nickname AS name,CASE WHEN ${publicIslandRoom('r')} THEN 'public-island' ELSE r.room END AS room,r.self
     FROM roster r JOIN social_players p ON p.uid=r.uid
@@ -141,7 +138,7 @@ export const defaultPlayerSignature=uid=>starterSignatures[
 async function nearbyPlayerCard(db,uid,id,now){
  const row=await dbQuery(db,`SELECT p.uid,p.nickname AS name,n.signature
     FROM social_presence self JOIN social_presence peer ON peer.room=self.room
-    JOIN social_players p ON p.uid=peer.uid LEFT JOIN social_signatures n ON n.uid=p.uid
+    JOIN social_players p ON p.uid=peer.uid JOIN auth_accounts a ON a.uid=peer.uid LEFT JOIN social_signatures n ON n.uid=p.uid
     WHERE self.uid=? AND peer.avatar_id=? AND peer.uid<>self.uid
       AND self.expires_at>? AND peer.expires_at>? AND abs(self.y-peer.y)<1.4
       AND (self.x-peer.x)*(self.x-peer.x)+(self.z-peer.z)*(self.z-peer.z)<=9
@@ -227,23 +224,21 @@ export async function handleSocial(request,env){
  const db=env?.DB;
  if(!db)return error(503,'storage_unavailable');
  try{
-  const auth=request.headers.get('authorization');
-  let player=null;
-  if(auth!==null){
-   const token=auth.startsWith('Bearer ')?auth.slice(7):'';
-   if(!tokenPattern.test(token))return error(401,'invalid_session');
-   const digest=await tokenHash(token),now=Date.now();
-   if(presencePath&&request.method==='POST'&&!allowPresencePoll(digest,now)){
-    headers.set('retry-after',String(Math.ceil(presenceMinReadMs/1000)));
-    return error(429,'presence_rate_limit');
-   }
-   player=presencePath&&request.method==='POST'?
-    await dbQuery(db,`SELECT p.uid,p.nickname,s.room AS presenceRoom,s.avatar_id AS avatarId,s.x AS presenceX,s.y AS presenceY,s.z AS presenceZ,s.yaw AS presenceYaw,
-     s.moving AS presenceMoving,s.look AS presenceLook,s.wear AS presenceWear,s.seen_at AS presenceSeen,s.expires_at AS presenceExpires
-     FROM social_players p LEFT JOIN social_presence s ON p.uid=s.uid WHERE p.credential_hash=?`,digest).first():
-    await dbQuery(db,'SELECT '+playerFields+' FROM social_players WHERE credential_hash = ?',digest).first();
-   if(!player)return error(401,'invalid_session');
+  // All social routes require a verified, server-side Google session.
+  // Legacy bearer credentials are accepted only by the explicit login migration.
+  const actor=await getAuthSession(request,env);
+  if(!actor)return error(401,'sign_in_required');
+  const now=Date.now();
+  if(presencePath&&request.method==='POST'&&!allowPresencePoll(actor.uid,now)){
+   headers.set('retry-after',String(Math.ceil(presenceMinReadMs/1000)));
+   return error(429,'presence_rate_limit');
   }
+  const player=presencePath&&request.method==='POST'?
+   await dbQuery(db,`SELECT p.uid,p.nickname,s.room AS presenceRoom,s.avatar_id AS avatarId,s.x AS presenceX,s.y AS presenceY,s.z AS presenceZ,s.yaw AS presenceYaw,
+    s.moving AS presenceMoving,s.look AS presenceLook,s.wear AS presenceWear,s.seen_at AS presenceSeen,s.expires_at AS presenceExpires
+    FROM social_players p LEFT JOIN social_presence s ON p.uid=s.uid WHERE p.uid=?`,actor.uid).first():
+   await dbQuery(db,'SELECT '+playerFields+' FROM social_players WHERE uid = ?',actor.uid).first();
+  if(!player)return error(401,'sign_in_required');
   if(path==='/api/social/me'&&request.method==='GET')return reply(200,{player});
   if(path==='/api/social/me'&&request.method==='POST'){
    const input=await body(request);
@@ -253,19 +248,9 @@ export async function handleSocial(request,env){
    const greeting=text(input.greeting??player?.greeting??'',40,true);
    if(nickname===null||islandName===null||greeting===null)return error(400,'invalid_profile');
    const profile={nickname,islandName,greeting};
-   if(player){
-    await dbQuery(db,'UPDATE social_players SET nickname=?,island_name=?,greeting=? WHERE uid=?',nickname,islandName,greeting,player.uid).run();
-    return reply(200,{player:{uid:player.uid,...profile}});
-   }
-   const token=randomHex(32),credentialHash=await tokenHash(token);
-   for(let i=0;i<5;i++){
-    const uid=randomUid();
-    const result=await dbQuery(db,'INSERT INTO social_players (uid,credential_hash,nickname,island_name,greeting) VALUES (?,?,?,?,?) ON CONFLICT(uid) DO NOTHING',uid,credentialHash,nickname,islandName,greeting).run();
-    if(changes(result)===1)return reply(201,{player:{uid,...profile},token});
-   }
-   return error(503,'storage_unavailable');
+   await dbQuery(db,'UPDATE social_players SET nickname=?,island_name=?,greeting=? WHERE uid=?',nickname,islandName,greeting,player.uid).run();
+   return reply(200,{player:{uid:player.uid,...profile}});
   }
-  if(!player)return error(401,'sign_in_required');
   if(path==='/api/social/chat')return await handleChat(db,player,request,url,reply,error);
   if(path==='/api/social/signature'&&request.method==='GET'){
    const row=await dbQuery(db,'SELECT signature FROM social_signatures WHERE uid=?',player.uid).first();
@@ -308,7 +293,7 @@ export async function handleSocial(request,env){
        WHERE uid=? AND (invite_window<>? OR invite_count<18)`,hour,hour,player.uid,hour).run();
    if(changes(quota)!==1)return error(429,'invite_limit');
    const [first,second]=linksPair(player.uid,other);
-   const target=await dbQuery(db,'SELECT uid FROM social_players WHERE uid=?',other).first();
+   const target=await dbQuery(db,'SELECT uid FROM auth_accounts WHERE uid=?',other).first();
    if(!target)return error(404,'uid_not_found');
    const inserted=await dbQuery(db,`INSERT INTO social_links (first_uid,second_uid,sender_uid,created_at)
         SELECT ?,?,?,? WHERE (SELECT count(*) FROM social_links WHERE first_uid=? OR second_uid=?)<100
@@ -338,7 +323,7 @@ export async function handleSocial(request,env){
   if(path.startsWith('/api/social/public-island/')&&request.method==='GET'){
    const other=parseUid(path.slice('/api/social/public-island/'.length));
    if(!other)return error(400,'invalid_uid');
-   const island=await dbQuery(db,'SELECT uid,nickname,island_name AS islandName FROM social_players WHERE uid=?',other).first();
+   const island=await dbQuery(db,'SELECT uid,nickname,island_name AS islandName FROM social_players WHERE uid=? AND EXISTS(SELECT 1 FROM auth_accounts a WHERE a.uid=social_players.uid)',other).first();
    return island?reply(200,{island:{...island,greeting:''}}):error(404,'uid_not_found');
   }
   if(path.startsWith('/api/social/visit/')&&request.method==='GET'){
@@ -346,7 +331,7 @@ export async function handleSocial(request,env){
    if(!other||other===player.uid)return error(400,'invalid_uid');
    const [first,second]=linksPair(player.uid,other);
    const island=await dbQuery(db,`SELECT p.uid,p.nickname,p.island_name AS islandName,p.greeting FROM social_players p
-     JOIN social_links l ON l.first_uid=? AND l.second_uid=? AND l.state='friends' WHERE p.uid=?`,first,second,other).first();
+     JOIN social_links l ON l.first_uid=? AND l.second_uid=? AND l.state='friends' WHERE p.uid=? AND EXISTS(SELECT 1 FROM auth_accounts a WHERE a.uid=p.uid)`,first,second,other).first();
    return island?reply(200,{island}):error(403,'visit_not_allowed');
   }
   return error(404,'not_found');

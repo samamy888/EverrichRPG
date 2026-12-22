@@ -43,9 +43,12 @@ for(const file of (await walk(input)).sort())await add('/'+relative(input,file),
 if(!items['/index.html']||!Object.keys(items).some(x=>x.startsWith('/assets/')&&x.endsWith('.js')))throw new Error('No current app assets');
 for(const path of predecessor)await add('/'+path,join(previousDir,path));
 const backend=await readFile(join(root,'source','social-server','api.mjs'),'utf8');
+const authSource=await readFile(join(root,'source','social-server','auth.mjs'),'utf8');
+const flightRulesSource=await readFile(join(root,'source','public','portal','flight-rules.mjs'),'utf8');
+const flightRoomsSource=await readFile(join(root,'source','social-server','flight-rooms.mjs'),'utf8');
 const registryConstants='const presenceRoomIds='+JSON.stringify(presenceRoomIds)+',presenceLookIds='+JSON.stringify(presenceLookIds)+',presenceWearIds='+JSON.stringify(presenceWearIds)+';\n';
 const weatherSource=await readFile(join(root,'source','engine','world-weather.js'),'utf8');
-const worker=registryConstants+weatherSource+'\n'+backend.replace(/^import .*presence-catalog\.mjs.*\n/m,'').replace(/^import .*world-weather\.js.*\n/m,'').replace('export default {fetch:handleSocial};','')+`
+const worker=registryConstants+weatherSource+'\n'+authSource+'\n'+flightRulesSource+'\n'+flightRoomsSource.replace(/^import .*flight-rules\.mjs.*\n/m,'')+'\n'+backend.replace(/^import .*auth\.mjs.*\n/m,'').replace(/^import .*presence-catalog\.mjs.*\n/m,'').replace(/^import .*world-weather\.js.*\n/m,'').replace('export default {fetch:handleSocial};','')+`
 const assetsObject=JSON.parse(${JSON.stringify(JSON.stringify(items))});
 function binary(data){
  if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(data);
@@ -55,6 +58,8 @@ function binary(data){
 }
 export default {async fetch(request,env){
  const {pathname}=new URL(request.url);
+ if(pathname.startsWith('/api/auth/'))return handleAuth(request,env);
+ if(pathname.startsWith('/api/flight/')){try{return await handleFlightRooms(request,env,await getAuthSession(request,env));}catch{return Response.json({error:'storage_unavailable'},{status:503,headers:{'cache-control':'no-store'}});}}
  if(pathname==='/health'||pathname.startsWith('/api/social/'))return handleSocial(request,env);
  if(request.method!=='GET'&&request.method!=='HEAD')return new Response(null,{status:405,headers:{allow:'GET, HEAD'}});
  const path=pathname==='/'?'/index.html':pathname;
