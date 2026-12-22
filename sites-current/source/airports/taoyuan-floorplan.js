@@ -119,7 +119,7 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
  service(377,153,'lift','往 4F 花園',377,175);
  service(161,364,'lift','電梯 4F',161,382);
  const publicStair=curbPlanPosition('t2hall',t2PublicEscalator.lower);
- service(publicStair.x,publicStair.y-12,'stairs','手扶梯 4F',publicStair.x,publicStair.y+3);
+ service(publicStair.x,publicStair.y-12,'stairs','手扶梯 4F',publicStair.x,publicStair.y-25);
  service(388,384,'lift','往 1F',370,391,'end');
  path('M237 275H350','tpe3f-control-line');
  text(294,266,'安檢／證照查驗','tpe3f-control-text');

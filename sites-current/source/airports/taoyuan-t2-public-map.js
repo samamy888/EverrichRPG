@@ -54,9 +54,12 @@ export function drawT2PublicLevel(doc,{current,position,bounds,level}={}){
   for(const p of s.fixtures){
    const q=s.project(p.x,p.z);
    if(p.kind==='transport'||p.kind==='lift'||p.kind==='escalator'){
-    if(p.kind==='escalator')put('path',{d:`M${q.x-5} ${q.y+3}h4v-3h4v-3h4`,class:'tpe3f-icon-line'});
+    if(p.kind==='escalator'){
+     put('rect',{x:q.x-7,y:q.y-7,width:14,height:14,rx:3,class:'tpe3f-service-icon'});
+     put('path',{d:`M${q.x-4} ${q.y+3}h3v-3h3v-3h3`,class:'tpe3f-icon-line'});
+    }
     else put('circle',{cx:q.x,cy:q.y,r:4,class:'tpe3f-services'});
-    const shift=q.y>=198?-10:11;
+    const shift=p.kind==='escalator'?-13:q.y>=198?-10:11;
     text({x:q.x,y:q.y+shift},p.label);
    } else text(q,p.label);
   }

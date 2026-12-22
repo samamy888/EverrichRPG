@@ -37,3 +37,4 @@
 - Added an independent public 3F ↔ 4F escalator pair with rendered moving steps, handrails, open upper railing, animated rider approach, clear return landings, and reduced-motion transition. The lift remains a separate entrance in each room. The two-way original atrium escalators remain intact.
 - Referenced the supplied official T2 4F screenshot and inspected public 3F Google Street View (September 2019). The exact 4F escalator locations and scale were not measured or confirmed from Street View. Coordinates represent game-space design, not real navigation.
 - Automated movement and landing tests verify the two routes, public lifts, the existing atrium pair and the single-floor map. Manual GPU walk-through remains pending.
+- Cloud browser check loaded v1.94 and confirmed that the 3F map shows both access types and a single 4F tab opens the unified floor plan. The browser reported 3D 未啟用; this is a map UI check, not a player walk-through.
