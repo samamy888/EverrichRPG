@@ -6,7 +6,8 @@ import {passagesFor,passageCrossing,passageLanding,worldAt} from '../walk-passag
 import {liveAirportRegistry} from '../airports/registry.js';
 import {shopDoorFor,shopDoorCrossing} from '../shop-doors.js';
 import {wardrobeStock,buyWardrobe,ownsWardrobe} from '../paper-doll.js';
-import {drawT2PublicLevel} from '../airports/taoyuan-t2-public-map.js';
+import {terminalPlanFor} from '../airports/taoyuan-floorplan.js';
+import {drawT2PublicLevel,t2PublicMapAreas} from '../airports/taoyuan-t2-public-map.js';
 
 const walkable=(s,x,z)=>s.contains(x,z)&&!s.blocked(x,z)&&s.solids.some(p=>p.kind==='floor'&&Math.abs(x-p.x)<=p.width/2&&Math.abs(z-p.z)<=p.depth/2);
 const all=[t2PublicB1,t2PublicB2,tpePublicDining,tpeNorthDeck,tpeSouthDeck];
@@ -72,4 +73,18 @@ test('B2 meals are reachable through the walking threshold and purchasable',()=>
  assert.ok(product);
  assert.equal(buyWardrobe(state,point.shop.key,product.id),'purchased');
  assert.ok(ownsWardrobe(state,product.id));
+});
+
+test('the atrium deck is a distinct part of T2 4F, not another floor or the public dining room',()=>{
+ const position={x:0,z:0},bounds={minX:-10,maxX:10,minZ:-6,maxZ:6};
+ assert.deepEqual(terminalPlanFor('atriumDeck'),{terminal:'T2',floor:'4F'});
+ assert.deepEqual(terminalPlanFor('atrium'),{terminal:'T2',floor:'3F'});
+ assert.deepEqual(t2PublicMapAreas('4F'),[tpePublicDining,'atriumDeck','garden']);
+ const map=drawT2PublicLevel(doc,{level:'4F',current:'atriumDeck',position,bounds});
+ assert.deepEqual(new Set(map.children.filter(n=>n.attrs['data-area']).map(n=>n.attrs['data-area'])),new Set(t2PublicMapAreas('4F')));
+ const marks=map.children.filter(n=>n.attrs['data-player-marker']);
+ assert.equal(marks.length,1);
+ assert.ok(marks[0].attrs.cx>417&&marks[0].attrs.cy<140,'marker belongs to the upper atrium inset');
+ assert.ok(!drawT2PublicLevel(doc,{level:'5F',current:'atriumDeck',position,bounds}).children.some(n=>n.attrs['data-player-marker']));
+ assert.equal(drawT2PublicLevel(doc,{level:'deck',current:'atriumDeck',position,bounds}),null);
 });

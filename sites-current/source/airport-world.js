@@ -21,7 +21,7 @@ const defs={
  t2hall:['二航報到大廳','T2 / CHECK-IN','到報到櫃台領遊戲登機證，再從右側往出境安檢大廳','報到櫃台・出境入口',['plaza',tpeA13,tpeCheckpoint,tpePublicDining]],
  [tpeCheckpoint]:['二航出境安檢大廳','T2 / DEPARTURE CONTROL','先完成遊戲安檢，再往證照查驗','出境安檢與證照查驗',['t2hall','atrium']],
  atrium:['二航挑高中庭','T2 / ATRIUM','從右側大門往免稅街，或搭上行電扶梯','藍色採光頂・鋼桁架・瀑布牆',[tpeCheckpoint,'terminal','atriumDeck']],
- atriumDeck:['二航中庭上層','T2 / ATRIUM DECK','沿著玻璃欄杆看中庭，到左側搭下行電扶梯','上層走道・觀景欄杆',['atrium']],
+ atriumDeck:['二航 4F 中庭上層','T2 / ATRIUM DECK','沿著玻璃欄杆看中庭，到左側搭下行電扶梯回 3F','4F 上層走道・觀景欄杆',['atrium']],
  [tpeA12]:[tpeMrtRooms[tpeA12].title,tpeMrtRooms[tpeA12].tag,tpeMrtRooms[tpeA12].subtitle,'機捷月台',[t1PublicB2]],
  [tpeA13]:[tpeMrtRooms[tpeA13].title,tpeMrtRooms[tpeA13].tag,tpeMrtRooms[tpeA13].subtitle,'機捷月台',['t2hall','plaza',t2PublicB2]],
  t1hall:['一航 1F 報到大廳','T1 / 1F CHECK-IN','在一樓領登機證，再搭登機手扶梯上三樓安檢','第一航廈・1F 報到大廳',[t1PublicB1,t1Control,t1Curb,t1Public4F]],
@@ -52,9 +52,9 @@ export function poiFor(id,previous=false){
  if(id==='atrium')return [
   {x:-8.45,z:.30,h:'往出境安檢大廳',id:'travel',target:tpeCheckpoint},
   {x:8.30,z:.30,h:'往免稅街・香氛櫃',id:'travel',target:'terminal'},
-  {...atriumRidePoint.atrium,h:'搭上行電扶梯',id:'escalator',target:'atriumDeck'}
+  {...atriumRidePoint.atrium,h:'搭上行電扶梯往 4F',id:'escalator',target:'atriumDeck'}
  ];
- if(id==='atriumDeck')return [{...atriumRidePoint.atriumDeck,h:'搭下行電扶梯',id:'escalator',target:'atrium'}];
+ if(id==='atriumDeck')return [{...atriumRidePoint.atriumDeck,h:'搭下行電扶梯回 3F',id:'escalator',target:'atrium'}];
  const exits=linksFor(id,previous).map((target,i)=>({x:[-7.4,0,7.4][i],z:-2.3,h:'往'+nameOf(target),id:'travel',target}));
  const landmark=({plaza:['service','看看接駁資訊'],t2hall:['stamp','領旅客紀念章'],t1hall:['board','看出境資訊牌'],t1gates:['lounge','坐下休息'],garden:['lounge','到花園座位休息'],observation:['look','走到觀景窗前'],dPier:['lounge','在候機椅休息'],north:['future','查看主體航廈預告']})[id];
  if(landmark)exits.push({x:0,z:.0,id:landmark[0],h:landmark[1]});

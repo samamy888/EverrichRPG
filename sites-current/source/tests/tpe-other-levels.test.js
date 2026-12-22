@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {drawTpeOtherLevel,tpeOtherLevelPosition} from '../airports/taoyuan-other-levels.js';
 const doc={createElementNS(_ns,tag){return {tag,attrs:{},children:[],setAttribute(k,v){this.attrs[k]=String(v)},append(n){this.children.push(n)}}}};
-const cases={'1F':'tpe-baggage-1f','2F':'tpe-arrival-2f',deck:'atriumDeck','4F':'garden','5F':'observation'};
+const cases={'1F':'tpe-baggage-1f','2F':'tpe-arrival-2f','4F':'garden','5F':'observation'};
 test('only the displayed active floor shows the current pin, with no route controls',()=>{
  for(const [level,current] of Object.entries(cases)){
   const active=drawTpeOtherLevel(doc,{current,level});

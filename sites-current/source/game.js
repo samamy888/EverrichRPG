@@ -1971,7 +1971,7 @@ function tick(dt){
   const {elapsed,lane,from,to}=ride,p=riderPose(elapsed,from,lane);
   playerPos.x=p.x;playerPos.z=p.z;ride.y=p.y;
   player.rotation.y=(lane.up?1:-1)*Math.PI/2;
-  if(p.done){start(to,'ride');report(lane.up?'抵達中庭上層':'回到中庭');}
+  if(p.done){start(to,'ride');report(lane.up?'抵達 4F 中庭上層':'回到 3F 中庭');}
  }else if(!ui.dialog.open&&!sitting){
  const sx=Number(keys.has('right'))-Number(keys.has('left'))+joystick.x,sy=Number(keys.has('down'))-Number(keys.has('up'))+joystick.y;
  if(sx||sy){

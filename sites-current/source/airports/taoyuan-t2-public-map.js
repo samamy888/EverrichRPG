@@ -5,10 +5,11 @@ import {t2PublicB1,t2PublicB2,tpePublicDining,tpeNorthDeck,tpeSouthDeck,taoyuanT
 export const t2PublicByFloor=Object.freeze({
  B1:[t2PublicB1], B2:[t2PublicB2], '4F':[tpePublicDining], '5F':[tpeNorthDeck,tpeSouthDeck]
 });
+export const t2PublicMapAreas=level=>level==='4F'?[...t2PublicByFloor[level],'atriumDeck','garden']:t2PublicByFloor[level]??[];
 const titleByFloor=Object.freeze({
  B1:'二航 B1 地下公共通道',
  B2:'二航 B2 餐飲與機捷連通',
- '4F':'二航 4F 公共餐飲與空中花園',
+ '4F':'二航 4F 中庭上層・公共餐飲・空中花園',
  '5F':'二航 5F 北側與南側觀景台'
 });
 const normalize=(v,min,max)=>Number.isFinite(v)&&Number.isFinite(min)&&Number.isFinite(max)&&max>min?
@@ -62,13 +63,20 @@ export function drawT2PublicLevel(doc,{current,position,bounds,level}={}){
   if(id===current&&Number.isFinite(position?.x)&&Number.isFinite(position?.z))marker(s.project(position.x,position.z));
  }
  if(level==='4F'){
-  // Retain the old isolated game garden as a map inset, not a surveyed same-level link.
-  tpeSpatialArea(put,'garden',insetPlanShape(417,94,131,132),'tpe3f-atrium','garden'===current);
-  text({x:482,y:116},'空中花園','tpe3f-label');
-  text({x:482,y:144},'獨立遊戲區域');
-  text({x:482,y:162},'往 3F 候機區');
+  // Same floor, separate game rooms. No same-floor pedestrian link is implied.
+  tpeSpatialArea(put,'atriumDeck',insetPlanShape(417,48,131,92),'tpe3f-atrium','atriumDeck'===current);
+  text({x:482,y:64},'中庭上層','tpe3f-label');
+  text({x:482,y:85},'電扶梯回 3F 中庭');
+  put('path',{d:'M433 104H530',class:'tpe-plan-glass'});
+  if(current==='atriumDeck'&&Number.isFinite(position?.x)&&Number.isFinite(position?.z)){
+   marker({x:431+103*normalize(position.x,bounds?.minX,bounds?.maxX),y:112+15*normalize(position.z,bounds?.minZ,bounds?.maxZ)});
+  }
+  tpeSpatialArea(put,'garden',insetPlanShape(417,154,131,96),'tpe3f-atrium','garden'===current);
+  text({x:482,y:172},'空中花園','tpe3f-label');
+  text({x:482,y:193},'獨立遊戲區域');
+  text({x:482,y:210},'往 3F 候機區');
   if(current==='garden'&&Number.isFinite(position?.x)&&Number.isFinite(position?.z)){
-   marker({x:429+107*normalize(position.x,bounds?.minX,bounds?.maxX),y:173+43*normalize(position.z,bounds?.minZ,bounds?.maxZ)});
+   marker({x:429+107*normalize(position.x,bounds?.minX,bounds?.maxX),y:222+16*normalize(position.z,bounds?.minZ,bounds?.maxZ)});
   }
  }
  text({x:w/2,y:268},'遊戲空間示意・未量測現場比例','tpe3f-band');

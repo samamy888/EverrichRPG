@@ -8,13 +8,12 @@ const frames={
  [tpeBaggageHall]:['1F',28,76,150,146],
  [tpeMeetingHall]:['1F',242,76,150,146],
  [tpeArrivalLounge]:['2F',137,62,146,176],
- atriumDeck:['deck',32,88,356,79],
  garden:['4F',222,77,173,136],
  [tpePublicDining]:['4F',25,77,173,136],
  [tpeNorthDeck]:['5F',25,76,173,145],
  [tpeSouthDeck]:['5F',222,76,173,145],
 };
-const headings={'1F':'1F 入境提領・接機','2F':'2F 入境走廊',deck:'中庭上層','4F':'4F 公共餐飲與空中花園','5F':'5F 北側與南側觀景台'};
+const headings={'1F':'1F 入境提領・接機','2F':'2F 入境走廊','4F':'4F 公共餐飲與空中花園','5F':'5F 北側與南側觀景台'};
 const norm=(v,a,b)=>Number.isFinite(v)&&Number.isFinite(a)&&Number.isFinite(b)&&b>a?Math.max(0,Math.min(1,(v-a)/(b-a))):.5;
 export function tpeOtherLevelPosition(current,position,bounds,level){
  const f=Object.hasOwn(frames,current)?frames[current]:null;
@@ -37,7 +36,6 @@ export function drawTpeOtherLevel(doc,{current,position,bounds,level,t1=false}={
   [tpeBaggageHall]:'M42 76H165L179 96V203L166 222H29V98Z',
   [tpeMeetingHall]:'M261 76H372L394 100V184L376 222H245V94Z',
   [tpeArrivalLounge]:'M150 62H270V94H367V126H289V166H370V206H267V239H146V207H58V166H130V126H58V94H150Z',
-  atriumDeck:'M48 87H374L388 101V149L371 169H53L31 151V108Z',
   garden:'M251 78H391V195L372 213H220V112Z',
   [tpeNorthDeck]:'M29 93L52 76H193V202L172 222H26Z',
   [tpeSouthDeck]:'M226 76H367L397 94V217H246L222 195Z',
@@ -63,12 +61,6 @@ export function drawTpeOtherLevel(doc,{current,position,bounds,level,t1=false}={
   for(const p of space.paths){const a=space.project(p.x,p.z),b=space.project(p.toX,p.toZ);path('M'+a.x+' '+a.y+'L'+b.x+' '+b.y,'tpe-plan-centreline');}
   text(210,76,'沿指標步行');text(210,133,'入境走廊','tpe3f-label');text(210,167,'遊戲旅客流程');text(210,209,'↓','tpe3f-switch');
   text(210,252,'沿遊戲樓梯下到 1F 行李提領');
- }else if(level==='deck'){
-  room('atriumDeck');rect(49,178,322,46,'tpe3f-forecourt');path('M65 159H352','tpe3f-control-line');
-  for(let x=69;x<356;x+=38)rect(x,150,24,5,'tpe3f-seat',0);
-  text(210,103,'沿觀景欄杆步行','tpe3f-label');
-  text(111,137,'↓ 回 3F 中庭');text(210,200,'下方挑空（非同層）');
-  text(210,252,'上層步道與扶梯為遊戲設計');
  }else if(level==='4F'){
   room(tpePublicDining,'tpe3f-t2hall');room('garden','tpe3f-atrium');
   text(111,100,'公共餐飲','tpe3f-label');text(111,125,'二航餐飲櫃');text(309,100,'空中花園','tpe3f-label');

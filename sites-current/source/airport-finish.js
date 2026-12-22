@@ -89,7 +89,7 @@ export function finishAirportScene({id,T,g,box,disc,sphere,sign}){
  case 'atriumDeck':
   rail(0xc1d5dd,4.21,3.755,-2.61,11.9);
   for(const x of [.54,3.86,7.18])c(0xabc3c7,x,3.41,-2.603,1.52,.032,.026);
-  thinSign('中庭上層  ATRIUM',2.68,4.12,-5.34,3.35,'#294e64');
+  thinSign('4F 中庭上層  ATRIUM',2.68,4.12,-5.34,3.35,'#294e64');
   break;
  case 'terminal':
   for(const x of [-5.9,-4,-2.1])c(0xf3d5a2,x,.759,-3.302,1.04,.032,.029,true);

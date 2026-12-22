@@ -70,7 +70,7 @@ export const airportAtlas = {
  {id:'t1gates',label:'一航 B 區候機廊',fact:'B 區低天花、斜撐窗架和步道是此區的照片參考。',estimate:'步道長度、方向與周邊配置均為遊戲示意，未逐門重製。'},
  {id:'t2hall',label:'二航報到大廳',fact:'參考二航報到區高挑量體與公開照片。',estimate:'櫃台、航班牌和紀念章是遊戲布置。'},
  {id:'atrium',label:'二航挑高中庭',fact:'以現場實拍作為採光頂、鋼架及樓層關係的美術參考，未使用原照。',estimate:'瀑布牆為原創造型，中庭、電扶梯尺寸和遊戲路線均為示意。'},
- {id:'atriumDeck',label:'二航中庭上層',fact:'上層視角呈現挑空與玻璃欄杆。',estimate:'上層沿廊及上下樓方式為遊戲設計。'},
+ {id:'atriumDeck',label:'二航 4F 中庭上層',fact:'上層視角呈現挑空與玻璃欄杆。',estimate:'上層沿廊及上下樓方式為遊戲設計。'},
  {id:'garden',label:'二航 4F 空中花園',fact:'中央 4F 有空中花園及可下 3F 的環場配置。',estimate:'本版的樓梯位置與環狀步行距離未核實。'},
  {id:'tpe-public-dining-4f',label:'二航 4F 公共餐飲區',fact:'公共餐飲與 C 區管制內空中花園不是同一個區域。',estimate:'桌椅、店面與遊戲電梯位置為縮編，未依街景測量。'},
  {id:'tpe-observation-north-5f',label:'二航 5F 北側觀景台',fact:'機場官方資料說明北側為管制區外，可望海岸與風力發電機。',estimate:'欄杆及海岸背景為遊戲縮編，並非實測。'},

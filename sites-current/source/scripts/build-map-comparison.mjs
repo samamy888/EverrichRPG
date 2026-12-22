@@ -2,6 +2,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {drawTpeT1Plan} from '../airports/taoyuan-t1-plan.js';
 import {drawTpeOtherLevel} from '../airports/taoyuan-other-levels.js';
 import {drawTpe3fPlan} from '../airports/taoyuan-floorplan.js';
+import {drawT2PublicLevel} from '../airports/taoyuan-t2-public-map.js';
 import {renderKhhFloorplan} from '../airports/kaohsiung-floorplan.js';
 
 const doc={createElement(tag){return this.createElementNS('',tag)},createElementNS(ns,tag){
@@ -40,8 +41,7 @@ const maps=[
  tile('二航 · 3F 出境',tpe),
  tile('二航 · 2F 入境走廊',other('2F','tpe-arrival-2f')),
  tile('二航 · 1F 行李與接機',other('1F','tpe-meet-1f')),
- tile('二航 · 中庭上層',other('deck','atriumDeck')),
- tile('二航 · 4F 空中花園',other('4F','garden')),
+ tile('二航 · 4F 中庭上層、公共餐飲與空中花園',drawT2PublicLevel(doc,{level:'4F'})),
  tile('二航 · 5F 觀景台',other('5F','observation')),
 ].join('');
 const separate=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園一航與二航地圖</title><style>${style}</style><body><div class="review-wrap"><h1>桃園一航與二航地圖</h1><p>分航廈、分樓層查看。黃點為示意位置，供遊戲內辨認動線，不作現場導航</p><div class="review-grid">${maps}</div><p><a href="./">回機場探索 RPG</a></p></div></body></html>`;

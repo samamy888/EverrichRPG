@@ -1,5 +1,5 @@
 import {t2WingSpace,t2WingPlanFeatures} from './taoyuan-t2-wing-space.js';
-import {drawT2PublicLevel,t2PublicByFloor} from './taoyuan-t2-public-map.js';
+import {drawT2PublicLevel,t2PublicByFloor,t2PublicMapAreas} from './taoyuan-t2-public-map.js';
 import {drawT1ArrivalLevel} from "./t1-arrival-map.js";
 import {drawT1PublicLevel,t1PublicByFloor} from './taoyuan-t1-public-map.js';
 import {tpeSpatialArea,tpePlanGrid} from './taoyuan-spatial-map.js';
@@ -114,7 +114,7 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
   text(lx,ly,label,'tpe3f-service-text',anchor);
  };
  service(353,416,'taxi','計程車',353,435);
- service(195,225,'stairs','往中庭上層',195,246);
+ service(195,225,'stairs','往 4F 中庭上層',195,246);
  service(377,153,'lift','往 4F 花園',377,175);
  service(161,364,'lift','公共 4F',161,382);
  service(388,384,'lift','往 1F',370,391,'end');
@@ -132,7 +132,7 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
 }
 const floorGroups=Object.freeze({
  T1:[['B2','B2 機捷連通'],['B1','B1 公共區'],['1F','1F 報到'],['claim','1F 接機'],['2F','2F 入境'],['3F','3F 出境'],['4F','4F 公共區'],['A12','A12 機捷']],
- T2:[['B2','B2'],['B1','B1'],['1F','1F'],['2F','2F'],['3F','3F'],['deck','中庭上層'],['4F','4F'],['5F','5F']],
+ T2:[['B2','B2'],['B1','B1'],['1F','1F'],['2F','2F'],['3F','3F'],['4F','4F'],['5F','5F']],
  T3:[['3F','3F 出發層']],
 });
 export const terminalPlanFor=zone=>{
@@ -144,7 +144,7 @@ export const terminalPlanFor=zone=>{
  if(zone===tpeA12)return {terminal:'T1',floor:'A12'};
  if([t1Control,'t1a','t1gates'].includes(zone))return {terminal:'T1',floor:'3F'};
  if(zone==='north')return {terminal:'T3',floor:'3F'};
- const floor=({'tpe-t2-public-b1':'B1','tpe-t2-public-b2':'B2','tpe-meet-1f':'1F','tpe-baggage-1f':'1F','tpe-arrival-2f':'2F',atriumDeck:'deck',garden:'4F',[tpePublicDining]:'4F',[tpeNorthDeck]:'5F',[tpeSouthDeck]:'5F',forest:'secret'})[zone]??'3F';
+ const floor=({'tpe-t2-public-b1':'B1','tpe-t2-public-b2':'B2','tpe-meet-1f':'1F','tpe-baggage-1f':'1F','tpe-arrival-2f':'2F',atriumDeck:'4F',garden:'4F',[tpePublicDining]:'4F',[tpeNorthDeck]:'5F',[tpeSouthDeck]:'5F',forest:'secret'})[zone]??'3F';
  return {terminal:'T2',floor};
 };
 function drawNorth(doc,{current,position,bounds}){
@@ -200,7 +200,7 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,onZoomOut,
   chart.replaceChildren(drawing);
   if(onTravel){
    const ids=activeTerminal==='T1'?(t1PublicByFloor[floor]?[t1PublicByFloor[floor]]:floor==='claim'?[t1Bag,t1Meet]:floor==='2F'?[t1Arrival]:floor==='1F'?[t1Curb,'t1hall']:floor==='A12'?[tpeA12]:[t1Control,'t1a','t1gates']):activeTerminal==='T3'?['north']:
-    (t2PublicByFloor[floor]?[...t2PublicByFloor[floor],...(floor==='4F'?['garden']:[])]:({'1F':['tpe-baggage-1f','tpe-meet-1f'],'2F':['tpe-arrival-2f'],'3F':Object.keys(sections),deck:['atriumDeck'],'4F':[tpePublicDining,'garden'],'5F':[tpeNorthDeck,tpeSouthDeck]})[floor]??[]);
+    (t2PublicByFloor[floor]?t2PublicMapAreas(floor):({'1F':['tpe-baggage-1f','tpe-meet-1f'],'2F':['tpe-arrival-2f'],'3F':Object.keys(sections)})[floor]??[]);
    let options=0;
    if(ids.length)drawing.setAttribute('role','group');
    for(const id of ids){
