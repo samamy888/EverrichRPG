@@ -107,7 +107,7 @@ import {passagesFor,passageCrossing,passageLanding,laneVector,checkinLaneX,limit
 import { bounds, arrival, endOfWalk, blockedAreas, isBlocked } from './route.js';
 import * as T from 'three/webgpu';
 const $=q=>document.querySelector(q);
-const ui=Object.fromEntries('brandTitle brandAirport weatherLabel view passageVeil passageFloor renderer zone zoneTitle objective scaleInfo links mapButton menuButton actLabel coins hp loot travelerLabel prompt toast act hit cast stick knob shopViewControls shopViewFront shopViewSide shopViewStick shopViewKnob dialog dialogTag dialogTitle dialogBody actions loading'.split(' ').map(k=>[k,$('#'+k)]));
+const ui=Object.fromEntries('brandTitle brandAirport weatherLabel view passageVeil passageFloor renderer zone zoneTitle objective scaleInfo links menuButton actLabel coins hp loot travelerLabel prompt toast act hit cast stick knob shopViewControls shopViewFront shopViewSide shopViewStick shopViewKnob dialog dialogTag dialogTitle dialogBody actions loading'.split(' ').map(k=>[k,$('#'+k)]));
 const mini=createMinimap(document);
 const classicHud=new URLSearchParams(location.search).get('hud')==='classic';
 document.body.dataset.hud=classicHud?'classic':'compact';
@@ -1314,7 +1314,6 @@ function openAirportNetwork(){
  ui.dialog.scrollTop=0;
  ui.dialog.querySelector('.network-pin-'+airport.id)?.focus?.({preventScroll:true});
 }
-ui.mapButton.addEventListener('click',openMap);
 mini.button.addEventListener('click',openMap);
 function openSettings(){
  open('選單','設定','',settingsMenuActions({gameplay:openGameplaySettings,controls:openControls,reset:confirmReset,back:openHudMenu}));

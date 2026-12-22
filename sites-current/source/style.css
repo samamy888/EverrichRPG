@@ -106,7 +106,7 @@ body[data-renderer=unavailable] #loading{inset:auto auto 14% 50%;width:max-conte
   --stick-size:92px;--map-width:105px;
  }
  body[data-hud=compact] header{top:var(--top-pad);left:auto;right:var(--right-pad)}
- body[data-hud=compact] .brand,body[data-hud=compact] #mapButton,
+ body[data-hud=compact] .brand,
  body[data-hud=compact] #renderer,body[data-hud=compact] footer{display:none}
  body[data-hud=compact] #menuButton{
   display:block;min-width:52px;min-height:44px;padding:5px 10px;background:#0c2938eb;border-color:#669998;font-size:.85rem;
