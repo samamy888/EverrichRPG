@@ -1,7 +1,7 @@
 // Real polygonal 3D world, rendered with a small CPU perspective pipeline.
 // This avoids requiring GPU/WebGL support (including on older phones). Model
 // coordinates, gate hit positions and camera are all in the same world space.
-import {laneCenter,runway} from './runway-motion.mjs?v=209';
+import {laneCenter,runway} from './runway-motion.mjs?v=210';
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
@@ -59,9 +59,27 @@ planeModel.push(face([[-.055,1.29,1.1],[-.055,2.72,1.94],[-.055,2.75,2.27],[-.05
 export const aircraftPolygonCount=planeModel.length;
 export const worldPosition=motion=>({x:motion.x*9,z:(motion.depth-runway.centerDepth)*45,gateZ:(motion.gate-runway.centerDepth)*45});
 const eye=[0,7.5,18],forward=unit([0,-6.9,-32]),right=[1,0,0],up=cross(right,forward);
+const cameraDepth=p=>(p[1]-eye[1])*forward[1]+(p[2]-eye[2])*forward[2];
 export function projectWorld(point,width,height){
- const rel=sub(point,eye),d=dot(rel,forward),focal=Math.min(width*.53,height*.85);
- return {x:width/2+dot(rel,right)*focal/d,y:height*(width<681?.60:.54)-dot(rel,up)*focal/d,depth:d};
+ const y=point[1]-eye[1],z=point[2]-eye[2],d=y*forward[1]+z*forward[2],focal=Math.min(width*.53,height*.85);
+ return {x:width/2+(point[0]-eye[0])*focal/d,y:height*(width<681?.60:.54)-(y*up[1]+z*up[2])*focal/d,depth:d};
+}
+// Clip polygons at the near plane instead of dropping an entire face when
+// the first vertex passes the camera, which used to make models flash.
+export function clipRunwayNear(points,near=.35){
+ const ds=points.map(cameraDepth);
+ if(ds.every(d=>d>=near))return points;
+ if(ds.every(d=>d<near))return [];
+ const out=[];
+ for(let i=0;i<points.length;i++){
+  const j=(i+points.length-1)%points.length,a=points[j],b=points[i],da=ds[j],db=ds[i];
+  if((da>=near)!==(db>=near)){
+   const t=(near-da)/(db-da);
+   out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]);
+  }
+  if(db>=near)out.push(b);
+ }
+ return out;
 }
 // The smallest (three-choice) aperture must be wider than the aircraft.
 export const gateGeometry=Object.freeze({laneSpan:18,widthFraction:.96,postWidth:.24,aircraftXScale:.89,nose:2.9,tail:2.38,gateThickness:.40});
@@ -95,29 +113,50 @@ function gateMeshes(gateZ,count,tones){
  }
  return {fs,signs};
 }
-function sceneObjects(scroll){
- const fs=[];
- for(let k=0;k<5;k++){
-  const z=-91+k*25+(scroll%25);
-  for(const s of [-1,1]){
-   // Airside terminal, alternating glass and structural wall bays.
-   if(k%2===0){
-    const x=s*18;fs.push(...box(x,0,z,12,4.1,17,'#b7cbd0','#e3e8e4'));
-    for(let j=-3;j<=3;j++)fs.push(...box(x-s*6.07,1.32,z+j*2.15,.06,1.85,1.88,'#4d869f'));
-    for(let j=-2;j<=2;j++)fs.push(...box(x+j*2.15,1.36,z+8.56,1.95,1.78,.07,'#6096aa'));
-    fs.push(...box(x,4.1,z,12.8,.24,17.7,'#87aeb8','#e8ece4'));
-    fs.push(...box(x-s*5,0,z+6.6,2.5,.17,2.4,'#c5b06f'));
-   }else{
-    const x=s*14.5;
-    fs.push(...box(x,0,z,.15,5,.15,'#526873'),...box(x,4.9,z,1.35,.28,.55,'#d8e4e4'));
-    // Low runway service equipment.
-    fs.push(...box(s*16,0,z+5,2.0,.7,1.4,'#d4b574'),...box(s*16,.7,z+5,.95,.65,.85,'#8bb0be'));
-   }
+// Two different tiles alternate every 25 world units. Their combined
+// pattern repeats every 50 units, not 25. Scroll at half runway speed to
+// keep peripheral scenery calmer. 700 is a common cycle of 7 and 100.
+export const roadScrollCycle=700;
+export function sceneryTiles(scroll){
+ const phase=((scroll*.5%50)+50)%50,out=[];
+ for(let k=-3;k<=6;k++){
+  const z=-91+k*25+phase;
+  const opacity=clamp((z+150)/25,0,1)*clamp((30-z)/18,0,1);
+  if(opacity>0)out.push({kind:Math.abs(k%2),z,opacity});
+ }
+ return out;
+}
+function sceneryTemplate(kind){
+ const fs=[],z=0;
+ for(const s of [-1,1]){
+  if(kind===0){
+   const x=s*18;fs.push(...box(x,0,z,12,4.1,17,'#b7cbd0','#e3e8e4'));
+   for(let j=-3;j<=3;j++)fs.push(...box(x-s*6.07,1.32,z+j*2.15,.06,1.85,1.88,'#4d869f'));
+   for(let j=-2;j<=2;j++)fs.push(...box(x+j*2.15,1.36,z+8.56,1.95,1.78,.07,'#6096aa'));
+   fs.push(...box(x,4.1,z,12.8,.24,17.7,'#87aeb8','#e8ece4'));
+   fs.push(...box(x-s*5,0,z+6.6,2.5,.17,2.4,'#c5b06f'));
+  }else{
+   const x=s*14.5;
+   fs.push(...box(x,0,z,.15,5,.15,'#526873'),...box(x,4.9,z,1.35,.28,.55,'#d8e4e4'));
+   fs.push(...box(s*16,0,z+5,2.0,.7,1.4,'#d4b574'),...box(s*16,.7,z+5,.95,.65,.85,'#8bb0be'));
   }
  }
- // Identifiable control tower silhouette behind the terminal.
- fs.push(...box(-24,0,-77,2.8,10,2.8,'#a7b7b5'),...box(-24,10,-77,5.2,2,5.2,'#6799a8'),...box(-24,12,-77,5.6,.45,5.6,'#e3e7d4'));
- return fs;
+ return fs.map(f=>({...f,outline:false,fill:staticShade(f)}));
+}
+function staticShade(f){
+ const normal=unit(cross(sub(f.points[1],f.points[0]),sub(f.points[2],f.points[0])));
+ return f.glow?f.c:shade(f.c,.72+.28*Math.abs(dot(normal,sun)));
+}
+const sideTemplates=[sceneryTemplate(0),sceneryTemplate(1)];
+const controlTower=[...box(-24,0,-77,2.8,10,2.8,'#a7b7b5'),...box(-24,10,-77,5.2,2,5.2,'#6799a8'),...box(-24,12,-77,5.6,.45,5.6,'#e3e7d4')].map(f=>({...f,outline:false,fill:staticShade(f)}));
+function sceneObjects(scroll){
+ const fs=[];
+ for(const {kind,z,opacity} of sceneryTiles(scroll)){
+  // Reuse stable geometry instead of rebuilding multiple hundred surfaces
+  // and re-shading the same walls on each animation frame.
+  for(const f of sideTemplates[kind])fs.push({...f,opacity,points:f.points.map(p=>[p[0],p[1],p[2]+z])});
+ }
+ return fs.concat(controlTower);
 }
 export function drawRunway3D(ctx,width,height,{motion,phase,flight,selected,roadOffset,bank=0,outcomeTime=0}){
  if(width<=0||height<=0)return;
@@ -126,7 +165,7 @@ export function drawRunway3D(ctx,width,height,{motion,phase,flight,selected,road
  // of the runway, terminals, or gate. S moves only the aircraft toward us.
  const proj=p=>projectWorld(p,width,height);
  function polygon(points,fill){
-  const vertices=points.map(proj);if(vertices.some(v=>v.depth<.3||!Number.isFinite(v.x)))return;
+  const clipped=clipRunwayNear(points);if(clipped.length<3)return;const vertices=clipped.map(proj);if(vertices.some(v=>!Number.isFinite(v.x)))return;
   ctx.beginPath();vertices.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();return vertices;
  }
  const flat=(x1,x2,z1,z2,c,y=0)=>polygon([[x1,y,z1],[x2,y,z1],[x2,y,z2],[x1,y,z2]],c);
@@ -136,10 +175,11 @@ export function drawRunway3D(ctx,width,height,{motion,phase,flight,selected,road
  flat(-9.7,9.7,-160,10,'#667b84',.025);
  flat(-9.45,9.45,-160,10,'#475c68',.04);
  for(const x of [-9.2,9.2])flat(x-.08,x+.08,-155,10,'#e8ebdb',.05);
- for(let k=0;k<20;k++){
+ for(let k=-4;k<23;k++){
   const z=-136+k*7+(roadOffset%7);
-  for(const x of [-3,3])flat(x-.055,x+.055,z,z+3.2,'#ccddd7',.06);
-  for(const s of [-1,1])flat(s*9.55-.16,s*9.55+.16,z,z+.32,'#8de2e8',.07);
+  const a=Math.max(-155,z),stripeEnd=Math.min(10,z+3.2),lightEnd=Math.min(10,z+.32);
+  if(stripeEnd>a)for(const x of [-3,3])flat(x-.055,x+.055,a,stripeEnd,'#ccddd7',.06);
+  if(lightEnd>a)for(const s of [-1,1])flat(s*9.55-.16,s*9.55+.16,a,lightEnd,'#8de2e8',.07);
  }
  const pos=worldPosition(motion),lift=(phase==='takeoff'||phase==='result')&&flight?.outcome==='success'?Math.min(26,outcomeTime*outcomeTime*5.0):0;
  const shadow=[];for(let i=0;i<32;i++){const a=i/32*Math.PI*2;shadow.push([pos.x+2.05*Math.cos(a),.075,pos.z+2.1*Math.sin(a)])}polygon(shadow,'#233b4d55');
@@ -157,14 +197,12 @@ export function drawRunway3D(ctx,width,height,{motion,phase,flight,selected,road
  const faces=[...sceneObjects(roadOffset),...gate.fs,...transformPlane(pos,lift,bank,pitch)];
  const visible=[];
  for(const f of faces){
-  const ps=f.points.map(proj);
-  if(ps.some(v=>v.depth<.25)||ps.every(v=>v.x<-30)||ps.every(v=>v.x>width+30)||ps.every(v=>v.y<-30)||ps.every(v=>v.y>height+30))continue;
-  const normal=unit(cross(sub(f.points[1],f.points[0]),sub(f.points[2],f.points[0])));
-  // Both sides visible; lighting depends on the face orientation.
-  const light=.72+.28*Math.abs(dot(normal,sun));
-  visible.push({ps,opacity:f.opacity??1,fill:f.glow?f.c:shade(f.c,light),d:ps.reduce((s,v)=>s+v.depth,0)/ps.length});
+  const clipped=clipRunwayNear(f.points);if(clipped.length<3)continue;
+  const ps=clipped.map(proj);
+  if(ps.every(v=>v.x<-30)||ps.every(v=>v.x>width+30)||ps.every(v=>v.y<-30)||ps.every(v=>v.y>height+30))continue;
+  visible.push({ps,opacity:f.opacity??1,outline:f.outline!==false,fill:f.fill??staticShade(f),d:ps.reduce((s,v)=>s+v.depth,0)/ps.length});
  }
  visible.sort((a,b)=>b.d-a.d);
- for(const f of visible){ctx.globalAlpha=f.opacity;ctx.beginPath();f.ps.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();ctx.fillStyle=f.fill;ctx.fill();if(f.fill.startsWith('rgb')){ctx.strokeStyle=f.fill;ctx.lineWidth=.42;ctx.stroke()}}ctx.globalAlpha=1;
+ for(const f of visible){ctx.globalAlpha=f.opacity;ctx.beginPath();f.ps.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();ctx.fillStyle=f.fill;ctx.fill();if(f.outline&&f.fill.startsWith('rgb')){ctx.strokeStyle=f.fill;ctx.lineWidth=.42;ctx.stroke()}}ctx.globalAlpha=1;
  for(const s of gate.signs){const p=proj(s.p);if(p.depth<.3)continue;ctx.globalAlpha=s.opacity??1;const size=clamp(240/p.depth,12,32);ctx.font='900 '+size+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#183348';ctx.fillText(s.text,p.x,p.y);}ctx.globalAlpha=1;
 }

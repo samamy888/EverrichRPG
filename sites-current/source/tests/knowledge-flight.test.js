@@ -62,10 +62,10 @@ test('WASD remains usable with Chinese IME and short key taps, plus arrow fallba
 });
 test('main portal entry points use revision-pinned modules and styles; worker prevents stale cache',()=>{
  const html=readFileSync(new URL('../public/knowledge.html',import.meta.url),'utf8'),script=readFileSync(new URL('../public/portal/flight.mjs',import.meta.url),'utf8'),worker=readFileSync(new URL('../scripts/build-sites-worker.mjs',import.meta.url),'utf8');
- assert.match(html,/flight\.css\?v=209/);assert.match(html,/flight\.mjs\?v=209/);assert.match(script,/runway-motion\.mjs\?v=209/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
+ assert.match(html,/flight\.css\?v=210/);assert.match(html,/flight\.mjs\?v=210/);assert.match(script,/runway-motion\.mjs\?v=210/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
 });
 import {gateSeconds,secondsUntilGate} from '../public/portal/runway-motion.mjs';
-import {aircraftPolygonCount,worldPosition,projectWorld,gateGeometry,gateOpening,aircraftWingspan,gatePassOpacity} from '../public/portal/runway-scene.mjs';
+import {aircraftPolygonCount,worldPosition,projectWorld,gateGeometry,gateOpening,aircraftWingspan,gatePassOpacity,sceneryTiles,roadScrollCycle,clipRunwayNear,drawRunway3D} from '../public/portal/runway-scene.mjs';
 test('round progression shortens actual gate crossing time from five seconds to about three',()=>{
  for(const speed of [72,100,324]){
   let previous=Infinity;
@@ -146,4 +146,29 @@ test('tail transit is monotonic even holding S immediately after scoring; next r
  const next=prepareNextGate(state);assert.ok(next.depth-next.gate>.5);
  const app=readFileSync(new URL('../public/portal/flight.mjs',import.meta.url),'utf8');
  assert.match(app,/feedbackTime>=\.80&&gateCleared\(motion\)/);
+});
+
+test('side model types and positions are continuous across both scroll wraps, with soft visibility edges',()=>{
+ for(const boundary of [25,50,100,175,350,roadScrollCycle]){
+  const old=sceneryTiles(boundary-.001),next=sceneryTiles(boundary+.001);
+  // Mid-range (fully visible) models must have an identical type at
+  // essentially the same world coordinate on the following frame.
+  for(const tile of old.filter(t=>t.opacity>.99)){
+   assert.ok(next.some(n=>n.kind===tile.kind&&Math.abs(n.z-tile.z)<.01),JSON.stringify({boundary,tile,next}));
+  }
+ }
+ assert.equal(roadScrollCycle%7,0);assert.equal((roadScrollCycle*.5)%50,0);
+ assert.ok(sceneryTiles(0).some(t=>t.opacity>0&&t.opacity<1));
+});
+test('a partly near-clipped wall is clipped instead of flashing away',()=>{
+ const face=[[-12,0,14],[-12,0,24],[-12,4,24],[-12,4,14]];
+ const clipped=clipRunwayNear(face);assert.ok(clipped.length>=3);
+ for(const p of clipped)assert.ok(projectWorld(p,940,600).depth>=.35-1e-8);
+ assert.equal(clipRunwayNear([[0,0,40],[1,0,40],[1,1,40]]).length,0);
+});
+test('successive frames around scenery wrap draw finite points and bounded opacity',()=>{
+ const ctx={globalAlpha:1,createLinearGradient:()=>({addColorStop(){}}),fillRect(){},beginPath(){},lineTo(x,y){assert.ok(Number.isFinite(x)&&Number.isFinite(y))},moveTo(x,y){this.lineTo(x,y)},closePath(){},fill(){assert.ok(this.globalAlpha>=0&&this.globalAlpha<=1)},stroke(){},fillText(){}};
+ for(const offset of [0,99.95,99.99,100.01,100.05,699.99,700.01]){
+  drawRunway3D(ctx,940,600,{motion:freshRunway(),phase:'intro',flight:null,roadOffset:offset});assert.equal(ctx.globalAlpha,1);
+ }
 });
