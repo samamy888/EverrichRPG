@@ -14,4 +14,11 @@ html=html.replace(style[0],()=>'<style>'+css+'</style>');
 html=html.replace('</body>','<!-- Bundled three.js license\n'+license+'\n-->\n</body>');
 await writeFile(resolve(dist,'airport-rpg-webgpu.html'),html);
 
-await writeFile(resolve(dist,'index.html'),await readFile(resolve(root,'index.html'),'utf8'));
+const home=await readFile(resolve(root,'index.html'),'utf8');
+await writeFile(resolve(dist,'index.html'),home);
+const revision=home.match(/hub\.css\?v=(\d+)/)?.[1];
+if(!revision)throw new Error('Lobby revision not found');
+const localAsset=path=>'/'+path.replace(/^\.\//,'');
+const airportCore=[localAsset(style[1]),localAsset(script[1])];
+const knowledgeCore=['flight.css','flight.mjs','flight-rules.mjs','security-bank.mjs','runway-motion.mjs','runway-scene.mjs','race-client.mjs','auth-client.mjs','excel-bank.mjs','excel-template-data.mjs'].map(name=>'/portal/'+name+'?v='+revision);
+await writeFile(resolve(dist,'portal/warmup-manifest.json'),JSON.stringify({revision,airportCore,knowledgeCore}));

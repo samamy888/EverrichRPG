@@ -1,4 +1,4 @@
-# EverrichRPG account, social and flight API (v2.12)
+# EverrichRPG account, social and flight API (v2.13)
 
 The public Site allows guest single-player play. Google Identity Services is the
 optional account provider; all multiplayer API routes require a server-verified

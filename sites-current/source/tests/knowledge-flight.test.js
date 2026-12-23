@@ -62,7 +62,7 @@ test('WASD remains usable with Chinese IME and short key taps, plus arrow fallba
 });
 test('main portal entry points use revision-pinned modules and styles; worker prevents stale cache',()=>{
  const html=readFileSync(new URL('../public/knowledge.html',import.meta.url),'utf8'),script=readFileSync(new URL('../public/portal/flight.mjs',import.meta.url),'utf8'),worker=readFileSync(new URL('../scripts/build-sites-worker.mjs',import.meta.url),'utf8');
- assert.match(html,/flight\.css\?v=212/);assert.match(html,/flight\.mjs\?v=212/);assert.match(script,/runway-motion\.mjs\?v=212/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
+ assert.match(html,/flight\.css\?v=213/);assert.match(html,/flight\.mjs\?v=213/);assert.match(script,/runway-motion\.mjs\?v=213/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
 });
 import {gateSeconds,secondsUntilGate} from '../public/portal/runway-motion.mjs';
 import {aircraftPolygonCount,worldPosition,projectWorld,gateGeometry,gateOpening,aircraftWingspan,gatePassOpacity,sceneryTiles,roadScrollCycle,clipRunwayNear,drawRunway3D} from '../public/portal/runway-scene.mjs';
@@ -177,7 +177,7 @@ import {drawLobbyCover} from '../public/portal/lobby-cover.mjs';
 test('new lobby thumbnail renders actual polygon runway scene using same game renderer',()=>{
  const home=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.match(home,/canvas id="runwayCover"/);
- assert.match(home,/lobby-cover\.mjs\?v=212/);
+ assert.match(home,/lobby-cover\.mjs\?v=213/);
  assert.doesNotMatch(home,/夕陽跑道|<svg/);
  assert.doesNotMatch(home,/class="traveler|characters\/full/);
  let faces=0;const ctx={globalAlpha:1,createLinearGradient:()=>({addColorStop(){}}),fillRect(){},beginPath(){},lineTo(){},moveTo(){},closePath(){},fill(){faces++},stroke(){},fillText(){}};
