@@ -62,7 +62,7 @@ test('WASD remains usable with Chinese IME and short key taps, plus arrow fallba
 });
 test('main portal entry points use revision-pinned modules and styles; worker prevents stale cache',()=>{
  const html=readFileSync(new URL('../public/knowledge.html',import.meta.url),'utf8'),script=readFileSync(new URL('../public/portal/flight.mjs',import.meta.url),'utf8'),worker=readFileSync(new URL('../scripts/build-sites-worker.mjs',import.meta.url),'utf8');
- assert.match(html,/flight\.css\?v=205/);assert.match(html,/flight\.mjs\?v=205/);assert.match(script,/runway-motion\.mjs\?v=205/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
+ assert.match(html,/flight\.css\?v=206/);assert.match(html,/flight\.mjs\?v=206/);assert.match(script,/runway-motion\.mjs\?v=206/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
 });
 import {gateSeconds,secondsUntilGate} from '../public/portal/runway-motion.mjs';
 import {aircraftPolygonCount,worldPosition,projectWorld} from '../public/portal/runway-scene.mjs';

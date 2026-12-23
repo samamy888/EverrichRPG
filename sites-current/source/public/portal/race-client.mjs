@@ -1,4 +1,4 @@
-import {authStatus} from './auth-client.mjs?v=205';
+import {authStatus} from './auth-client.mjs?v=206';
 const uidPattern=/^[A-HJ-NP-Z2-9]{12}$/;
 const mk=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 export async function raceApi(path,input){

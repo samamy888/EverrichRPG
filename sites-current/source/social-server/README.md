@@ -1,4 +1,4 @@
-# EverrichRPG account, social and flight API (v2.05)
+# EverrichRPG account, social and flight API (v2.06)
 
 The public Site allows guest single-player play. Google Identity Services is the
 optional account provider; all multiplayer API routes require a server-verified
@@ -77,3 +77,10 @@ node --test social-server/site-integration.test.mjs
 Hosted Worker binds D1 as DB. Preserve migrations 0000 to 0005; do not edit or
 delete already-applied migrations. The SQL fixture tests verify auth and two
 independent players, but do not substitute for a live Google-account check.
+
+## 公開題庫起飛排行榜（v2.06）
+
+- GET `/api/flight/leaderboard?topic=security|demo`：訪客可讀取前 30 名、登入者自己的最佳排名；僅公開遊戲暱稱、速度、答對題數和結果，不回傳 UID、email 或 Google 帳號資料。
+- POST `/api/flight/leaderboard/start`：已登入玩家取得官方題庫隨機 8 題與專屬 run ID。
+- POST `/api/flight/leaderboard/finish`：僅接受本人尚有效的 run ID 及答案序列，伺服器重算速度並保留單一最佳成績。同分依先達成者排序。可於準備畫面取消參加排行。
+- 自訂題庫及雙人房間不計入公開排行榜，避免自訂或難度不一的題目混排行。這是休閒遊戲，公開題庫並非防作弊的正式測驗。

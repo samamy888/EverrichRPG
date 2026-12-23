@@ -45,3 +45,52 @@ footer{flex:0 0 auto;min-height:25px}
 
 .race-launcher{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:12px;flex-wrap:wrap}.race-launcher button,.race-btn,.race-ident button,.race-head button{border:1px solid #78aab0;border-radius:8px;background:#214c5d;color:#e4f5f3;padding:8px 11px;cursor:pointer;font-weight:700}.race-launcher small{font-size:13px;color:#b4d3d8}.race-match{text-align:left;background:#1a4350;border-radius:12px;border:1px solid #8ec1c165;padding:12px;margin-top:12px}.race-head,.race-ident{display:flex;align-items:center;justify-content:space-between;gap:7px}.race-head h3{margin:0;font-size:17px}.race-ident{margin:7px 0}.race-ident code{color:#f0dc98;font-size:15px}.race-match p{font-size:13px;margin:6px 0}.race-match a{display:block;color:#f0dc98;margin:8px 0}.race-match form label{display:block;font-weight:750;font-size:14px;margin-top:7px}.race-match input{width:100%;border:1px solid #aac5c9;border-radius:8px;padding:9px 10px;background:#10303c;color:#fff;text-transform:uppercase;font-size:16px}.race-match .primary{font-size:15px;padding:8px}.race-row{border-top:1px solid #adcac94d;margin-top:8px;padding-top:8px;display:grid;gap:4px}.race-row small{color:#c1e1e0}.race-row-actions{display:flex;gap:5px;flex-wrap:wrap}.race-peer{align-self:flex-end;background:#132e3bdc;border:1px solid #b8def1;border-radius:10px;padding:7px 10px;min-width:110px;display:grid;gap:2px;position:absolute;right:0;top:112px;text-align:right}.race-peer strong{font-size:19px;color:#d5f0ff}.race-peer small{font-size:12px;color:#cce4e4}.race-report{background:#254b59;border:1px solid #9fbcbb;border-radius:10px;padding:9px;margin:8px 0}.race-report h3{margin:3px 0;color:#f1db9d}.race-report p{margin:3px 0;font-size:15px}
 @media(max-width:680px){.race-peer{top:48px;right:0;display:flex;align-items:center;gap:5px;border-radius:6px;padding:2px 5px}.race-peer strong{font-size:12px}.race-peer small{font-size:10px}.race-peer small:last-child{display:none}.race-launcher{margin-top:7px}.race-launcher small{font-size:12px}}
+
+/* The leaderboard opens as a compact overlay without enlarging the briefing. */
+.brief-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.rank-open,.rank-head button{font-weight:750;color:#f6e4ae;background:#214956;border:1px solid #b8a16e;border-radius:10px;padding:10px 14px;font-size:15px;white-space:nowrap}
+.rank-open:hover,.rank-head button:hover{background:#315e6a}
+.rank-opt{display:flex;align-items:center;justify-content:center;gap:6px;color:#c5d9dd;font-size:13px;margin:10px 0 0;line-height:1.4}
+.rank-opt input{accent-color:#f0dc98;width:16px;height:16px;flex:0 0 auto}
+.rank-note,.panel .rank-note{font-size:13px;color:#b6d3d7;margin:6px 0}
+.rank-dialog{width:min(94vw,560px);max-height:min(90dvh,650px);overflow:auto;overscroll-behavior:contain;border:1px solid #99bdc5;border-radius:18px;background:#102f3df5;color:#f5f7ef;padding:18px;box-shadow:0 22px 70px #071923bf;text-align:left}
+.rank-dialog::backdrop{background:#061821b8;backdrop-filter:blur(3px)}
+.rank-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.rank-head h2{margin:4px 0;font-size:clamp(24px,5vw,32px);color:#ffe9ad}
+.rank-head p{margin:0;color:#a9ced4;font-size:14px}
+.rank-table-wrap{overflow:auto;max-height:min(46dvh,350px);margin:8px 0;border:1px solid #527b86;border-radius:9px}
+.rank-dialog table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:14px}
+.rank-dialog th{position:sticky;top:0;background:#214956;color:#bfd8da;font-size:12px;font-weight:650}
+.rank-dialog th,.rank-dialog td{padding:10px 6px;text-align:center;border-bottom:1px solid #527b864a}
+.rank-dialog th:first-child{width:14%}.rank-dialog th:nth-child(2){width:40%;text-align:left}.rank-dialog th:nth-child(3){width:16%}
+.rank-dialog .rank-name{text-align:left;overflow-wrap:anywhere}.rank-num,.rank-speed{font-variant-numeric:tabular-nums;font-weight:750}.rank-speed{color:#ffe9ad;white-space:nowrap}
+.rank-own{background:#426958}.rank-dialog tr:nth-child(1) .rank-num{color:#ffd56d}.rank-dialog tr:nth-child(2) .rank-num{color:#d3e1e7}.rank-dialog tr:nth-child(3) .rank-num{color:#e7b28b}
+.rank-self{margin:10px 0;padding:11px;border-radius:8px;background:#214956;color:#ffe9ad;font-size:14px;overflow-wrap:anywhere}
+#rankState{color:#d1e5e4;font-size:14px;line-height:1.5}
+#rankLogin{display:inline-block;color:#f5db93;margin-left:10px;font-size:14px}
+@media(max-width:680px){.rank-dialog{padding:13px}.rank-open,.rank-head button{padding:10px;font-size:14px}.rank-dialog td,.rank-dialog th{padding:9px 3px}.rank-dialog table{font-size:13px}.rank-opt{font-size:12px}.rank-speed{font-size:12px}}
+
+/* Briefing: keep only the controls needed to start a run. */
+.stage>.briefing{width:min(90%,440px);padding:24px;border-radius:18px}
+.briefing h1{font-size:clamp(30px,6vw,40px);letter-spacing:.045em;margin:0 0 5px}
+.briefing p.control-help{font-size:14px!important;color:#c1d4d8!important;margin:4px 0 13px!important}
+.briefing .brief-stats{gap:6px;margin:12px 0 16px}
+.briefing .brief-stats div{padding:8px 4px;border-radius:8px}
+.briefing .brief-stats strong{font-size:23px}.briefing .brief-stats span{font-size:12px}
+.briefing .topic-select{margin:0 0 12px;gap:5px}
+.briefing .primary{padding:12px 16px;font-size:17px}
+.brief-secondary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.brief-secondary .race-launcher{display:block;margin:0}
+.brief-secondary .race-launcher button,.brief-secondary>.rank-open{width:100%;height:44px;padding:8px;background:#214956;color:#e4f5f3;border:1px solid #78aab0;border-radius:9px;font-size:15px;font-weight:750}
+.brief-secondary .race-launcher button:hover,.brief-secondary>.rank-open:hover{background:#315e6a}
+.brief-secondary .race-launcher[hidden]+.rank-open{grid-column:1/-1}
+.briefing .rank-note:empty,.briefing .record:empty,.briefing .error:empty{display:none}
+.briefing .rank-opt{margin:9px 0 0}
+.bank-tools{border-top:1px solid #87a7ae40;text-align:left;margin:15px 0 0;padding-top:11px;color:#b9d6dc;font-size:14px}
+.bank-tools summary{cursor:pointer;font-weight:650;list-style-position:inside;padding:4px 0;text-align:center}
+.bank-tools[open] summary{margin-bottom:8px}
+.bank-tools .bank{font-size:13px;margin:5px 0!important}
+.bank-tools #bankSource{font-size:13px;color:#b9d6dc;display:inline-block;margin-bottom:3px}
+.bank-tools .utilities{justify-content:space-between;gap:7px;flex-wrap:wrap;margin:8px 0}
+.bank-tools .privacy{margin:6px 0!important;font-size:12px;text-align:left}
+@media(max-width:680px){.stage>.briefing{width:min(93%,440px);padding:18px}.briefing .brief-stats{margin:10px 0 12px}.briefing .brief-stats strong{font-size:20px}.briefing .brief-stats div{padding:7px 3px}.briefing .primary{padding:13px 12px}}

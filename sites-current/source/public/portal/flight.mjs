@@ -1,31 +1,36 @@
-import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=205';
-import {securityBank,securityGuide} from './security-bank.mjs?v=205';
-import {runway,laneCenter,gateSelection,nextGate,freshRunway,movementKey,tapMotion,secondsUntilGate,gateSeconds,gateRate} from './runway-motion.mjs?v=205';
-import {createRaceClient} from './race-client.mjs?v=205';
-import {importExcelBank,downloadExcelTemplate,excelMaxBytes} from './excel-bank.mjs?v=205';
-import {drawRunway3D} from './runway-scene.mjs?v=205';
+import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=206';
+import {securityBank,securityGuide} from './security-bank.mjs?v=206';
+import {runway,laneCenter,gateSelection,nextGate,freshRunway,movementKey,tapMotion,secondsUntilGate,gateSeconds,gateRate} from './runway-motion.mjs?v=206';
+import {authStatus} from './auth-client.mjs?v=206';
+import {raceApi,createRaceClient} from './race-client.mjs?v=206';
+import {importExcelBank,downloadExcelTemplate,excelMaxBytes} from './excel-bank.mjs?v=206';
+import {drawRunway3D} from './runway-scene.mjs?v=206';
 const $=id=>document.getElementById(id),canvas=$('runway'),ctx=canvas.getContext('2d');
 const show=(id,on)=>{$(id).hidden=!on};
 const node=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el};
+let rankedRun=null,rankError='',startSequence=0,rankReadSequence=0,rankSignedIn=false;
 const letters=['A','B','C'],recordKey='everrich-knowledge-flight-record-v1';
 let motion=freshRunway(), stick={id:null,x:0,y:0};
 const keys=new Set(), coarse=matchMedia('(pointer:coarse), (max-width:680px)');
-if(coarse.matches)$('controlHelp').textContent='拖曳搖桿操控飛機，穿過門才會判定答案';
-let bank=securityBank,topicId='security',bankLabel='公開指引 · '+securityBank.length+' 道情境題，每局 8 題',flight=null,phase='intro',paused=false,feedbackTime=0,outcomeTime=0,selected=-1,visualSpeed=0,roadOffset=0,lastTime=performance.now(),w=0,h=0,ratio=1,bankAngle=0;
+if(coarse.matches)$('controlHelp').textContent='拖曳搖桿 · 穿越答案門';
+let bank=securityBank,topicId='security',bankLabel=securityBank.length+' 題 · 每局 8 題',flight=null,phase='intro',paused=false,feedbackTime=0,outcomeTime=0,selected=-1,visualSpeed=0,roadOffset=0,lastTime=performance.now(),w=0,h=0,ratio=1,bankAngle=0;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function resize(){const r=canvas.getBoundingClientRect();w=r.width;h=r.height;ratio=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);ctx.setTransform(ratio,0,0,ratio,0,0)}
 new ResizeObserver(resize).observe(canvas);resize();
-const topics={security:{bank:securityBank,label:'公開指引 · '+securityBank.length+' 道情境題，每局 8 題',source:securityGuide},demo:{bank:sampleBank,label:'公開示範題庫 · 非公司內部正式規範',source:''}};
+const topics={security:{bank:securityBank,label:securityBank.length+' 題 · 每局 8 題',source:securityGuide},demo:{bank:sampleBank,label:'8 題 · 示範題庫，非公司正式規範',source:''}};
 const activeRecordKey=()=>topicId==='demo'?recordKey:recordKey+'-'+topicId;
 function record(){if(topicId==='custom')return null;try{return JSON.parse(localStorage.getItem(activeRecordKey())||'null')}catch{return null}}
 function showRecord(){const r=record();$('record').textContent=r?'此主題最佳起飛：'+r.best+' km/h · 成功 '+r.wins+' 次':''}
 function saveRecord(){if(topicId==='custom')return;const r=record()||{best:0,wins:0};if(flight.outcome==='success'){r.best=Math.max(r.best,flight.speed);r.wins++;try{localStorage.setItem(activeRecordKey(),JSON.stringify(r))}catch{}}}
-function chooseTopic(id){const topic=topics[id];if(!topic)return;topicId=id;bank=topic.bank;bankLabel=topic.label;$('bankName').textContent=bankLabel;$('bankSource').hidden=!topic.source;if(topic.source)$('bankSource').href=topic.source;$('importStatus').textContent='';showRecord()}
+function chooseTopic(id){const topic=topics[id];if(!topic)return;topicId=id;bank=topic.bank;bankLabel=topic.label;$('bankName').textContent=bankLabel;$('bankSource').hidden=!topic.source;if(topic.source)$('bankSource').href=topic.source;$('importStatus').textContent='';showRecord();$('rankOptIn').hidden=topicId==='custom'||!rankSignedIn;$('rankNotice').textContent=topicId==='custom'?'自訂題庫不列入公開排行':''}
 $('topic').addEventListener('change',e=>chooseTopic(e.target.value));chooseTopic('security');
+void authStatus().then(data=>{rankSignedIn=!!data.user;$('rankOptIn').hidden=!rankSignedIn||topicId==='custom'}).catch(()=>{});
 
-function setup(raceRoom=null){
+function setup(raceRoom=null,rankedQuestions=null){
+ if($('rankDialog').open)$('rankDialog').close();
+ if(raceRoom){rankedRun=null;rankError=''}
  const shared=raceRoom&&Array.isArray(raceRoom.questions)?raceRoom:null;
- flight=shared?{questions:shared.questions,index:0,speed:rules.start,answers:[],outcome:null}:makeFlight(bank);
+ flight=shared?{questions:shared.questions,index:0,speed:rules.start,answers:[],outcome:null}:rankedQuestions?{questions:rankedQuestions,index:0,speed:rules.start,answers:[],outcome:null}:makeFlight(bank);
  if(shared)for(const choice of shared.self?.choices||[])flight=answerFlight(flight,choice);
  phase='question';paused=false;motion=freshRunway();clearControls();selected=-1;visualSpeed=rules.start;show('intro',false);show('results',false);show('hud',true);show('resume',false);show('keyHint',true);show('flightStick',true);if(flight.outcome){review();return}drawQuestion();renderHUD();$('flightStage').focus({preventScroll:true})}
 function renderHUD(){
@@ -48,7 +53,7 @@ function answer(choice){
 }
 function endAnimation(){phase='takeoff';outcomeTime=0;show('questionPanel',false);show('answers',false);show('status',false);show('keyHint',false);show('flightStick',false);clearControls();$('pause').disabled=true}
 function review(){
- phase='result';if(!race.isActive())saveRecord();else race.markFinished();show('hud',false);show('results',true);$('resultKicker').textContent=flight.outcome==='success'?'TAKEOFF SUCCESS':'FLIGHT REPORT';
+ phase='result';void recordRanking();if(!race.isActive())saveRecord();else race.markFinished();show('hud',false);show('results',true);$('resultKicker').textContent=flight.outcome==='success'?'TAKEOFF SUCCESS':'FLIGHT REPORT';
  $('resultTitle').textContent=flight.outcome==='success'?'起飛成功！':flight.outcome==='stalled'?'滑行中止':'起飛失敗';
  const correct=flight.answers.filter(a=>a.correct).length;
  $('resultDesc').textContent=flight.outcome==='success'?'做得好！順利達到起飛速度，下一站見！':flight.outcome==='stalled'?'速度過低，飛機已停止挑戰。看看解析再試一次吧！':'跑道已到終點，但速度還不夠。答對更多題目就能起飛！';
@@ -73,13 +78,66 @@ function joystick(e){const r=$('flightStick').getBoundingClientRect(),radius=r.w
 $('flightStick').addEventListener('pointerdown',e=>{if(paused||stick.id!==null||!['question','feedback'].includes(phase))return;e.preventDefault();stick.id=e.pointerId;$('flightStick').setPointerCapture(e.pointerId);joystick(e)});
 $('flightStick').addEventListener('pointermove',e=>{if(stick.id===e.pointerId)joystick(e)});
 for(const type of ['pointerup','pointercancel','lostpointercapture'])$('flightStick').addEventListener(type,e=>{if(stick.id===e.pointerId){stick={id:null,x:0,y:0};$('flightKnob').style.transform='translate(-50%,-50%)'}});
-$('start').addEventListener('click',()=>setup());
-async function backToBriefing(){await race.leave();phase='intro';paused=false;flight=null;show('hud',false);show('questionPanel',false);show('status',false);show('results',false);show('intro',true);show('resume',false);show('flightStick',false);show('keyHint',false);show('raceReport',false);$('start').focus({preventScroll:true})}
-$('retry').addEventListener('click',()=>race.isActive()?backToBriefing():setup());
+async function startSolo(){
+ if(!['intro','result'].includes(phase))return;
+ const sequence=++startSequence;phase='starting';rankedRun=null;rankError='';
+ $('start').disabled=true;$('retry').disabled=true;$('topic').disabled=true;$('importBank').disabled=true;$('start').textContent='準備中…';
+ let questions=null;
+ const topic=topicId;
+ if(topic!=='custom'&&rankSignedIn&&$('rankEnabled').checked){
+  try{
+   const run=await raceApi('leaderboard/start',{topic});
+   if(sequence!==startSequence)return;
+   rankedRun=run;questions=run.questions;
+  }catch(err){rankError=err.status===401?'訪客成績僅保留本機；登入後即可參加排行':'排行榜暫時無法連線，本局不列入排名'}
+ }
+ if(sequence!==startSequence)return;
+ $('start').textContent='準備起飛';$('start').disabled=false;$('retry').disabled=false;$('topic').disabled=false;$('importBank').disabled=false;setup(null,questions);
+}
+async function recordRanking(){
+ const saved=rankedRun,completed=flight;rankedRun=null;
+ $('rankResult').hidden=true;
+ if(race.isActive())return;
+ if(!saved){if(rankError||topicId==='custom'){$('rankResult').hidden=false;$('rankResult').textContent=rankError||'自訂題庫成績不列入公開排行'}return}
+ $('rankResult').hidden=false;$('rankResult').textContent='正在更新排行榜…';
+ try{
+  const data=await raceApi('leaderboard/finish',{id:saved.id,choices:completed.answers.map(a=>a.choice)});
+  if(flight!==completed)return;
+  $('rankResult').textContent='你的最佳成績：第 '+data.self.rank+' 名 · '+data.self.speed+' km/h';
+ }catch{if(flight===completed)$('rankResult').textContent='無法同步排行榜，本局未列入排名'}
+}
+const rankDialog=$('rankDialog');
+function renderRank(data){
+ rankSignedIn=data.signedIn;$('rankOptIn').hidden=!rankSignedIn||topicId==='custom';
+ $('rankRows').replaceChildren(...data.entries.map(row=>{
+  const tr=node('tr',null,row.own?'rank-own':'');
+  tr.append(node('td',String(row.rank),'rank-num'),node('td',row.nickname+(row.own?'（你）':''),'rank-name'),node('td',row.correct+'/'+rules.rounds),node('td',row.speed+' km/h','rank-speed'));return tr;
+ }));
+ $('rankTableWrap').hidden=!data.entries.length;$('rankState').textContent=data.entries.length?'前 '+data.entries.length+' 名':'尚無排行紀錄';
+ $('rankSelf').hidden=!data.self;
+ if(data.self)$('rankSelf').textContent='我的最佳成績　#'+data.self.rank+' · '+data.self.speed+' km/h · 答對 '+data.self.correct+' 題';
+ $('rankLogin').hidden=data.signedIn;
+}
+async function readRanking(){
+ const seq=++rankReadSequence,topic=topicId;
+ $('rankTopic').textContent=$('topic').selectedOptions[0].textContent;
+ $('rankTableWrap').hidden=true;$('rankSelf').hidden=true;$('rankLogin').hidden=true;
+ if(topic==='custom'){$('rankState').textContent='自訂題庫不列入公開排行。';$('rankRefresh').hidden=true;return}
+ $('rankRefresh').hidden=false;$('rankState').textContent='載入中…';
+ try{const data=await raceApi('leaderboard?topic='+encodeURIComponent(topic));if(seq===rankReadSequence)renderRank(data)}
+ catch{if(seq===rankReadSequence)$('rankState').textContent='暫時無法取得排行，請稍後更新'}
+}
+$('rankOpen').addEventListener('click',()=>{rankDialog.showModal();void readRanking()});
+$('rankClose').addEventListener('click',()=>rankDialog.close());
+$('rankRefresh').addEventListener('click',()=>void readRanking());
+rankDialog.addEventListener('close',()=>{if(phase==='intro')$('rankOpen').focus({preventScroll:true})});
+$('start').addEventListener('click',startSolo);
+async function backToBriefing(){++startSequence;rankedRun=null;$('start').disabled=false;$('retry').disabled=false;$('topic').disabled=false;$('importBank').disabled=false;$('start').textContent='準備起飛';await race.leave();phase='intro';paused=false;flight=null;show('hud',false);show('questionPanel',false);show('status',false);show('results',false);show('intro',true);show('resume',false);show('flightStick',false);show('keyHint',false);show('raceReport',false);$('start').focus({preventScroll:true})}
+$('retry').addEventListener('click',()=>race.isActive()?backToBriefing():startSolo());
 $('chooseBank').addEventListener('click',backToBriefing);
 $('importBank').addEventListener('click',()=>$('file').click());
 $('excelTemplate').addEventListener('click',downloadExcelTemplate);
-$('file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(/\.xlsx$/i.test(file.name)){if(file.size>excelMaxBytes)throw new Error('Excel 題庫檔案需小於 5 MB');bank=await importExcelBank(file);}else{if(file.size>1024*1024)throw new Error('JSON 題庫檔案需小於 1 MB');bank=validateBank(JSON.parse(await file.text()));}topics.custom={bank,label:'自訂題庫 · '+bank.length+' 題（僅本機）',source:''};if(![...$('topic').options].some(o=>o.value==='custom')){const opt=node('option','自訂題庫');opt.value='custom';$('topic').append(opt)}$('topic').value='custom';chooseTopic('custom');$('importStatus').textContent='題庫已載入，可以起飛'}catch(err){$('importStatus').textContent='匯入失敗：'+err.message}finally{e.target.value=''}});
+$('file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(/\.xlsx$/i.test(file.name)){if(file.size>excelMaxBytes)throw new Error('Excel 題庫檔案需小於 5 MB');bank=await importExcelBank(file);}else{if(file.size>1024*1024)throw new Error('JSON 題庫檔案需小於 1 MB');bank=validateBank(JSON.parse(await file.text()));}topics.custom={bank,label:'自訂題庫 · '+bank.length+' 題（僅本機）',source:''};if(![...$('topic').options].some(o=>o.value==='custom')){const opt=node('option','自訂題庫');opt.value='custom';$('topic').append(opt)}$('topic').value='custom';chooseTopic('custom');$('importStatus').textContent='題庫已載入'}catch(err){$('importStatus').textContent='匯入失敗：'+err.message}finally{e.target.value=''}});
 const race=createRaceClient({
  root:$('raceLauncher'),match:$('raceMatch'),peerHud:$('racePeer'),report:$('raceReport'),
  questionsForInvite:()=>makeFlight(bank).questions,
