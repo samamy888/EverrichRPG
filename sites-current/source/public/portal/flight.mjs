@@ -1,11 +1,13 @@
-import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=213';
-import {securityBank,securityGuide} from './security-bank.mjs?v=213';
-import {runway,laneCenter,gateSelection,nextGate,freshRunway,prepareNextGate,recenterRunway,advancePassedGate,gateCleared,movementKey,tapMotion,gateRate} from './runway-motion.mjs?v=213';
-import {authStatus} from './auth-client.mjs?v=213';
-import {raceApi,createRaceClient} from './race-client.mjs?v=213';
-import {importExcelBank,downloadExcelTemplate,excelMaxBytes} from './excel-bank.mjs?v=213';
-import {drawRunway3D,roadScrollCycle} from './runway-scene.mjs?v=213';
+import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=214';
+import {securityBank,securityGuide} from './security-bank.mjs?v=214';
+import {runway,laneCenter,gateSelection,nextGate,freshRunway,prepareNextGate,recenterRunway,advancePassedGate,gateCleared,movementKey,tapMotion,gateRate} from './runway-motion.mjs?v=214';
+import {authStatus} from './auth-client.mjs?v=214';
+import {raceApi,createRaceClient} from './race-client.mjs?v=214';
+import {importExcelBank,downloadExcelTemplate,excelMaxBytes} from './excel-bank.mjs?v=214';
+import {roadScrollCycle} from './runway-scene.mjs?v=214';
+import {createFlightRenderer} from './flight-renderer.mjs?v=214';
 const $=id=>document.getElementById(id),canvas=$('runway'),ctx=canvas.getContext('2d');
+const sceneRenderer=createFlightRenderer(canvas);
 const show=(id,on)=>{$(id).hidden=!on};
 const node=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el};
 let rankedRun=null,rankError='',startSequence=0,rankReadSequence=0,rankSignedIn=false;
@@ -146,7 +148,7 @@ const race=createRaceClient({
  onCancelled:message=>{void backToBriefing().then(()=>{$('importStatus').textContent=message})},
 });
 function draw(){
- drawRunway3D(ctx,w,h,{motion,phase,flight,selected,roadOffset,bank:bankAngle,outcomeTime});
+ sceneRenderer.render(w,h,ratio,{motion,phase,flight,selected,roadOffset,bank:bankAngle,outcomeTime});
 }
 function frame(now){
  const dt=Math.min(.08,(now-lastTime)/1000);lastTime=now;
@@ -168,3 +170,7 @@ function frame(now){
  draw();requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);
+
+// The initial frame always uses the CPU renderer; GPU initialization is optional.
+if(typeof requestIdleCallback==='function')requestIdleCallback(()=>void sceneRenderer.start(),{timeout:800});else setTimeout(()=>void sceneRenderer.start(),120);
+window.addEventListener('pagehide',e=>{if(!e.persisted)sceneRenderer.dispose()});

@@ -24,7 +24,7 @@ export function renderAirportRoom({id,room,scene,T,g,box,disc,sphere,sign}){
   if(skin.roof!==false)c(lit,x+span*.5,top-.265,back+1.23,span*.84,.047,.071,true);
  }
  if(skin.rearWall!==false)c(color,cx,top-.23,back,w,.14,.20);
- const set=room.fixtures??[];
+ const set=room.fixtures??[],beltMarks=[];
  for(const item of set){
   const {x,z,type,label}=item;
   if(type==='counter'){
@@ -45,7 +45,7 @@ export function renderAirportRoom({id,room,scene,T,g,box,disc,sphere,sign}){
   for(let j=0;j<8;j++){
    const x=b.minX+(j+.5)*w/8;
    const mark=c(0xa9ced3,x,.10,(b.minZ+b.maxZ)/2,.08,.016,d*.78,true);
-   mark.userData.beltOrigin=x;mark.userData.belt=b;
+   mark.userData.beltOrigin=x;mark.userData.belt=b;beltMarks.push(mark);
   }
  }
  const texture=(w,h,paint)=>{
@@ -61,8 +61,8 @@ export function renderAirportRoom({id,room,scene,T,g,box,disc,sphere,sign}){
  }
  return {view(player,camera,dt,reduced,viewCamera){decor?.view?.(player,camera,dt,reduced,viewCamera);},lookout(t){decor?.replay?.(t);},setIslandName(name){decor?.setIslandName?.(name);},animate(t){
   decor?.animate?.(t);
-  for(const n of g.children){
-   const b=n.userData.belt;if(!b)continue;
+  for(const n of beltMarks){
+   const b=n.userData.belt;
    const span=b.maxX-b.minX,travel=n.userData.beltOrigin-b.minX+(b.dir??1)*(b.speed??1.8)*t;
    n.position.x=b.minX+travel-Math.floor(travel/span)*span;
   }

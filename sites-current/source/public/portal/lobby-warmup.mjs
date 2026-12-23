@@ -1,6 +1,6 @@
 // Download static entry assets into the normal browser HTTP cache. No
 // service worker, navigation interception, account requests or required wait.
-export const warmupRevision='213';
+export const warmupRevision='214';
 export function warmupPolicy({connection={},deviceMemory,pointerCoarse=false}={}){
  if(connection.saveData||['slow-2g','2g'].includes(connection.effectiveType))return 'off';
  if(connection.effectiveType==='3g'||(Number.isFinite(deviceMemory)&&deviceMemory<=2)||pointerCoarse)return 'light';
@@ -9,8 +9,8 @@ export function warmupPolicy({connection={},deviceMemory,pointerCoarse=false}={}
 export function safeWarmupPaths(manifest,revision=warmupRevision){
  if(manifest?.revision!==revision)return {airport:[],knowledge:[]};
  const airport=(Array.isArray(manifest.airportCore)?manifest.airportCore:[]).filter(path=>typeof path==='string'&&/^\/assets\/[A-Za-z0-9_-]+\.(?:js|css)$/.test(path)).slice(0,6);
- const allowed=new Set(['flight.css','flight.mjs','flight-rules.mjs','security-bank.mjs','runway-motion.mjs','runway-scene.mjs','race-client.mjs','auth-client.mjs','excel-bank.mjs','excel-template-data.mjs'].map(name=>'/portal/'+name+'?v='+revision));
- const knowledge=(Array.isArray(manifest.knowledgeCore)?manifest.knowledgeCore:[]).filter(path=>allowed.has(path)).slice(0,10);
+ const allowed=new Set(['flight.css','flight.mjs','flight-renderer.mjs','flight-rules.mjs','security-bank.mjs','runway-motion.mjs','runway-scene.mjs','race-client.mjs','auth-client.mjs','excel-bank.mjs','excel-template-data.mjs'].map(name=>'/portal/'+name+'?v='+revision));
+ const knowledge=(Array.isArray(manifest.knowledgeCore)?manifest.knowledgeCore:[]).filter(path=>allowed.has(path)).slice(0,11);
  return {airport:[...new Set(airport)],knowledge:[...new Set(knowledge)]};
 }
 export function createLobbyWarmup({fetcher=fetch,policy='full',signal,visible=()=>true,revision=warmupRevision}={}){

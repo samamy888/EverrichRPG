@@ -25,21 +25,23 @@ test('built release serves the game and only approved browser identities can vis
   return worker.fetch(new Request(app+route,{...opts,headers:h}),{DB,GOOGLE_CLIENT_ID:testGoogleClientId});
  };
  const home=await (await from('/')).text();
- assert.match(home,/知識庫 RPG/);assert.match(home,/airport.html/);assert.match(home,/canvas id="runwayCover"/);assert.equal((await from('/portal/lobby-cover.mjs?v=213')).status,200);assert.match((await from('/portal/airport-cover.webp')).headers.get('content-type'),/image\/webp/);assert.equal((await from('/knowledge.html')).status,200);
- const knowledgeHtml=await (await from('/knowledge.html')).text();assert.match(knowledgeHtml,/flight\.mjs\?v=213/);
- const script=await from('/portal/flight.mjs?v=213');assert.equal(script.status,200);assert.match(script.headers.get('cache-control'),/immutable/);assert.match(await script.text(),/movementKey/);
+ assert.match(home,/知識庫 RPG/);assert.match(home,/airport.html/);assert.match(home,/canvas id="runwayCover"/);assert.equal((await from('/portal/lobby-cover.mjs?v=214')).status,200);assert.match((await from('/portal/airport-cover.webp')).headers.get('content-type'),/image\/webp/);assert.equal((await from('/knowledge.html')).status,200);
+ const knowledgeHtml=await (await from('/knowledge.html')).text();assert.match(knowledgeHtml,/flight\.mjs\?v=214/);
+ const script=await from('/portal/flight.mjs?v=214');assert.equal(script.status,200);assert.match(script.headers.get('cache-control'),/immutable/);assert.match(await script.text(),/movementKey/);
  assert.match((await from('/portal/flight.mjs')).headers.get('cache-control'),/no-cache/);
- assert.match((await from('/portal/flight.mjs?v=212')).headers.get('cache-control'),/no-cache/);
- assert.match((await from('/portal/flight.mjs?v=213&other=1')).headers.get('cache-control'),/no-cache/);
+ assert.match((await from('/portal/flight.mjs?v=213')).headers.get('cache-control'),/no-cache/);
+ assert.match((await from('/portal/flight.mjs?v=214&other=1')).headers.get('cache-control'),/no-cache/);
  assert.match((await from('/')).headers.get('cache-control'),/no-cache/);
  assert.match((await from('/api/auth/status')).headers.get('cache-control'),/no-store/);
- const warmup=await from('/portal/warmup-manifest.json?v=213');
+ const warmup=await from('/portal/warmup-manifest.json?v=214');
  assert.equal(warmup.status,200);assert.match(warmup.headers.get('cache-control'),/immutable/);
- const preload=await warmup.json();assert.equal(preload.revision,'213');assert.equal(preload.airportCore.length,2);assert.equal(preload.knowledgeCore.length,10);
+ const preload=await warmup.json();assert.equal(preload.revision,'214');assert.equal(preload.airportCore.length,2);assert.equal(preload.knowledgeCore.length,11);
  for(const path of [...preload.airportCore,...preload.knowledgeCore]){const asset=await from(path);assert.equal(asset.status,200,path);assert.match(asset.headers.get('cache-control'),/immutable/);}
 
- const motion=await from('/portal/runway-motion.mjs?v=213');assert.equal(motion.status,200);assert.match(await motion.text(),/KeyW/);
- const scene=await from('/portal/runway-scene.mjs?v=213');assert.equal(scene.status,200);assert.match(await scene.text(),/drawRunway3D/);
+ assert.ok(!preload.knowledgeCore.some(p=>p.includes('flight-gpu')));
+ const gpu=await from('/portal/flight-gpu.mjs?v=214');assert.equal(gpu.status,200);assert.match(gpu.headers.get('content-type'),/javascript/);assert.match(gpu.headers.get('cache-control'),/immutable/);
+ const motion=await from('/portal/runway-motion.mjs?v=214');assert.equal(motion.status,200);assert.match(await motion.text(),/KeyW/);
+ const scene=await from('/portal/runway-scene.mjs?v=214');assert.equal(scene.status,200);assert.match(await scene.text(),/drawRunway3D/);
  const html=await (await from('/airport.html')).text();
  assert.ok(html.includes(readFileSync(new URL('../airport.html',import.meta.url),'utf8').match(/v[0-9]+\.[0-9]+/)[0]));assert.match(html,/weatherLabel/);
  const path=html.match(/src="\.\/(assets\/[^"]+\.js)"/)[1];

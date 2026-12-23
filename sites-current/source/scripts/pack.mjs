@@ -20,5 +20,5 @@ const revision=home.match(/hub\.css\?v=(\d+)/)?.[1];
 if(!revision)throw new Error('Lobby revision not found');
 const localAsset=path=>'/'+path.replace(/^\.\//,'');
 const airportCore=[localAsset(style[1]),localAsset(script[1])];
-const knowledgeCore=['flight.css','flight.mjs','flight-rules.mjs','security-bank.mjs','runway-motion.mjs','runway-scene.mjs','race-client.mjs','auth-client.mjs','excel-bank.mjs','excel-template-data.mjs'].map(name=>'/portal/'+name+'?v='+revision);
+const knowledgeCore=['flight.css','flight.mjs','flight-renderer.mjs','flight-rules.mjs','security-bank.mjs','runway-motion.mjs','runway-scene.mjs','race-client.mjs','auth-client.mjs','excel-bank.mjs','excel-template-data.mjs'].map(name=>'/portal/'+name+'?v='+revision);
 await writeFile(resolve(dist,'portal/warmup-manifest.json'),JSON.stringify({revision,airportCore,knowledgeCore}));

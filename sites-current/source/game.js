@@ -1,3 +1,5 @@
+import {batchStaticFloors,disposeStaticFloorBatches,markStaticFloor} from './engine/static-floor-batch.js';
+import {createRenderQuality} from './engine/render-quality.js';
 import {tpeLegacyMrtZone,tpeMrtOrigin} from './airports/taoyuan-transport.js';
 import {t1Curb} from './airports/taoyuan-t1-curb.js';
 import {districtMapOptions,mapDistrictTrip} from './district-travel.js';
@@ -506,7 +508,7 @@ function buildTerminal(){
   box(g,0x566b77,0,-.46,0,22,.75,15);
   for(let ix=0;ix<10;ix++)for(let iz=0;iz<7;iz++){
     const tones=[0xb6c2c4,0xbcc8c8,0xb1bfc2,0xc1cacc,0xb8c4c7];const x=-9+ix*2,z=-6+iz*2;
-    box(g,tones[(ix*7+iz*11)%tones.length],x,-.052,z,1.984,.104,1.984);
+    markStaticFloor(box(g,tones[(ix*7+iz*11)%tones.length],x,-.052,z,1.984,.104,1.984));
   }
   // The edge of the ceiling is cut away to keep the player readable.
   if(legacyArt)for(let i=0;i<32;i++){
@@ -615,7 +617,7 @@ function buildGateWalk(){
   box(g,0x58707a,0,-.42,0,30,.74,11);
   for(let ix=0;ix<15;ix++)for(let iz=0;iz<5;iz++){
     const tones=[0xbfc9cc,0xc6cfd0,0xb7c3c7];
-    box(g,tones[(ix*4+iz*5)%3],-14+ix*2,-.052,-4+iz*2,1.985,.104,1.985);
+    markStaticFloor(box(g,tones[(ix*4+iz*5)%3],-14+ix*2,-.052,-4+iz*2,1.985,.104,1.985));
   }
   const gmat=mat.get('glass')||new T.MeshPhysicalMaterial({color:0x8cbbc8,transparent:true,opacity:.19,roughness:.42,depthWrite:false});
   mat.set('glass',gmat);
@@ -733,6 +735,7 @@ function start(zone,portal=false,walkArrival=null){
   if(!keepAtrium){
    art?.dispose?.();art=null;
    stage.traverse(o=>{if(/^(A ·|C ·|DAY ·|PHOTO ·|KIT ·)/.test(o.parent?.name??''))return;if(o.material?.map){o.material.map.dispose();o.material.dispose();o.geometry.dispose()}else if(o.name==='門側玻璃'){o.material.dispose();o.geometry.dispose()}else if(o.material&&o.material===mat.get('glass'))o.geometry.dispose()});
+   disposeStaticFloorBatches(stage);
    stage.clear();
   }
   mirrorOpen=false;ride=null;mode=zone;presenceWalking=false;livePlayers.switchRoom();resetShopStick();shopLookKeys.clear();shopCamera=baseShopView(zone,isNorth(zone));shopViewHud();
@@ -850,6 +853,7 @@ function start(zone,portal=false,walkArrival=null){
   else mini.setZone(region(zone),activePoints(zone),isA(zone)?[...aRailBlocks,...aSeatBlocks]:isB(zone)?bBlocks:zone==='t2hall'?tpeHallBlocks:zone==='t1hall'?t1HallBlocks:zone==='atrium'?[...blockedAreas(zone),escalatorFootprint,...(refined?atriumObjects:[])]:zone==='terminal'&&photoT2?[...blockedAreas(zone),t2RetailIsland]:zone==='gateWalk'&&beautyArt?[...blockedAreas(zone),...(t2WingSpace[zone]?.blocks??[]),...(c5Street?c5StreetBlocks:beautyBlocks)]:zone==='dPier'&&fullArt?[...dFurniture,...t2WingSpace.dPier.blocks]:blockedAreas(zone),placeTitle(zone),isB(zone)?belt:zone==='dPier'&&fullArt?dBelt:null);
   const northSeats=isNorth(zone)?northGates.flatMap(b=>[-13.2,-9.30,10.4,14.4].flatMap(dx=>[-11.8,-8.9].flatMap(z=>Array.from({length:4},(_,i)=>({x:b.x+dx+i*.63,z,y:.535,yaw:0}))))):[];
   seatFixtures=buildSeatFixtures(T,stage,region(zone),(x,z)=>moveBlocked(zone,x,z),northSeats);
+  batchStaticFloors(T,stage);
   moveMini();fitCamera?.();
 }
 const travelContext=()=>({khhDepartureProgress});
@@ -2256,10 +2260,32 @@ async function boot(){
   }else{backend='unavailable';syncAutomaticPresence();coach.stop();ui.loading.hidden=false;ui.loading.textContent='繪圖裝置已中斷，請重新整理頁面';}
  };
  await r.init();
- const fit=fitCamera=()=>{const w=ui.view.clientWidth,h=ui.view.clientHeight,aspect=w/h,half=(aspect<.92?Math.min(13,6.1/aspect):Math.max(6.85,Math.min(11,8.7/aspect)))*(isNorth(mode)?1.36:mode===departureHub?1.14:1);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();eyeCamera.aspect=aspect;eyeCamera.fov=mode===starterIslandId?starterEyeFov(aspect):68;eyeCamera.updateProjectionMatrix();r.setPixelRatio(Math.min(devicePixelRatio||1,touchControl.matches?1.35:1.5));r.setSize(w,h);};
+ const quality=createRenderQuality({deviceRatio:devicePixelRatio||1,mobile:touchControl.matches});
+ const perfEnabled=flags.get('perf')==='1';
+ const perfHud=perfEnabled?document.createElement('output'):null;
+ if(perfHud){
+  perfHud.id='airportPerf';perfHud.setAttribute('aria-hidden','true');
+  Object.assign(perfHud.style,{position:'fixed',top:'max(4px,env(safe-area-inset-top))',left:'50%',transform:'translateX(-50%)',zIndex:'2000',background:'#071e2add',color:'#e8f9ff',font:'10px/1.4 monospace',padding:'3px 7px',borderRadius:'5px',pointerEvents:'none',whiteSpace:'nowrap'});
+  perfHud.textContent='3D 效能取樣中…';document.body.append(perfHud);
+ }
+ const fit=fitCamera=()=>{const w=ui.view.clientWidth,h=ui.view.clientHeight,aspect=w/h,half=(aspect<.92?Math.min(13,6.1/aspect):Math.max(6.85,Math.min(11,8.7/aspect)))*(isNorth(mode)?1.36:mode===departureHub?1.14:1);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();eyeCamera.aspect=aspect;eyeCamera.fov=mode===starterIslandId?starterEyeFov(aspect):68;eyeCamera.updateProjectionMatrix();r.setPixelRatio(quality.configure(devicePixelRatio||1,touchControl.matches));r.setSize(w,h);quality.resetSample();};
  ui.view.append(r.domElement);fit();addEventListener('resize',fit);
  backend=r.backend.isWebGPUBackend?'WebGPU':'WebGL 2';ui.renderer.textContent=backend;document.body.dataset.renderer=backend;syncStarterCoach();
- let prev=performance.now();r.setAnimationLoop(now=>{tick(Math.min(.05,Math.max(0,(now-prev)/1000)));prev=now;r.render(scene,renderCamera());});
+ let prev=performance.now();
+ document.addEventListener('visibilitychange',()=>{quality.resetSample();prev=performance.now();});
+ r.setAnimationLoop(now=>{
+  const elapsed=now-prev;prev=now;
+  tick(Math.min(.05,Math.max(0,elapsed/1000)));
+  r.render(scene,renderCamera());
+  if(document.hidden||!ui.loading.hidden||ride||passage){quality.resetSample();return;}
+  const stats=quality.sample(elapsed);
+  if(stats?.changed)r.setPixelRatio(stats.ratio);
+  if(perfEnabled&&stats){
+   const draws=r.info?.render?.drawCalls;
+   Object.assign(document.body.dataset,{perfFps:stats.fps.toFixed(1),perfMs:stats.meanMs.toFixed(1),perfRatio:stats.ratio.toFixed(2),perfDraws:Number.isFinite(draws)?String(draws):'n/a'});
+   perfHud.textContent=`${stats.fps.toFixed(1)} FPS · ${stats.meanMs.toFixed(1)} ms · DPR ${stats.ratio.toFixed(2)} · Draw ${Number.isFinite(draws)?draws:'—'}`;
+  }
+ });
  tick(0);r.render(scene,renderCamera());ui.loading.hidden=true;
  syncAutomaticPresence();
 }

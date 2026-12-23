@@ -4,10 +4,11 @@
   "description": "Independent 3D preview for EverrichRPG",
   "scripts": {
     "dev": "vite",
-    "build": "vite build --base=./ && node scripts/pack.mjs && node scripts/build-map-comparison.mjs"
+    "build": "vite build --base=./ && node scripts/pack.mjs && node scripts/build-map-comparison.mjs && node scripts/build-flight-gpu.mjs"
   },
   "type": "module",
   "devDependencies": {
+    "esbuild": "0.28.2",
     "three": "0.183.2",
     "vite": "7.3.8"
   },

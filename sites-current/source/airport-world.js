@@ -1,3 +1,4 @@
+import {markStaticFloor} from './engine/static-floor-batch.js';
 import {tpeA12,tpeA13,tpeMrtBounds} from './airports/taoyuan-transport.js';
 import {tpeMrtRooms} from './airports/taoyuan-mrt-art.js';
 import {t1PublicB1,t1PublicB2,t1Public4F} from './airports/taoyuan-t1-public-levels.js';
@@ -75,7 +76,7 @@ export function buildAirportZone(id,{g,scene,T,box,sphere,disc,cone,sign,person,
  box(g,0x526771,0,-.39,0,22,.66,12);
  for(let x=-10;x<=10;x+=2)for(let z=-5;z<=5;z+=2){
   const c=new T.Color(floor).multiplyScalar(((x+z)%4===1)?1:.92);
-  box(g,c.getHex(),x,-.047,z,1.982,.094,1.981);
+  markStaticFloor(box(g,c.getHex(),x,-.047,z,1.982,.094,1.981));
  }
  // Waterfall glass and wayfinding frame.
  if(!openDeck)for(let i=0;i<=10;i++){
@@ -140,7 +141,7 @@ export function buildAirportZone(id,{g,scene,T,box,sphere,disc,cone,sign,person,
   const far=dPierLayout.bounds.maxZ,near=5.91;
   box(g,0x526771,0,-.39,(near+far)/2,22,.66,far-near+.38);
   for(let x=-10;x<=10;x+=2)for(const [a,b] of [[near,7.02],[7.02,far+.20]])
-   box(g,(x+10)%4?0xc3cac7:0xd1d5d0,x,-.036,(a+b)/2,1.985,.067,b-a);
+   markStaticFloor(box(g,(x+10)%4?0xc3cac7:0xd1d5d0,x,-.036,(a+b)/2,1.985,.067,b-a));
   if(fullArt){
    for(const x of [-5.6,0,5.6])box(g,0xece4d7,x,.025,-4.24,5.42,.046,1.93);
    bench(9.08,-4.30,0x526f73);

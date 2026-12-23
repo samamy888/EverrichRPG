@@ -1,7 +1,7 @@
 // Real polygonal 3D world, rendered with a small CPU perspective pipeline.
 // This avoids requiring GPU/WebGL support (including on older phones). Model
 // coordinates, gate hit positions and camera are all in the same world space.
-import {laneCenter,runway} from './runway-motion.mjs?v=213';
+import {laneCenter,runway} from './runway-motion.mjs?v=214';
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
@@ -206,3 +206,11 @@ export function drawRunway3D(ctx,width,height,{motion,phase,flight,selected,road
  for(const f of visible){ctx.globalAlpha=f.opacity;ctx.beginPath();f.ps.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();ctx.fillStyle=f.fill;ctx.fill();if(f.outline&&f.fill.startsWith('rgb')){ctx.strokeStyle=f.fill;ctx.lineWidth=.42;ctx.stroke()}}ctx.globalAlpha=1;
  for(const s of gate.signs){const p=proj(s.p);if(p.depth<.3)continue;ctx.globalAlpha=s.opacity??1;const size=clamp(240/p.depth,12,32);ctx.font='900 '+size+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#183348';ctx.fillText(s.text,p.x,p.y);}ctx.globalAlpha=1;
 }
+
+// Immutable source geometry shared by the CPU fallback and GPU renderer.
+// The latter uploads triangulated faces once, then only changes transforms.
+export const runwayModelAssets=Object.freeze({
+ aircraft:planeModel,sideTiles:sideTemplates,tower:controlTower,
+ camera:Object.freeze({eye,forward,up,near:.35,far:600}),
+ gate:count=>gateMeshes(0,count),shade:staticShade,
+});
