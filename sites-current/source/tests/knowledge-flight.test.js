@@ -62,7 +62,7 @@ test('WASD remains usable with Chinese IME and short key taps, plus arrow fallba
 });
 test('main portal entry points use revision-pinned modules and styles; worker prevents stale cache',()=>{
  const html=readFileSync(new URL('../public/knowledge.html',import.meta.url),'utf8'),script=readFileSync(new URL('../public/portal/flight.mjs',import.meta.url),'utf8'),worker=readFileSync(new URL('../scripts/build-sites-worker.mjs',import.meta.url),'utf8');
- assert.match(html,/flight\.css\?v=207/);assert.match(html,/flight\.mjs\?v=207/);assert.match(script,/runway-motion\.mjs\?v=207/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
+ assert.match(html,/flight\.css\?v=208/);assert.match(html,/flight\.mjs\?v=208/);assert.match(script,/runway-motion\.mjs\?v=208/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
 });
 import {gateSeconds,secondsUntilGate} from '../public/portal/runway-motion.mjs';
 import {aircraftPolygonCount,worldPosition,projectWorld} from '../public/portal/runway-scene.mjs';
@@ -105,4 +105,22 @@ test('S makes room to steer but cannot stall gate progression indefinitely; no v
  assert.ok(state.crossed);assert.ok(elapsed>5.2&&elapsed<7);
  const html=readFileSync(new URL('../public/knowledge.html',import.meta.url),'utf8');
  assert.doesNotMatch(html,/id="timer"|id="timeFill"|距離答案門剩餘秒數/);
+});
+
+test('fixed runway camera: S brings plane toward screen without translating world landmarks',()=>{
+ const imageSize=[1363,936],initial=freshRunway();
+ let rear=initial;for(let i=0;i<50;i++)rear=nextGate(rear,{y:1,dt:.01,speed:100,count:3});
+ const a=worldPosition(initial),b=worldPosition(rear);
+ assert.ok(b.z>a.z);
+ // Aircraft center moves downward and grows nearer after S.
+ const before=projectWorld([a.x,1,a.z],...imageSize),after=projectWorld([b.x,1,b.z],...imageSize);
+ assert.ok(after.y>before.y+30);assert.ok(after.depth<before.depth);
+ const scene=readFileSync(new URL('../public/portal/runway-scene.mjs',import.meta.url),'utf8');
+ assert.match(scene,/const proj=p=>projectWorld\(p,width,height\)/);
+ assert.doesNotMatch(scene,/cameraFollow/);
+ // At the rear and either side, the outer wing remains in the viewport.
+ for(const [w,h] of [[1363,936],[940,600],[375,575]])for(const side of [-1,1]){
+  const wing=projectWorld([side*(runway.maxX*9+2.85),.8,b.z+.61],w,h);
+  assert.ok(wing.x>=0&&wing.x<=w&&wing.y>=0&&wing.y<=h,JSON.stringify({w,h,wing}));
+ }
 });

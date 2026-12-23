@@ -1,6 +1,6 @@
 // Normalized runway coordinates: x=-1/+1 at edges, depth=0 at horizon,
 // depth=1 at the near edge. The aircraft and gates share the projection.
-export const runway=Object.freeze({spawn:.22,centerDepth:.77,maxDepth:.91,maxX:.92,steer:1.26,foreAft:.36,gateWidth:.88});
+export const runway=Object.freeze({spawn:.22,centerDepth:.77,maxDepth:.88,maxX:.92,steer:1.26,foreAft:.36,gateWidth:.88});
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 export const laneCenter=(index,count)=>(index+.5)*2/count-1;
 export function gateSelection(x,count){
@@ -33,13 +33,13 @@ export function nextGate(state,{x=0,y=0,dt,speed,count,index=0}){
 export const freshRunway=()=>({x:0,depth:runway.centerDepth,gate:runway.spawn,backLimit:runway.maxDepth});
 // Spawn each upcoming gate a full question-distance ahead of the aircraft.
 export function prepareNextGate(state){
- return {...state,gate:state.depth-(runway.centerDepth-runway.spawn),backLimit:state.depth+(runway.maxDepth-runway.centerDepth),crossed:false,choice:null};
+ return {...state,gate:state.depth-(runway.centerDepth-runway.spawn),backLimit:runway.maxDepth,crossed:false,choice:null};
 }
 // Ease the local coordinate system back toward the camera during the brief
 // post-crossing animation. Translate both plane and gate by the same amount.
 export function recenterRunway(state,dt){
  const shift=(runway.centerDepth-state.depth)*(1-Math.exp(-8*clamp(dt,0,.1)));
- return {...state,depth:state.depth+shift,gate:state.gate+shift,backLimit:(state.backLimit??runway.maxDepth)+shift};
+ return {...state,depth:state.depth+shift,gate:state.gate+shift,backLimit:runway.maxDepth};
 }
 
 // Use the physical key regardless of IME, keyboard layout, or Caps Lock.
