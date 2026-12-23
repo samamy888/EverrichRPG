@@ -1,7 +1,7 @@
 // Real polygonal 3D world, rendered with a small CPU perspective pipeline.
 // This avoids requiring GPU/WebGL support (including on older phones). Model
 // coordinates, gate hit positions and camera are all in the same world space.
-import {laneCenter,runway} from './runway-motion.mjs?v=206';
+import {laneCenter,runway} from './runway-motion.mjs?v=207';
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
@@ -112,7 +112,10 @@ function sceneObjects(scroll){
 export function drawRunway3D(ctx,width,height,{motion,phase,flight,selected,roadOffset,bank=0,outcomeTime=0}){
  if(width<=0||height<=0)return;
  const sky=ctx.createLinearGradient(0,0,0,height*.55);sky.addColorStop(0,'#5f9fc9');sky.addColorStop(.7,'#bbe1eb');sky.addColorStop(1,'#f2e7c7');ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
- const proj=p=>projectWorld(p,width,height);
+ // Chase camera follows most longitudinal movement; W still visibly
+ // advances the aircraft and physically closes the gap to the gate.
+ const cameraFollow=(motion.depth-runway.centerDepth)*45*.65;
+ const proj=p=>projectWorld([p[0],p[1],p[2]-cameraFollow],width,height);
  function polygon(points,fill){
   const vertices=points.map(proj);if(vertices.some(v=>v.depth<.3||!Number.isFinite(v.x)))return;
   ctx.beginPath();vertices.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();return vertices;

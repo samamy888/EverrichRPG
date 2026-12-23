@@ -1,6 +1,6 @@
 // Normalized runway coordinates: x=-1/+1 at edges, depth=0 at horizon,
 // depth=1 at the near edge. The aircraft and gates share the projection.
-export const runway=Object.freeze({spawn:.22,centerDepth:.77,minDepth:.68,maxDepth:.85,maxX:.92,steer:1.26,foreAft:.21,gateWidth:.88});
+export const runway=Object.freeze({spawn:.22,centerDepth:.77,maxDepth:.91,maxX:.92,steer:1.26,foreAft:.36,gateWidth:.88});
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 export const laneCenter=(index,count)=>(index+.5)*2/count-1;
 export function gateSelection(x,count){
@@ -20,16 +20,27 @@ export const secondsUntilGate=(state,speed,index=0)=>Math.max(0,(state.depth-sta
 export function nextGate(state,{x=0,y=0,dt,speed,count,index=0}){
  const t=clamp(dt,0,.1),previousDistance=state.depth-state.gate;
  const lateral=clamp(state.x+clamp(x,-1,1)*runway.steer*t,-runway.maxX,runway.maxX);
- const depth=clamp(state.depth+clamp(y,-1,1)*runway.foreAft*t,runway.minDepth,runway.maxDepth);
+ // W has no front clamp: the next answer gate is the crossing plane.
+ const depth=Math.min(state.backLimit??runway.maxDepth,state.depth+clamp(y,-1,1)*runway.foreAft*t);
  const gate=state.gate+gateRate(speed,index)*t;
  // Swept intersection prevents high-speed frames skipping a gate. Resolve x
  // at the crossing instant rather than at the end of the input frame.
  const distance=depth-gate,crossed=previousDistance>0&&distance<=0;
  const fraction=crossed?previousDistance/(previousDistance-distance):1;
  const hitX=state.x+(lateral-state.x)*fraction;
- return {x:lateral,depth,gate,crossed,choice:crossed?gateSelection(hitX,count):null};
+ return {...state,x:lateral,depth,gate,crossed,choice:crossed?gateSelection(hitX,count):null};
 }
-export const freshRunway=()=>({x:0,depth:runway.centerDepth,gate:runway.spawn});
+export const freshRunway=()=>({x:0,depth:runway.centerDepth,gate:runway.spawn,backLimit:runway.maxDepth});
+// Spawn each upcoming gate a full question-distance ahead of the aircraft.
+export function prepareNextGate(state){
+ return {...state,gate:state.depth-(runway.centerDepth-runway.spawn),backLimit:state.depth+(runway.maxDepth-runway.centerDepth),crossed:false,choice:null};
+}
+// Ease the local coordinate system back toward the camera during the brief
+// post-crossing animation. Translate both plane and gate by the same amount.
+export function recenterRunway(state,dt){
+ const shift=(runway.centerDepth-state.depth)*(1-Math.exp(-8*clamp(dt,0,.1)));
+ return {...state,depth:state.depth+shift,gate:state.gate+shift,backLimit:(state.backLimit??runway.maxDepth)+shift};
+}
 
 // Use the physical key regardless of IME, keyboard layout, or Caps Lock.
 export function movementKey(event){
@@ -41,5 +52,5 @@ export function movementKey(event){
 export function tapMotion(state,key){
  const x=key==='a'||key==='arrowleft'?-.065:key==='d'||key==='arrowright'?.065:0;
  const y=key==='w'||key==='arrowup'?-.014:key==='s'||key==='arrowdown'?.014:0;
- return {...state,x:clamp(state.x+x,-runway.maxX,runway.maxX),depth:clamp(state.depth+y,runway.minDepth,runway.maxDepth)};
+ return {...state,x:clamp(state.x+x,-runway.maxX,runway.maxX),depth:Math.min(state.backLimit??runway.maxDepth,state.depth+y)};
 }

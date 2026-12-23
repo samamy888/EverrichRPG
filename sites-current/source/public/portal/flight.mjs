@@ -1,10 +1,10 @@
-import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=206';
-import {securityBank,securityGuide} from './security-bank.mjs?v=206';
-import {runway,laneCenter,gateSelection,nextGate,freshRunway,movementKey,tapMotion,secondsUntilGate,gateSeconds,gateRate} from './runway-motion.mjs?v=206';
-import {authStatus} from './auth-client.mjs?v=206';
-import {raceApi,createRaceClient} from './race-client.mjs?v=206';
-import {importExcelBank,downloadExcelTemplate,excelMaxBytes} from './excel-bank.mjs?v=206';
-import {drawRunway3D} from './runway-scene.mjs?v=206';
+import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=207';
+import {securityBank,securityGuide} from './security-bank.mjs?v=207';
+import {runway,laneCenter,gateSelection,nextGate,freshRunway,prepareNextGate,recenterRunway,movementKey,tapMotion,gateRate} from './runway-motion.mjs?v=207';
+import {authStatus} from './auth-client.mjs?v=207';
+import {raceApi,createRaceClient} from './race-client.mjs?v=207';
+import {importExcelBank,downloadExcelTemplate,excelMaxBytes} from './excel-bank.mjs?v=207';
+import {drawRunway3D} from './runway-scene.mjs?v=207';
 const $=id=>document.getElementById(id),canvas=$('runway'),ctx=canvas.getContext('2d');
 const show=(id,on)=>{$(id).hidden=!on};
 const node=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el};
@@ -39,8 +39,8 @@ function renderHUD(){
  $('roundDots').replaceChildren(...flight.questions.map((_,i)=>node('i',null,flight.answers[i]?(flight.answers[i].correct?'yes':'no'):'')));
 }
 function drawQuestion(){
- phase='question';motion={...motion,gate:runway.spawn};$('timer').classList.remove('urgent');selected=-1;show('status',false);show('questionPanel',true);show('answers',true);show('keyHint',true);$('pause').disabled=race.isActive();
- const q=flight.questions[flight.index];$('questionNumber').textContent='第 '+(flight.index+1)+' 題'+(q.category?' · '+q.category:'');$('question').textContent=q.question;$('timer').textContent=secondsUntilGate(motion,flight.speed,flight.index).toFixed(1)+' 秒';$('timeFill').style.width='100%';
+ phase='question';motion=prepareNextGate(motion);selected=-1;show('status',false);show('questionPanel',true);show('answers',true);show('keyHint',true);$('pause').disabled=race.isActive();
+ const q=flight.questions[flight.index];$('questionNumber').textContent='第 '+(flight.index+1)+' 題'+(q.category?' · '+q.category:'');$('question').textContent=q.question;
  $('answers').replaceChildren(...q.options.map((text,i)=>{const item=node('div',null,'gate-option');item.setAttribute('role','listitem');item.append(node('b',letters[i]),node('span',text));return item}));renderHUD();
 }
 function answer(choice){
@@ -154,13 +154,11 @@ function frame(now){
   const input=direction();bankAngle+=(input.x*-.15-bankAngle)*Math.min(1,dt*9);
   if(phase==='question'){
    motion=nextGate(motion,{...input,dt,speed:flight.speed,count:flight.questions[flight.index].options.length,index:flight.index});
-   const remaining=secondsUntilGate(motion,flight.speed,flight.index);const pct=Math.min(100,remaining/gateSeconds(flight.speed,flight.index)*100);
-   $('timer').textContent=remaining.toFixed(1)+' 秒';$('timeFill').style.width=pct+'%';$('timer').classList.toggle('urgent',remaining<1.2);
    const active=gateSelection(motion.x,flight.questions[flight.index].options.length);
    [...$('answers').children].forEach((el,i)=>el.classList.toggle('aimed',i===active));
    if(motion.crossed)answer(motion.choice);
   } else if(phase==='feedback'){
-   feedbackTime+=dt;motion=nextGate(motion,{...input,dt,speed:flight.speed,count:flight.answers.at(-1).options.length,index:Math.max(0,flight.index-1)});
+   feedbackTime+=dt;motion=nextGate(motion,{...input,dt,speed:flight.speed,count:flight.answers.at(-1).options.length,index:Math.max(0,flight.index-1)});motion=recenterRunway(motion,dt);
    if(feedbackTime>=.80){if(flight.outcome)endAnimation();else drawQuestion()}
   } else if(phase==='takeoff'){outcomeTime+=dt;if(outcomeTime>=2.2)review()}
   const target=phase==='intro'?45:phase==='result'||(phase==='takeoff'&&flight.outcome!=='success')?0:flight?.speed||45;

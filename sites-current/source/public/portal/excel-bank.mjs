@@ -1,7 +1,7 @@
 // Excel OOXML question banks: read only relevant worksheet data and never execute formulas.
 // Browser-native ZIP decompression; no network or third-party code needed.
-import {validateBank,rules} from './flight-rules.mjs?v=206';
-import {excelTemplateBase64} from './excel-template-data.mjs?v=206';
+import {validateBank,rules} from './flight-rules.mjs?v=207';
+import {excelTemplateBase64} from './excel-template-data.mjs?v=207';
 
 export const excelTemplateFilename='知識庫RPG_題庫範例.xlsx';
 export const excelMime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
