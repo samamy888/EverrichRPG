@@ -30,6 +30,15 @@ export function nextGate(state,{x=0,y=0,dt,speed,count,index=0}){
  const hitX=state.x+(lateral-state.x)*fraction;
  return {...state,x:lateral,depth,gate,crossed,choice:crossed?gateSelection(hitX,count):null};
 }
+// Passed gates must travel past the tail even if the player holds S.
+// This is a visual transit only; the answer was already scored at crossing.
+export const gateTailClearance=.08;
+export const gateCleared=state=>state.gate-state.depth>=gateTailClearance;
+export function advancePassedGate(state,input){
+ const next=nextGate(state,input),dt=clamp(input.dt,0,.1);
+ const passed=Math.max(0,state.gate-state.depth);
+ return {...next,gate:Math.max(next.gate,next.depth+passed+.24*dt),crossed:false,choice:null};
+}
 export const freshRunway=()=>({x:0,depth:runway.centerDepth,gate:runway.spawn,backLimit:runway.maxDepth});
 // Spawn each upcoming gate a full question-distance ahead of the aircraft.
 export function prepareNextGate(state){

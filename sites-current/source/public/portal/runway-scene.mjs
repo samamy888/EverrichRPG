@@ -1,7 +1,7 @@
 // Real polygonal 3D world, rendered with a small CPU perspective pipeline.
 // This avoids requiring GPU/WebGL support (including on older phones). Model
 // coordinates, gate hit positions and camera are all in the same world space.
-import {laneCenter,runway} from './runway-motion.mjs?v=208';
+import {laneCenter,runway} from './runway-motion.mjs?v=209';
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
@@ -63,10 +63,21 @@ export function projectWorld(point,width,height){
  const rel=sub(point,eye),d=dot(rel,forward),focal=Math.min(width*.53,height*.85);
  return {x:width/2+dot(rel,right)*focal/d,y:height*(width<681?.60:.54)-dot(rel,up)*focal/d,depth:d};
 }
+// The smallest (three-choice) aperture must be wider than the aircraft.
+export const gateGeometry=Object.freeze({laneSpan:18,widthFraction:.96,postWidth:.24,aircraftXScale:.89,nose:2.9,tail:2.38,gateThickness:.40});
+export const gateOpening=count=>gateGeometry.laneSpan/count*gateGeometry.widthFraction-2*gateGeometry.postWidth;
+export const aircraftWingspan=2*2.85*gateGeometry.aircraftXScale;
+export function gatePassOpacity(distance,phase){
+ // Fade the arcade threshold before the nose reaches any face, so no
+ // transparent portal membrane or post can be drawn through the fuselage.
+ if(phase==='feedback')return 0;
+ const t=clamp((distance-(gateGeometry.nose+gateGeometry.gateThickness+.15))/2.8,0,1);
+ return t*t*(3-2*t);
+}
 function transformPlane(pos,lift,bank,pitch){
  const cb=Math.cos(bank),sb=Math.sin(bank),cp=Math.cos(pitch),sp=Math.sin(pitch);
  return planeModel.map(f=>({...f,points:f.points.map(([x,y,z])=>{
-  const dy=y-.8,xx=x*cb-dy*sb,yy=x*sb+dy*cb;
+  const dy=y-.8,sx=x*gateGeometry.aircraftXScale,xx=sx*cb-dy*sb,yy=sx*sb+dy*cb;
   return [xx+pos.x,.8+yy*cp-z*sp+lift,yy*sp+z*cp+pos.z];
  })}));
 }
@@ -74,13 +85,12 @@ const colors=['#77d7ee','#f2c873','#c8a5f2'];
 function gateMeshes(gateZ,count,tones){
  const fs=[],signs=[];
  for(let i=0;i<count;i++){
-  const x=laneCenter(i,count)*9,width=18/count*runway.gateWidth,h=3.8,r=.15,c=tones?.[i]||colors[i];
+  const x=laneCenter(i,count)*9,width=gateGeometry.laneSpan/count*gateGeometry.widthFraction,h=3.8,r=gateGeometry.postWidth/2,c=tones?.[i]||colors[i];
   for(const s of [-1,1]){
-   fs.push(...box(x+s*(width/2-r),0,gateZ,.30,h,.36,c));
+   fs.push(...box(x+s*(width/2-r),0,gateZ,gateGeometry.postWidth,h,.36,c));
    fs.push(...box(x+s*(width/2-r),0,gateZ,.68,.14,.8,'#647b87'));
   }
   fs.push(...box(x,h-.36,gateZ,width,.48,.40,c,'#f1f8f6'));
-  fs.push(face([[x-width/2+.30,.15,gateZ],[x+width/2-.30,.15,gateZ],[x+width/2-.30,h-.38,gateZ],[x-width/2+.30,h-.38,gateZ]],c+'35',true));
   signs.push({p:[x,h-.12,gateZ+.26],text:'ABC'[i],c});
  }
  return {fs,signs};
@@ -137,7 +147,11 @@ export function drawRunway3D(ctx,width,height,{motion,phase,flight,selected,road
  if(phase==='question'||phase==='feedback'){
   const q=phase==='feedback'?flight.answers.at(-1):flight.questions[flight.index];
   const tone=phase==='feedback'?q.options.map((_,i)=>i===q.answer?'#73e0a1':i===selected?'#f18d83':colors[i]):undefined;
-  gate=gateMeshes(pos.gateZ,q.options.length,tone);
+  const opacity=gatePassOpacity(pos.z-pos.gateZ,phase);
+  if(opacity>0){
+   gate=gateMeshes(pos.gateZ,q.options.length,tone);
+   gate.fs=gate.fs.map(f=>({...f,opacity}));gate.signs=gate.signs.map(sign=>({...sign,opacity}));
+  }
  }
  const pitch=lift>0?.19:0;
  const faces=[...sceneObjects(roadOffset),...gate.fs,...transformPlane(pos,lift,bank,pitch)];
@@ -148,9 +162,9 @@ export function drawRunway3D(ctx,width,height,{motion,phase,flight,selected,road
   const normal=unit(cross(sub(f.points[1],f.points[0]),sub(f.points[2],f.points[0])));
   // Both sides visible; lighting depends on the face orientation.
   const light=.72+.28*Math.abs(dot(normal,sun));
-  visible.push({ps,fill:f.glow?f.c:shade(f.c,light),d:ps.reduce((s,v)=>s+v.depth,0)/ps.length});
+  visible.push({ps,opacity:f.opacity??1,fill:f.glow?f.c:shade(f.c,light),d:ps.reduce((s,v)=>s+v.depth,0)/ps.length});
  }
  visible.sort((a,b)=>b.d-a.d);
- for(const f of visible){ctx.beginPath();f.ps.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();ctx.fillStyle=f.fill;ctx.fill();if(f.fill.startsWith('rgb')){ctx.strokeStyle=f.fill;ctx.lineWidth=.42;ctx.stroke()}}
- for(const s of gate.signs){const p=proj(s.p);if(p.depth<.3)continue;const size=clamp(240/p.depth,12,32);ctx.font='900 '+size+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#183348';ctx.fillText(s.text,p.x,p.y);}
+ for(const f of visible){ctx.globalAlpha=f.opacity;ctx.beginPath();f.ps.forEach((v,i)=>i?ctx.lineTo(v.x,v.y):ctx.moveTo(v.x,v.y));ctx.closePath();ctx.fillStyle=f.fill;ctx.fill();if(f.fill.startsWith('rgb')){ctx.strokeStyle=f.fill;ctx.lineWidth=.42;ctx.stroke()}}ctx.globalAlpha=1;
+ for(const s of gate.signs){const p=proj(s.p);if(p.depth<.3)continue;ctx.globalAlpha=s.opacity??1;const size=clamp(240/p.depth,12,32);ctx.font='900 '+size+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#183348';ctx.fillText(s.text,p.x,p.y);}ctx.globalAlpha=1;
 }

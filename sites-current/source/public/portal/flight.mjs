@@ -1,10 +1,10 @@
-import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=208';
-import {securityBank,securityGuide} from './security-bank.mjs?v=208';
-import {runway,laneCenter,gateSelection,nextGate,freshRunway,prepareNextGate,recenterRunway,movementKey,tapMotion,gateRate} from './runway-motion.mjs?v=208';
-import {authStatus} from './auth-client.mjs?v=208';
-import {raceApi,createRaceClient} from './race-client.mjs?v=208';
-import {importExcelBank,downloadExcelTemplate,excelMaxBytes} from './excel-bank.mjs?v=208';
-import {drawRunway3D} from './runway-scene.mjs?v=208';
+import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=209';
+import {securityBank,securityGuide} from './security-bank.mjs?v=209';
+import {runway,laneCenter,gateSelection,nextGate,freshRunway,prepareNextGate,recenterRunway,advancePassedGate,gateCleared,movementKey,tapMotion,gateRate} from './runway-motion.mjs?v=209';
+import {authStatus} from './auth-client.mjs?v=209';
+import {raceApi,createRaceClient} from './race-client.mjs?v=209';
+import {importExcelBank,downloadExcelTemplate,excelMaxBytes} from './excel-bank.mjs?v=209';
+import {drawRunway3D} from './runway-scene.mjs?v=209';
 const $=id=>document.getElementById(id),canvas=$('runway'),ctx=canvas.getContext('2d');
 const show=(id,on)=>{$(id).hidden=!on};
 const node=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el};
@@ -158,8 +158,8 @@ function frame(now){
    [...$('answers').children].forEach((el,i)=>el.classList.toggle('aimed',i===active));
    if(motion.crossed)answer(motion.choice);
   } else if(phase==='feedback'){
-   feedbackTime+=dt;motion=nextGate(motion,{...input,dt,speed:flight.speed,count:flight.answers.at(-1).options.length,index:Math.max(0,flight.index-1)});motion=recenterRunway(motion,dt);
-   if(feedbackTime>=.80){if(flight.outcome)endAnimation();else drawQuestion()}
+   feedbackTime+=dt;motion=advancePassedGate(motion,{...input,dt,speed:flight.speed,count:flight.answers.at(-1).options.length,index:Math.max(0,flight.index-1)});if(gateCleared(motion))motion=recenterRunway(motion,dt);
+   if(feedbackTime>=.80&&gateCleared(motion)){if(flight.outcome)endAnimation();else drawQuestion()}
   } else if(phase==='takeoff'){outcomeTime+=dt;if(outcomeTime>=2.2)review()}
   const target=phase==='intro'?45:phase==='result'||(phase==='takeoff'&&flight.outcome!=='success')?0:flight?.speed||45;
   visualSpeed+=(target-visualSpeed)*Math.min(1,dt*3);

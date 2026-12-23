@@ -10,7 +10,7 @@ test('timeout counts as a mistake, invalid choice does not advance',()=>{const f
 test('question bank import handles separate sources, 2 or 3 answers and avoids malformed records',()=>{const q={question:'test',options:['A','B'],answer:0,explanation:'sample',source:'doc'};assert.equal(validateBank({questions:Array(8).fill(q)}).length,8);assert.throws(()=>validateBank([q]));assert.throws(()=>validateBank(Array(8).fill({...q,answer:3})));assert.throws(()=>validateBank(Array(8).fill({...q,source:''})));assert.equal(validateBank(JSON.parse(readFileSync(new URL('../public/portal/example-bank.json',import.meta.url)))).length,8)});
 test('lobby offers both games while airport keeps original game entry and save key',()=>{const home=readFileSync(new URL('../index.html',import.meta.url),'utf8');assert.match(home,/href=".\/airport.html"/);assert.match(home,/href=".\/knowledge.html"/);const airport=readFileSync(new URL('../airport.html',import.meta.url),'utf8');assert.match(airport,/src=".\/game.js"/);assert.match(airport,/回遊戲大廳/);const game=readFileSync(new URL('../game.js',import.meta.url),'utf8');assert.match(game,/everrich-webgpu-demo-v1/);});
 
-import {runway,laneCenter,gateSelection,nextGate,freshRunway,prepareNextGate,recenterRunway} from '../public/portal/runway-motion.mjs';
+import {runway,laneCenter,gateSelection,nextGate,freshRunway,prepareNextGate,recenterRunway,advancePassedGate,gateCleared,gateTailClearance} from '../public/portal/runway-motion.mjs';
 test('all two and three lane gate centers resolve to distinct answers and gaps miss',()=>{
  for(const n of [2,3])for(let i=0;i<n;i++)assert.equal(gateSelection(laneCenter(i,n),n),i);
  assert.equal(gateSelection(0,2),null);assert.equal(gateSelection(1/3,3),null);
@@ -62,10 +62,10 @@ test('WASD remains usable with Chinese IME and short key taps, plus arrow fallba
 });
 test('main portal entry points use revision-pinned modules and styles; worker prevents stale cache',()=>{
  const html=readFileSync(new URL('../public/knowledge.html',import.meta.url),'utf8'),script=readFileSync(new URL('../public/portal/flight.mjs',import.meta.url),'utf8'),worker=readFileSync(new URL('../scripts/build-sites-worker.mjs',import.meta.url),'utf8');
- assert.match(html,/flight\.css\?v=208/);assert.match(html,/flight\.mjs\?v=208/);assert.match(script,/runway-motion\.mjs\?v=208/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
+ assert.match(html,/flight\.css\?v=209/);assert.match(html,/flight\.mjs\?v=209/);assert.match(script,/runway-motion\.mjs\?v=209/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
 });
 import {gateSeconds,secondsUntilGate} from '../public/portal/runway-motion.mjs';
-import {aircraftPolygonCount,worldPosition,projectWorld} from '../public/portal/runway-scene.mjs';
+import {aircraftPolygonCount,worldPosition,projectWorld,gateGeometry,gateOpening,aircraftWingspan,gatePassOpacity} from '../public/portal/runway-scene.mjs';
 test('round progression shortens actual gate crossing time from five seconds to about three',()=>{
  for(const speed of [72,100,324]){
   let previous=Infinity;
@@ -123,4 +123,27 @@ test('fixed runway camera: S brings plane toward screen without translating worl
   const wing=projectWorld([side*(runway.maxX*9+2.85),.8,b.z+.61],w,h);
   assert.ok(wing.x>=0&&wing.x<=w&&wing.y>=0&&wing.y<=h,JSON.stringify({w,h,wing}));
  }
+});
+
+test('all answer gates have a clear aperture wider than the aircraft and fade before nose contact',()=>{
+ for(const count of [2,3])assert.ok(gateOpening(count)>aircraftWingspan+.2);
+ assert.equal(gatePassOpacity(10,'question'),1);
+ assert.ok(gatePassOpacity(5,'question')>0&&gatePassOpacity(5,'question')<1);
+ assert.equal(gatePassOpacity(gateGeometry.nose+gateGeometry.gateThickness,'question'),0);
+ assert.equal(gatePassOpacity(-1,'feedback'),0);
+ const scene=readFileSync(new URL('../public/portal/runway-scene.mjs',import.meta.url),'utf8');
+ assert.doesNotMatch(scene,/c\+'35'/);
+});
+test('tail transit is monotonic even holding S immediately after scoring; next row waits for full clearance',()=>{
+ let state={...freshRunway(),gate:runway.centerDepth};
+ for(let i=0;i<80;i++){
+  const old=state.gate-state.depth;
+  state=advancePassedGate(state,{y:1,dt:.01,speed:100,count:3});
+  assert.ok(state.gate-state.depth>=old);assert.equal(state.crossed,false);
+  if(gateCleared(state))state=recenterRunway(state,.01);
+ }
+ assert.ok(gateCleared(state));assert.ok(state.gate-state.depth>=gateTailClearance);
+ const next=prepareNextGate(state);assert.ok(next.depth-next.gate>.5);
+ const app=readFileSync(new URL('../public/portal/flight.mjs',import.meta.url),'utf8');
+ assert.match(app,/feedbackTime>=\.80&&gateCleared\(motion\)/);
 });
