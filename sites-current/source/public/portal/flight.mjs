@@ -1,10 +1,10 @@
-import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=210';
-import {securityBank,securityGuide} from './security-bank.mjs?v=210';
-import {runway,laneCenter,gateSelection,nextGate,freshRunway,prepareNextGate,recenterRunway,advancePassedGate,gateCleared,movementKey,tapMotion,gateRate} from './runway-motion.mjs?v=210';
-import {authStatus} from './auth-client.mjs?v=210';
-import {raceApi,createRaceClient} from './race-client.mjs?v=210';
-import {importExcelBank,downloadExcelTemplate,excelMaxBytes} from './excel-bank.mjs?v=210';
-import {drawRunway3D,roadScrollCycle} from './runway-scene.mjs?v=210';
+import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=211';
+import {securityBank,securityGuide} from './security-bank.mjs?v=211';
+import {runway,laneCenter,gateSelection,nextGate,freshRunway,prepareNextGate,recenterRunway,advancePassedGate,gateCleared,movementKey,tapMotion,gateRate} from './runway-motion.mjs?v=211';
+import {authStatus} from './auth-client.mjs?v=211';
+import {raceApi,createRaceClient} from './race-client.mjs?v=211';
+import {importExcelBank,downloadExcelTemplate,excelMaxBytes} from './excel-bank.mjs?v=211';
+import {drawRunway3D,roadScrollCycle} from './runway-scene.mjs?v=211';
 const $=id=>document.getElementById(id),canvas=$('runway'),ctx=canvas.getContext('2d');
 const show=(id,on)=>{$(id).hidden=!on};
 const node=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el};

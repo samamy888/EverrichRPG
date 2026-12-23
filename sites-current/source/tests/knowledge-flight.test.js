@@ -62,7 +62,7 @@ test('WASD remains usable with Chinese IME and short key taps, plus arrow fallba
 });
 test('main portal entry points use revision-pinned modules and styles; worker prevents stale cache',()=>{
  const html=readFileSync(new URL('../public/knowledge.html',import.meta.url),'utf8'),script=readFileSync(new URL('../public/portal/flight.mjs',import.meta.url),'utf8'),worker=readFileSync(new URL('../scripts/build-sites-worker.mjs',import.meta.url),'utf8');
- assert.match(html,/flight\.css\?v=210/);assert.match(html,/flight\.mjs\?v=210/);assert.match(script,/runway-motion\.mjs\?v=210/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
+ assert.match(html,/flight\.css\?v=211/);assert.match(html,/flight\.mjs\?v=211/);assert.match(script,/runway-motion\.mjs\?v=211/);assert.match(worker,/path\.startsWith\('\/portal\/'\)\?'no-cache, must-revalidate'/);
 });
 import {gateSeconds,secondsUntilGate} from '../public/portal/runway-motion.mjs';
 import {aircraftPolygonCount,worldPosition,projectWorld,gateGeometry,gateOpening,aircraftWingspan,gatePassOpacity,sceneryTiles,roadScrollCycle,clipRunwayNear,drawRunway3D} from '../public/portal/runway-scene.mjs';
@@ -171,4 +171,15 @@ test('successive frames around scenery wrap draw finite points and bounded opaci
  for(const offset of [0,99.95,99.99,100.01,100.05,699.99,700.01]){
   drawRunway3D(ctx,940,600,{motion:freshRunway(),phase:'intro',flight:null,roadOffset:offset});assert.equal(ctx.globalAlpha,1);
  }
+});
+
+import {drawLobbyCover} from '../public/portal/lobby-cover.mjs';
+test('new lobby thumbnail renders actual polygon runway scene using same game renderer',()=>{
+ const home=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(home,/canvas id="runwayCover"/);
+ assert.match(home,/lobby-cover\.mjs\?v=211/);
+ assert.doesNotMatch(home,/夕陽跑道|<svg/);
+ let faces=0;const ctx={globalAlpha:1,createLinearGradient:()=>({addColorStop(){}}),fillRect(){},beginPath(){},lineTo(){},moveTo(){},closePath(){},fill(){faces++},stroke(){},fillText(){}};
+ assert.equal(drawLobbyCover({width:1200,height:720,getContext:()=>ctx}),true);
+ assert.ok(faces>100);
 });

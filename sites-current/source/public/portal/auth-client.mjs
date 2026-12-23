@@ -32,9 +32,9 @@ export async function mountLobbyAuth(root,games){
   const legacyAvailable=/^[a-f0-9]{64}$/.test(getStored(legacyKey,localStorage)||'');if(!user&&legacyAvailable&&configured){skip.hidden=false;skip.textContent='登入並使用新 UID';login.textContent='Google 登入（沿用舊 UID）'}else login.textContent='Google 登入';
   uid.hidden=!user;copy.hidden=!user;
   uid.textContent=user?'UID '+user.uid:'';
-  if(user){showGames(true);setStatus('已登入 · '+user.nickname+'　多人連線已開放');return;}
+  if(user){showGames(true);setStatus('已登入 · '+user.nickname);return;}
   const chosen=getStored(guestKey,sessionStorage)==='yes';
-  showGames(true);setStatus(!configured?'Google 登入尚未設定，訪客可單人遊玩':chosen?'訪客模式 · 單人遊戲':'使用 Google 登入多人連線，或以訪客身分單人遊玩');
+  showGames(true);setStatus(!configured?'Google 尚未設定':chosen?'訪客模式':'未登入');
  }
  async function beginLogin(){
   if(loading||!configured)return;
@@ -58,7 +58,7 @@ export async function mountLobbyAuth(root,games){
  let currentConfig;
  login.addEventListener('click',()=>{discardLegacy=false;void beginLogin()});
  skip.addEventListener('click',()=>{discardLegacy=true;void beginLogin()});
- guest.addEventListener('click',()=>{putStored(guestKey,'yes',sessionStorage);clearButton();showGames(true);setStatus('訪客模式 · 單人遊戲')});
+ guest.addEventListener('click',()=>{putStored(guestKey,'yes',sessionStorage);clearButton();showGames(true);setStatus('訪客模式')});
  copy.addEventListener('click',async()=>{if(!current)return;try{await navigator.clipboard.writeText(current.uid);setStatus('已複製 UID')}catch{setStatus('UID：'+current.uid)}});
  logout.addEventListener('click',async()=>{logout.disabled=true;try{await authApi('logout',{});window.google?.accounts?.id?.disableAutoSelect();putStored(guestKey,null,sessionStorage);render(null)}catch{setStatus('登出失敗，請稍後重試')}finally{logout.disabled=false}});
  try{currentConfig=await authStatus();configured=currentConfig.configured;render(currentConfig.user);}
