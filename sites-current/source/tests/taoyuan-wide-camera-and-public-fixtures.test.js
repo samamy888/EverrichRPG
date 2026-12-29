@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {OrthographicCamera,Vector3,Group,PerspectiveCamera,Mesh,BoxGeometry,MeshBasicMaterial} from 'three';
 import {hudAction} from '../hud-actions.js';
 import {nearbyFixture} from '../engine/npc-interaction.js';
+import {buildLiftEntrance} from '../passage-entrance.js';
 import {taoyuanArrivalRooms} from '../airports/taoyuan-arrivals.js';
 import {thirdPersonFrame,thirdPersonHalfHeight} from '../engine/third-person-camera.js';
 import {baseShopView} from '../airports/kaohsiung-shop-camera.js';
@@ -51,7 +52,7 @@ test('T2 basement blank central shoulders are not opened and observation decks a
 });
 
 test('public floor upper walls and arrival ceiling do not hide the avatar in third-person; first-person retains architecture',()=>{
- const rooms={...taoyuanT1PublicRooms,'tpe-meet-1f':taoyuanArrivalRooms['tpe-meet-1f']};
+ const rooms={...taoyuanT1PublicRooms,[t2PublicB2]:taoyuanPublicUpperRooms[t2PublicB2],'tpe-t2-public-b1':taoyuanPublicUpperRooms['tpe-t2-public-b1'],'tpe-meet-1f':taoyuanArrivalRooms['tpe-meet-1f']};
  const camera=new OrthographicCamera(-10,10,7,-7,.1,100),eyes=new PerspectiveCamera(68,1,.1,100);
  for(const [id,room] of Object.entries(rooms)){
   const g=new Group();
@@ -68,4 +69,14 @@ test('public floor upper walls and arrival ceiling do not hide the avatar in thi
   }
   decorator.view(room.spawn,{},.025,false,camera);assert.equal(upper.visible,false);
  }
+});
+
+test('public lift cutaway leaves a visible floor and doorway and hides only upper cabin enclosure',()=>{
+ const g=new Group();
+ const box=(parent,color,x,y,z,w,h,d)=>{const m=new Mesh(new BoxGeometry(w,h,d),new MeshBasicMaterial({color}));m.position.set(x,y,z);parent.add(m);return m;};
+ const car=buildLiftEntrance({T:{Group},g,box,sign:(p,_label,x,y,z,w)=>box(p,0xffffff,x,y,z,w,.38,.03),cutaway:true,p:{axis:'z',dir:1,edge:4,center:0,fromFloor:'B2',toFloor:'B1',label:'B1'}});
+ assert.ok(car.userData.publicLiftCutaway.children.length>=4);
+ assert.equal(car.userData.publicLiftCutaway.visible,false);
+ assert.ok(car.children.some(n=>n.isMesh&&n.position.y<.05));
+ assert.ok(car.children.some(n=>n.isMesh&&n.position.y>2.4));
 });

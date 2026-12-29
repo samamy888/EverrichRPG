@@ -3,6 +3,7 @@ import {defineTerminalSpace} from '../engine/terminal-space.js';
 import {markSeat} from '../engine/seat-interaction.js';
 import {clerk,wait,walk} from '../engine/crowd-model.js';
 import {publicInfoPoints,drawPublicInfoBoard} from '../engine/public-terminal-fixtures.js';
+import {checkinRoofView} from '../engine/checkin-roof.js';
 export const tpePublicDining='tpe-public-dining-4f',tpeNorthDeck='tpe-observation-north-5f',tpeSouthDeck='observation';
 export const tpePublicUpperIds=Object.freeze([tpePublicDining,tpeNorthDeck,tpeSouthDeck]);
 export const t2PublicB1='tpe-t2-public-b1',t2PublicB2='tpe-t2-public-b2';
@@ -97,8 +98,10 @@ function buildSurface(space,c,isOpen){
   }
  }
 }
-function underground({id,g,box,sign}){
+function underground({id,g,box,sign,T}){
  const s=taoyuanT2PublicSpaces[id],c=(...args)=>box(g,...args);
+ const ceiling=new T.Group();ceiling.name='Underground overhead cutaway';g.add(ceiling);
+ const high=(...args)=>box(ceiling,...args);
  buildSurface(s,c,false);
  for(const p of s.solids){
   const {x,z,width:w,depth:d,kind}=p;
@@ -109,18 +112,20 @@ function underground({id,g,box,sign}){
   }
   if(kind==='counter'){
    c(0x708e8a,x,.54,z,w,1.08,d);c(0xe4dccb,x,1.09,z,w+.09,.085,d+.10);
-   c(0x516873,x,2.85,z,w+.12,.25,d+.5);c(0xffe8ba,x,2.73,z+.34,w-.25,.04,.25,true);
+   high(0x516873,x,2.85,z,w+.12,.25,d+.5);high(0xffe8ba,x,2.73,z+.34,w-.25,.04,.25,true);
+   for(const dx of [-1,1])high(0x718d91,x+dx*(w/2-.12),1.99,z-d/2+.15,.12,1.72,.12);
   }
  }
  const isB2=id===t2PublicB2;
  for(let z=-s.bounds.maxZ+1.8;z<s.bounds.maxZ-1;z+=4.8){
   const side=isB2?2.58:3.86;
   for(const x of [-side,side])c(0xaababb,x,1.89,z,.25,3.78,.29);
-  c(0xd4dedc,0,4.09,z,side*2.04,.19,2.95);
-  c(0x788f98,0,3.77,z,side*2,.17,.31);
-  c(0xfff4da,0,3.64,z,side*1.62,.054,.19,true);
+  high(0xd4dedc,0,4.09,z,side*2.04,.19,2.95);
+  high(0x788f98,0,3.77,z,side*2,.17,.31);
+  high(0xfff4da,0,3.64,z,side*1.62,.054,.19,true);
  }
- for(const p of s.fixtures)sign(g,p.label,p.x,2.6,p.z,Math.min(4.6,p.label.length*.52+1),'#284d68');
+ for(const p of s.fixtures)if(p.kind!=='lift'&&p.kind!=='transport')sign(g,p.label,p.x,2.6,p.z,Math.min(4.6,p.label.length*.52+1),'#284d68');
+ return checkinRoofView(ceiling);
 }
 function upperArt({id,g,box,disc,sign}){
  const c=(...args)=>box(g,...args),plate=(label,x,y,z,w)=>sign(g,label,x,y,z,w,'#284d68');

@@ -96,7 +96,7 @@ function decorate({id,g,box,sign,T}){
    c(0x7d959b,x,.15,z,w+.04,.3,d+.04);
   }
  }
- for(const p of level.space.fixtures) sign(g,p.label,p.x,2.28,p.z,Math.min(4.1,p.label.length*.5+1),'#25465a');
+ for(const p of level.space.fixtures) if(!p.id.includes('-to-')&&p.id!=='4f-access')sign(g,p.label,p.x,2.28,p.z,Math.min(4.1,p.label.length*.5+1),'#25465a');
  return checkinRoofView(high);
 }
 const room=(id,title,tag,subtitle,spawn,crowd)=>Object.freeze({

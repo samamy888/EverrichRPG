@@ -464,7 +464,8 @@ function activePoints(id){
  const manual=base.filter(p=>!(p.id==='travel'&&walks.some(w=>w.to===p.target))&&!(id==='terminal'&&(p.id==='walk'||p.target==='t2hall'))&&!(id==='gateWalk'&&p.id==='shops')&&!(id==='forest'&&p.id==='return'));
  return [...manual,...walks.map(w=>({...worldAt(w,-.45),h:w.label??('往'+placeTitle(w.to)),id:'passage',target:w.to,kind:w.kind,escalator:w.escalator,pair:w.pair,arch:w.kind==='arch'}))];
 }
-let boardingStepMotion=[],passageDecor=null;
+let boardingStepMotion=[],passageDecor=null,publicLiftCutaways=[];
+const tpePublicLiftZones=new Set(['tpe-t1-public-b1','tpe-t1-public-b2','tpe-t1-public-4f','tpe-t2-public-b1','tpe-t2-public-b2','tpe-public-dining-4f','tpe-observation-north-5f','observation']);
 function drawPassages(zone){
  const list=passagesFor(zone,olderB).filter(p=>p.kind!=='arch');
  if(!list.length)return;
@@ -492,7 +493,7 @@ function drawPassages(zone){
   }
   if(p.authoredFrame)continue; // Decoration already owns this opening; retain floor cues and movement.
   if(p.escalator)boardingStepMotion.push(buildBoardingEscalator({T,g,box,sign,p}));
-  else if(p.kind==='lift')buildLiftEntrance({T,g,box,sign,p});
+  else if(p.kind==='lift'){const car=buildLiftEntrance({T,g,box,sign,p,cutaway:tpePublicLiftZones.has(zone)});if(car?.userData.publicLiftCutaway)publicLiftCutaways.push(car.userData.publicLiftCutaway);}
   else if(!curbEntry&&!p.seam&&!p.integrated)buildPassageEntrance({T,g,box,sign,p,label:p.label??(isB(p.to)?'一航 B 區':entranceTitles[p.to]??placeTitle(p.to))});
  }
 }
@@ -818,7 +819,7 @@ function start(zone,portal=false,walkArrival=null){
    art=zone==='terminal'||isGrove?installArt({T,g:group,scene,box,sphere,disc,sign,mode:zone,photoRoute:!previousArt,mirrorRefined:refined,retailRebuild,photoT2}):dressTerminal({T,g:group,scene,box,disc,sphere,sign,id:zone,beautyArt,fullArt,c5Street,c5Gray,backdropEnabled});
   }
   if(!room&&fullArt&&zone!=='t1hall'&&zone!=='t2hall'){finishGroup=new T.Group();stage.add(finishGroup);finish=finishAirportScene({id:zone,T,g:finishGroup,box,disc,sphere,sign});}
-  boardingStepMotion=[];
+  boardingStepMotion=[];publicLiftCutaways=[];
   if(zone!==starterIslandId&&modernDoors(zone))drawPassages(zone);
   buildJunctionGallery(zone,{g:stage,box,sign});
   if(zone===starterIslandId){
@@ -2264,6 +2265,7 @@ function tick(dt){
  for(const wall of departureWalls)wall.visible=!departureWallOnCameraSide(wall.userData.departureCut,visibleCamera.position);
  updateShopForeground(viewing&&!eyes,visibleCamera.position,target);
  if(debug){document.body.dataset.pos=JSON.stringify(playerPos);document.body.dataset.cameraYaw=(eyes?eyeLook.yaw:Math.atan2(offset.x,offset.z)).toFixed(3);document.body.dataset.cameraHeight=visibleCamera.position.y.toFixed(3);document.body.dataset.cameraZoom=visibleCamera.zoom.toFixed(3);document.body.dataset.enemy=mode==='forest'?JSON.stringify(mob):'';document.body.dataset.drop=JSON.stringify(prize);}
+ for(const group of publicLiftCutaways)group.visible=eyes;
  art?.view?.(player.position,visibleCamera.position,dt,shortFade.matches,visibleCamera);
 }
 async function boot(){
