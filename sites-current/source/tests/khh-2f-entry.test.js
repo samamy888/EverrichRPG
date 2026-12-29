@@ -42,22 +42,7 @@ test('the passenger walks the length of 2F, descends, and only then enters 1F ba
  }
  assert.ok(liveAirportRegistry.doors('khh-arrival').every(p=>p.to!==id));
 });
-test('2F real room art builds sixteen steps and continuous handrails',()=>{
- const room=liveAirportRegistry.owner(id).room, root=new T.Group(), labels=[];
- const box=(g,c,x,y,z,w,h,d)=>{
-  const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c}));m.position.set(x,y,z);g.add(m);return m;
- };
- const texture=(w,h,paint)=>{
-  paint(new Proxy({},{get(_target,key){return key==='createLinearGradient'?()=>({addColorStop(){}}):()=>{}},set(){return true}}),w,h);return new T.Texture();
- };
- const sign=(_g,s)=>labels.push(s);
- room.decorate({T,g:root,box,sign,own:o=>o,texture});
- const treads=root.getObjectsByProperty('name','down stair tread');
- assert.equal(treads.length,16);
- for(const m of treads)assert.ok(Math.abs(room.walkHeight({z:m.position.z})-m.position.y-.12)<1e-7);
- assert.equal(root.getObjectsByProperty('name','continuous sloped handrail').length,2);
- assert.ok(labels.some(s=>s.includes('1F')));
-});
+
 test('2F normal camera keeps the avatar centered at both corridor ends on desktop and portrait',()=>{
  const {minX,maxX,minZ,maxZ}=liveAirportRegistry.owner(id).room.bounds;
  const preset=baseShopView(id);

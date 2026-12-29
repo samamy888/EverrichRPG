@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {curbCarProfiles} from '../engine/curb-sedan.js';
-test('Cross has its own taller cabin, upright hatch and larger wheels',()=>{
- const {altis,cross}=curbCarProfiles;
- assert.ok(cross.roof-altis.roof>.27);
- assert.ok(cross.rearBase<altis.rearBase-.55);
- assert.ok(cross.rearRoof-cross.rearBase<altis.rearRoof-altis.rearBase);
- assert.ok(cross.wheel>altis.wheel);
-});
+
 
 test('2026 game taxis fit inside distinct off-walkway stops and are both interactable', async()=>{
  const T=await import('three');

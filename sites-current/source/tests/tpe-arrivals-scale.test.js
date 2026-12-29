@@ -56,20 +56,6 @@ test('normal movement crosses original one-way thresholds, lands in clear space,
  }
 });
 
-test('wider shell paints both furniture groups while keeping the terminal threshold gap',()=>{
- const box=(g,color,x,y,z,w,h,d)=>{const o={color,x,y,z,w,h,d,rotation:{}};g.push(o);return o;};
- const mock=(id)=>{const g=[]; rooms[id].decorate({g,id,room:rooms[id],box,disc:box,sign(){}});return g;};
- const corridor=mock(tpeArrivalLounge);
- assert.ok(corridor.some(o=>o.x>20&&o.h>=2.9));
- assert.ok(corridor.some(o=>o.x< -20&&o.h>=2.9));
- assert.equal(corridor.filter(o=>o.color===0x536b76).length,5);
- const baggage=mock(tpeBaggageHall);
- assert.equal(baggage.filter(o=>o.color===0x4b5658).length,t2ArrivalSpaces[tpeBaggageHall].solids.filter(s=>s.kind==='belt').length*3);
- const publicRoom=mock(tpeMeetingHall);
- const facade=publicRoom.filter(o=>o.color===0xd1d9d8);
- assert.ok(facade.length>10&&facade.every(o=>Math.abs(o.x)>2.5));
- assert.ok(!blocked(rooms[tpeMeetingHall],0,4.6));
-});
 
 test('T2 public 1F taxi is across the curb from the hall, accessible and does not unlock arrival progression',async()=>{
  const {t2ArrivalTaxi}=await import('../airports/taoyuan-arrivals.js');

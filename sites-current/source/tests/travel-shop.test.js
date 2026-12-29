@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {TRAVEL_HAT,hasTravelHat,isTravelHatEquipped,setTravelHatEquipped} from '../travel-shop.js';
+import {hasTravelHat,isTravelHatEquipped,setTravelHatEquipped} from '../travel-shop.js';
 import {buyWardrobe} from '../paper-doll.js';
 const buyHat=state=>buyWardrobe(state,'terminal','hat');
 
@@ -12,20 +12,6 @@ test('retired trial flags in old saves never confer ownership',()=>{
  assert.equal(state.coins,60);
 });
 
-test('live shop buys a hat once, equips it and rejects invalid balances',()=>{
- const state={coins:TRAVEL_HAT.price,hat:false};
- assert.equal(buyHat(state),'purchased');
- assert.deepEqual(state,{coins:0,hat:true,hatEquipped:true});
- assert.equal(buyHat(state),'owned');
- assert.equal(setTravelHatEquipped(state,false),true);
- assert.equal(buyHat(state),'owned');
- assert.deepEqual(state,{coins:0,hat:true,hatEquipped:false});
- for(const coins of [0,29,-20,'100',null,NaN,Infinity]){
-  const state={coins,hat:false};const before={...state};
-  assert.equal(buyHat(state),'insufficient');
-  assert.deepEqual(state,before);
- }
-});
 
 test('old ownership still means worn, and changing equipment survives JSON saves',()=>{
  let state={hat:true,coins:27};

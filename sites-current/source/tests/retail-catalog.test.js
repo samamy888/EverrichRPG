@@ -38,6 +38,11 @@ test('all retail catalog products can be bought only from stocked stores and rea
    assert.ok(catalogVisual(id)?.thumb,id);
    const wrongStore=stores.find(key=>!wardrobeStock(key).some(p=>p.id===id));
    assert.ok(wrongStore,id);
+   for(const coins of [0,price-1,-20,'100',null,NaN,Infinity]){
+    const insufficient={coins};const before={...insufficient};
+    assert.equal(buyWardrobe(insufficient,store,id),'insufficient',id);
+    assert.deepEqual(insufficient,before,id);
+   }
    const state={coins:100};
    assert.equal(buyWardrobe(state,wrongStore,id),'not-sold',id);
    assert.deepEqual(state,{coins:100},id);
@@ -55,6 +60,7 @@ test('all retail catalog products can be bought only from stocked stores and rea
    }
    assert.equal(buyWardrobe(state,store,id),'owned',id);
    assert.equal(state.coins,100-price,id);
+   if(slot){assert.equal(setWardrobeEquipped(state,id,false),true,id);assert.equal(buyWardrobe(state,store,id),'owned',id);assert.notEqual(equippedOutfit(state)[slot],id);assert.equal(state.coins,100-price,id);}
   }
  }
  assert.deepEqual(covered,catalog);

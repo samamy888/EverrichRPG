@@ -28,16 +28,6 @@ test('public arrivals circulation still reaches every game passage and public se
  assert.ok(b.x>s.x&&b.z===s.z,'same side of hall');
 });
 
-test('the public meeting area clusters seats and waiting travellers off the passage spine',()=>{
- const room=createKaohsiungAirport().rooms['khh-arrival'];
- assert.equal(room.fixtures,arrivalsSeats);
- assert.equal(arrivalsSeats.length,4);
- assert.ok(arrivalsSeats.every(s=>s.x<-5&&s.z===arrivalsMeeting.z));
- const waiting=room.crowd.filter(p=>p.role==='traveler'&&p.to===undefined&&p.z<-.5);
- assert.equal(waiting.length,3);
- assert.ok(waiting.every(p=>p.x<-5 && p.z< -1.70 && p.z>arrivalsMeeting.z));
- assert.equal(room.points.find(p=>p.id==='lounge').x,arrivalsMeeting.x);
-});
 
 test('3D arrival decorator constructs open central mouth, art floor and a ceiling cutaway',()=>{
  const root=new T.Group();

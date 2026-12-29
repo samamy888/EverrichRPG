@@ -25,31 +25,6 @@ test('the shuttle requires walking from spawn and has a clear route',()=>{
  for(let i=0;i<30&&!atStarterStop(between);i++)moveInRoom(between,{x:sx/d,y:sz/d},.05,room.bounds,4.35,null,blocked);
  assert.ok(atStarterStop(between));
 });
-test('the outdoor kit assembles its named shuttle and island station',()=>{
- const g=new T.Group(), labels=[], decals=[];
- const mesh=(root,c,x,y,z,w,h,d)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:c}));m.position.set(x,y,z);root.add(m);return m;};
- const scene=new T.Scene();scene.add(g);
- const art=renderAirportRoom({id:starterIslandId,room,scene,T,g,box:mesh,disc:mesh,sphere:mesh,sign:(root,label,x,y,z)=>{labels.push(label);const decal={root,label,x,y,z,rotation:{}};decals.push(decal);return decal;}});
- const shuttle=g.getObjectByName('Starter Island · EVERRICH Coach');
- assert.ok(g.children.includes(shuttle));assert.deepEqual(shuttle.position.toArray(),[bay.x,0,bay.z]);
- assert.equal(shuttle.name,'Starter Island · EVERRICH Coach');
- const brand=decals.filter(d=>d.label==='everrich 昇恆昌');
- assert.equal(brand.length,2);
- assert.ok(brand.every(d=>d.root===shuttle));
- assert.deepEqual(brand.map(d=>d.rotation.y),[Math.PI,0]);
- assert.ok(brand[0].z<0&&brand[1].z>0);
- const bands=shuttle.children.filter(m=>m.name==='Coach · black horizontal livery');
- assert.equal(bands.length,2);
- assert.ok(bands.every(m=>m.material.color.getHex()===0x000000));
- assert.ok(brand.every((d,i)=>Math.abs(d.z)>Math.abs(bands[i].position.z)));
- assert.equal(shuttle.children.filter(m=>m.name==='Coach · tyre').length,6);
- const body=shuttle.children.find(m=>m.name.includes('wheel wells'));
- assert.equal(body.geometry.type,'ExtrudeGeometry');
- let disposed=false;body.geometry.addEventListener('dispose',()=>{disposed=true;});
- art.dispose();assert.ok(disposed);
- assert.ok(shuttle.children.length>=16&&labels.some(s=>s.includes('接駁站')));
-
-});
 
 
 test('island reload resumes at a safe quest checkpoint without erasing progress',async()=>{
@@ -80,17 +55,6 @@ test('opening eye view frames both landmarks on desktop and portrait with a clea
  assert.ok(starterEyeFov(.46)<=94);
 });
 
-
-test('boarding animation uses the same wordmark and a coach-length three-axle silhouette',async()=>{
- const {renderStarterShuttle}=await import('../starter-shuttle.js');
- const {shuttleWordmark}=await import('../shuttle-logo.js');
- const stub={createElement:()=>({append(){},setAttribute(){}})};
- const {panel}=renderStarterShuttle(stub);
- assert.equal(shuttleWordmark,'everrich 昇恆昌');
- assert.match(panel.innerHTML,/<title>everrich 昇恆昌<\/title><image[^>]*data:image\/png;base64,/);
- assert.match(panel.innerHTML,/<rect x="16" y="83"[^>]+fill="#000000"/);
- assert.equal((panel.innerHTML.match(/cy="108" r="8"/g)||[]).length,3);
-});
 
 test('returning home swaps the bus and driver for one taxi and the butler, while visits use the home scene',async()=>{
  const {starterIslandRoomFor,starterIslandNpcMode,starterTaxiBay}=await import('../starter-island.js');

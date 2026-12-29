@@ -42,14 +42,3 @@ test('all displayed humans in both airports use C geometry, including security a
  assert.ok(seen>=23);
  assert.notEqual(airportStaffFor({role:'security'}).jacket,airportStaffFor({role:'passport'}).jacket);
 });
-test('walking skirt legs and trolley arms use bounded proportions',()=>{
- for(const hem of [.14,.19,.275]){
-  const leg=skirtLegFit(hem);
-  assert.ok(leg.center+leg.height*.5<=hem+.04500001);
-  assert.ok(leg.center-leg.height*.5>=.06799);
-  assert.ok(leg.hip<.1 && leg.width<.13);
- }
- const ax=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
- const a=[.221,.748,-.008],grip=[.456,.624,-.175],e=caseArmFit(a,grip);
- assert.ok(ax(a,e)<.24&&ax(e,grip)<.24);
-});

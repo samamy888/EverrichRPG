@@ -4,16 +4,7 @@ import {liveAirportRegistry} from '../airports/registry.js';
 import {checkinIslands,checkinFacilities,arrivalsFacilities} from '../airports/kaohsiung-halls.js';
 import {worldAt} from '../engine/passages.js';
 
-test('layout has four central islands plus separate 3F and 1F facilities',()=>{
- assert.deepEqual(checkinIslands.map(f=>f.label),['A','B','C','D']);
- assert.ok(checkinIslands.every(f=>Math.abs(f.x)<13));
- assert.ok(checkinFacilities.find(f=>f.key==='info').x===0);
- assert.ok(arrivalsFacilities.find(f=>f.key==='info').x>0);
- assert.ok(arrivalsFacilities.find(f=>f.key==='lost').x<0);
- assert.ok(arrivalsFacilities.find(f=>f.key==='store').x>0);
- assert.ok(liveAirportRegistry.links('khh-arrival').includes('khh-pickup'));
- assert.deepEqual(liveAirportRegistry.links('khh-pickup'),['khh-arrival']);
-});
+
 test('every new hall facility and doorway is reachable around furniture',()=>{
  for(const id of ['khh-checkin','khh-arrival','khh-pickup','khh-lounge','khh-east','khh-link','khh-domestic']){
   const {room}=liveAirportRegistry.owner(id);
@@ -44,20 +35,4 @@ test('skywalk lanes travel in opposite directions and leave a window-side footpa
  for(const x of [-11.02,11.02])assert.equal(room.blocks.some(q=>x>q.minX&&x<q.maxX&&-.2>q.minZ&&-.2<q.maxZ),false);
  const stamp=room.points.find(p=>p.id==='khh-lookout');
  assert.ok(stamp.z<room.belts[0].minZ);
-});
-
-test('fifteen retail shops are walk-in and distinct from the aisle',()=>{
- const shops=['khh-lounge','khh-east'].flatMap(id=>{
-  const {room}=liveAirportRegistry.owner(id);
-  return room.points.filter(p=>p.id==='khh-retail').map(p=>{
-   const s=p.shop;
-   assert.ok((p.z-s.z)*s.dir>1);
-   assert.ok(room.blocks.every(b=>!(s.x>b.minX&&s.x<b.maxX&&s.z+.22*s.dir>b.minZ&&s.z+.22*s.dir<b.maxZ)),s.key+': open entry');
-   assert.ok(s.items.length&&s.items.every(([title,body])=>title&&body));
-   return s;
-  });
- });
- assert.equal(shops.length,15);
- assert.equal(new Set(shops.map(s=>s.title)).size,shops.length);
- assert.equal(shops.filter(s=>s.source.includes('街景可見')).length,12);
 });

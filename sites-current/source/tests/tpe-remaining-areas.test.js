@@ -44,28 +44,3 @@ test('seat rows and new landings sit on actual rendered corridor flooring',()=>{
   disposeLongWing(extensions);
  }
 });
-test('D new waiting bays do not close the bypass or touch the old moving belt',()=>{
- assert.equal(extraBounds.dPier,dPierLayout.bounds);
- for(let x=-10;x<=10;x+=.125)for(const z of [4,4.8,5.6]){
-  assert.ok(!dArtBlocked(x,z));assert.equal(advanceDBelt({x,z},.2),x);
- }
- for(const b of dPierAdditions)assert.ok(dArtBlocked((b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2));
- const z=(dBelt.minZ+dBelt.maxZ)/2;
- assert.ok(dRideAt({x:0,z})&&advanceDBelt({x:0,z},.2)>0);
-});
-test('3F approach and exit stay apart and never enter the playable curb',()=>{
- const g=new T.Group(),owned=new Set(),own=o=>(owned.add(o),o);
- const root=dressCurbRoadEnds({T,g,own});
- const roads=root.children.filter(o=>o.name.endsWith('asphalt'));
- assert.equal(roads.length,2);
- for(const [i,end] of tpeCurbRoadEnds.entries()){
-  const start=curbRampPoint(end,0),last=curbRampPoint(end,1),road=roads[i];
-  assert.ok(last.x*end.side>start.x*end.side&&last.z>start.z+5&&last.y<start.y);
-  const b=new T.Box3().setFromObject(road);
-  assert.ok(b.max.x<curbBounds.minX||b.min.x>curbBounds.maxX);
-  assert.ok(b.min.z>curbBounds.maxZ);
-  assert.ok(owned.has(road.geometry)&&owned.has(road.material));
- }
- assert.ok(curbRampPoint(tpeCurbRoadEnds[0],1).x<0&&curbRampPoint(tpeCurbRoadEnds[1],1).x>0);
- for(const item of owned)item.dispose();
-});

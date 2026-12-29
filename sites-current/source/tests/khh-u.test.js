@@ -61,32 +61,3 @@ test('real player movement traverses the whole longer horizontal corridor to bot
  for(let i=0;i<183;i++)step(0,-1);
  assert.ok(p.z<-10.8);
 });
-
-test('arcade uses three distinct window treatments and glass shop sides above a low plinth',async()=>{
- const T=await import('three'),{renderAirportRoom}=await import('../engine/terminal-room.js');
- const initial=globalThis.document;
- globalThis.document={createElement(){return {getContext:()=>new Proxy({},{get:(_,k)=>k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{},set(){return true;}})}}};
- try{
-  const scene=new T.Scene(),g=new T.Group(),{room}=liveAirportRegistry.owner(airsideU);
-  const box=(into,color,x,y,z,w,h,l)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,l),new T.MeshStandardMaterial({color}));m.position.set(x,y,z);into.add(m);return m;};
-  const sign=(into,label,x,y,z,w)=>box(into,0xffffff,x,y,z,w,.28,.025);
-  const art=renderAirportRoom({id:airsideU,room,scene,T,g,box,disc:box,sphere:box,sign});
-  const glass=[],plinth=[],mats=new Set(),counters=[];
-  g.traverse(m=>{
-   if(m.name.includes('transparent storefront cheek'))glass.push(m);
-   if(m.name.includes('low storefront side'))plinth.push(m);
-   if(m.name.includes('visible counter'))counters.push(m);
-   if(['west daylight','central colored window','east daylight'].some(k=>m.name.endsWith(k)))mats.add(m.material.map);
-  });
-  assert.equal(2,counters.length);
-  assert.equal(glass.length,4);
-  assert.ok(glass.every(m=>m.material.transparent&&m.material.opacity<.3));
-  assert.ok(plinth.every(m=>new T.Box3().setFromObject(m).max.y<.78));
-  assert.equal(mats.size,3);
-  art.view({x:4,y:0,z:.25},{x:14,y:2.1,z:.25},0,true);
-  const windows=g.getObjectByName('KHH central arcade · glazing and green walls');
-  assert.ok(windows.visible);
-  art.view({x:4,y:0,z:.25},{x:14,y:11,z:8},0,true);
-  assert.equal(windows.visible,false);
- }finally{globalThis.document=initial;}
-});

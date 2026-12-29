@@ -123,18 +123,10 @@ test('the open tutorial backpack has only one instruction and lets players brows
  assert.match(game,/if\(lesson==='third'&&!firstPerson\)syncStarterCoach\(\)/);
 });
 
-test('return button lights only once first-person practice is ready, without a spotlight',async()=>{
- const {starterReturnReady,starterCoachTarget}=await import('../starter-practice.js');
- assert.equal(starterReturnReady('camera',true),false);
- assert.equal(starterReturnReady('third',true),true);
- assert.equal(starterCoachTarget('third',true),false);
- assert.equal(starterReturnReady('third',false),false);
- assert.equal(starterReturnReady('bag',false),false);
- assert.equal(starterReturnReady(null,true),false);
-});
 
 test('the camera stick rim and knob light first; real turning switches the cue to the return button only',async()=>{
- const {applyStarterCameraCue,starterTurnGoal}=await import('../starter-practice.js');
+ const {applyStarterCameraCue,starterTurnGoal,starterReturnReady,starterCoachTarget}=await import('../starter-practice.js');
+ assert.equal(starterReturnReady('camera',true),false);assert.equal(starterReturnReady('third',true),true);assert.equal(starterCoachTarget('third',true),false);assert.equal(starterReturnReady('third',false),false);assert.equal(starterReturnReady('bag',false),false);assert.equal(starterReturnReady(null,true),false);
  const attr=()=>({names:new Set(),toggleAttribute(key,on){if(on)this.names.add(key);else this.names.delete(key);}});
  const stick=attr(),knob=attr(),button=attr(),state={profilePhase:'training',starterPractice:1};
  const paint=first=>applyStarterCameraCue(starterPracticeStatus(state.starterPractice).id,first,stick,knob,button);

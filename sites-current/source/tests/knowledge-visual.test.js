@@ -70,14 +70,3 @@ test('successive frames around scenery wrap draw finite points and bounded opaci
   drawRunway3D(ctx,940,600,{motion:freshRunway(),phase:'intro',flight:null,roadOffset:offset});assert.equal(ctx.globalAlpha,1);
  }
 });
-
-test('new lobby thumbnail renders actual polygon runway scene using same game renderer',()=>{
- const home=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert.match(home,/canvas id="runwayCover"/);
- assert.match(home,new RegExp(String.raw`lobby-cover\.mjs\?v=${warmupRevision}(?![0-9])`));
- assert.doesNotMatch(home,/夕陽跑道|<svg/);
- assert.doesNotMatch(home,/class="traveler|characters\/full/);
- let faces=0;const ctx={globalAlpha:1,createLinearGradient:()=>({addColorStop(){}}),fillRect(){},beginPath(){},lineTo(){},moveTo(){},closePath(){},fill(){faces++},stroke(){},fillText(){}};
- assert.equal(drawLobbyCover({width:1200,height:720,getContext:()=>ctx}),true);
- assert.ok(faces>100);
-});

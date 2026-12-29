@@ -9,7 +9,10 @@
     "test:quick": "node scripts/test-suite.mjs quick",
     "test:focus": "node scripts/test-suite.mjs focus",
     "test:full": "node scripts/test-suite.mjs full",
-    "test:release": "npm run build && node scripts/build-sites-worker.mjs && npm run test:full"
+    "test:regression": "node scripts/test-suite.mjs regression",
+    "test:design": "node scripts/test-suite.mjs design",
+    "test:release:plan": "node scripts/test-suite.mjs release-plan",
+    "test:release": "npm run build && node scripts/build-sites-worker.mjs && node scripts/test-suite.mjs release"
   },
   "type": "module",
   "devDependencies": {

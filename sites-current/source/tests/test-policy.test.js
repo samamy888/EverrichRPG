@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {releaseSelection,versionOnlyChange} from '../scripts/test-policy.mjs';
+test('scoped release retains critical contracts; shared or uncertain changes fail closed to all',()=>{
+ assert.ok(versionOnlyChange('airport.html','<small>v2.38</small>','<small>v2.39</small>'));
+ assert.ok(versionOnlyChange('public/portal/flight.mjs',"import './rules.mjs?v=238';","import './rules.mjs?v=239';"));
+ assert.ok(versionOnlyChange('public/portal/lobby-warmup.mjs',"const warmupRevision='238'","const warmupRevision='239'"));
+ assert.equal(versionOnlyChange('public/portal/flight.mjs',"let speed=10; // v2.38","let speed=20; // v2.39"),false);
+ assert.equal(versionOnlyChange('game.js','v2.38','v2.39'),false);
+ const core=['tests/airport-session.test.js','tests/tpe-t1-control.test.js','tests/khh-journey.test.js','social-server/auth.test.mjs','tests/save-address-move.test.js','tests/retail-catalog.test.js'];
+ const knowledge='tests/knowledge-flight.test.js',shared='tests/npc-interaction.test.js',avatar='tests/avatar-lifecycle.test.js';
+ const tpe='tests/tpe-hall-scale.test.js',khh='tests/khh-2f-mural.test.js';
+ const art=['design-audit/tpe-curb-seam.test.js','design-audit/khh-2f-mural.test.js','design-audit/knowledge-visual.test.js','design-audit/shared-art.test.js','design-audit/avatar-art.test.js'];
+ const active=[...core,knowledge,shared,avatar,tpe,khh],all=[...active,...art];
+ for(const paths of [[],['game.js'],['airports/taoyuan-central-layout.js'],['airports/kaohsiung-departure.js'],['engine/unknown.js'],['scripts/test-suite.mjs'],['docs/TESTING.md']])assert.deepEqual(releaseSelection(active,art,paths).files,all);
+ assert.deepEqual(releaseSelection(active,art,['public/portal/flight.mjs']).files,[...core,knowledge,art[2]]);
+ assert.deepEqual(releaseSelection(active,art,['airports/taoyuan-floorplan.js']).files,[...core,shared,tpe,art[0],art[3]]);
+ assert.deepEqual(releaseSelection(active,art,['airports/kaohsiung-2f-corridor.js']).files,[...core,shared,khh,art[1],art[3]]);
+ assert.deepEqual(releaseSelection(active,art,['airports/taoyuan-floorplan.js','airports/kaohsiung-2f-corridor.js']).files,[...core,shared,tpe,khh,art[0],art[1],art[3]]);
+});

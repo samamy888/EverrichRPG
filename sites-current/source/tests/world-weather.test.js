@@ -1,26 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three/webgpu';
-import {createWorldWeather,forecastAt} from '../engine/world-weather.js';
+import {sharedForecastAt,sharedWeatherEpoch} from '../engine/world-weather.js';
 import {newRainBatch,mountWeather,rainCaps} from '../engine/weather-renderer.js';
 import {exposureFor,starterIslandWeather} from '../airports/weather-exposure.js';
 import {starterIslandRoom} from '../starter-island.js';
 import {liveAirportRegistry} from '../airports/registry.js';
 
-test('auto forecast cycles, and manual switching does not snap or reset the global clock',()=>{
- assert.deepEqual([0,94.99,95,160,215,255].map(forecastAt),['clear','clear','cloudy','rain','cloudy','clear']);
- const w=createWorldWeather();
- assert.equal(w.tick(95).condition,'cloudy');
- assert.equal(w.set('rain'),true);
- assert.equal(w.get().rain,0);
- const half=w.tick(1.8);assert.ok(half.rain>.4&&half.rain<.6);
- w.set('clear');assert.equal(w.get().rain,half.rain);
- assert.equal(w.tick(3.6).cloud,0);
- assert.equal(w.set('thunder'),false);
- assert.equal(w.set('auto'),true);
- assert.equal(w.tick(3.6).condition,'cloudy');
- assert.ok(Math.abs(w.tick(0).elapsed-104)<1e-8);
-});
+
 test('every live scene receives an exposure; no interior or cabin receives rain',()=>{
  const exteriorIds=new Set(['plaza','tpe-t1-curb','tpe-observation-north-5f','observation','forest','khh-curb','khh-pickup','sea-breeze-island','hq-rooftop','hq-street']);
  for(const airport of liveAirportRegistry.values())for(const [id,room] of Object.entries(airport.rooms)){
@@ -59,8 +46,7 @@ test('a pooled rain mesh stays above ground and outside dry roofs; mobile and re
  r.dispose();assert.equal(n,1);
 });
 test('outdoor sky and backdrop share a tint, travel clears rain and never changes the forecast',()=>{
- const world=createWorldWeather();
- world.set('rain');const cur=world.tick(4);
+ const cur=sharedForecastAt(sharedWeatherEpoch+170000);
  const stage=new T.Group(),scene=new T.Scene(),light=new T.HemisphereLight(0xffffff,0x227777,2),sun=new T.DirectionalLight(0xffe9c1,2);
  scene.background=new T.Color(0xb5dde5);
  const fog=scene.fog=new T.Fog(0xaaccdd,10,32),fogBase=fog.color.clone();
@@ -74,6 +60,6 @@ test('outdoor sky and backdrop share a tint, travel clears rain and never change
  assert.equal(stage.children.length,1);assert.ok(scene.background.equals(clear));assert.ok(fog.color.equals(fogBase));assert.equal(sun.intensity,2);
  const zone=liveAirportRegistry.owner('khh-baggage-claim');
  const b=mountWeather({T,stage,scene,light,sun,exposure:exposureFor(zone.room,zone.airport,'khh-baggage-claim')});
- b.apply(world.get(),.01);assert.equal(stage.children.length,1);assert.ok(scene.background.equals(clear));
- assert.equal(world.get().condition,'rain');assert.ok(sun.intensity>1.8);b.dispose();
+ b.apply(cur,.01);assert.equal(stage.children.length,1);assert.ok(scene.background.equals(clear));
+ assert.equal(cur.condition,'rain');assert.ok(sun.intensity>1.8);b.dispose();
 });

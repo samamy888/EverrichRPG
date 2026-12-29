@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {airportMapSelection,renderAirportNetwork} from '../airport-network-map.js';
-import {createAirportRegistry} from '../engine/airport-registry.js';
 import {taxiChoices} from '../island-home.js';
-import {taoyuanAirport,liveAirportRegistry} from '../airports/registry.js';
+import {liveAirportRegistry} from '../airports/registry.js';
 
 const element=tag=>({tag,style:{},attrs:{},kids:[],handlers:{},classList:{add(){}},append(...v){this.kids.push(...v);},setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,v){this.handlers[k]=v;}});
 const doc={createElement:element,createElementNS:(_,tag)=>element(tag)};
@@ -11,36 +10,24 @@ function find(node,predicate){
  if(predicate(node))return node;
  for(const c of node.kids){const hit=find(c,predicate);if(hit)return hit;}
 }
-const alternate=createAirportRegistry([taoyuanAirport,{...liveAirportRegistry.airport('khh'),status:'planned',entryZone:null,rooms:{},doors:{},map:null}]);
 test('live KHH enters its own scene; unknown IDs cannot',()=>{
  assert.deepEqual(airportMapSelection('khh','tpe'),{kind:'enter-airport',airport:'khh',zone:'khh-curb'});
  assert.deepEqual(airportMapSelection('toString','tpe'),{kind:'locked'});
  assert.deepEqual(airportMapSelection('tpe','tpe'),{kind:'terminal-map',airport:'tpe'});
  assert.equal(airportMapSelection('tpe','khh').zone,'plaza');
 });
-test('top level has two keyboard-friendly airport buttons and announces undeveloped status',()=>{
- const selection=[];
- const map=renderAirportNetwork(doc,{current:'tpe',registry:alternate,onSelect:s=>selection.push(s)});
- const tpe=find(map,e=>e.attrs['data-airport']==='tpe'),khh=find(map,e=>e.attrs['data-airport']==='khh');
- assert.equal(tpe.tag,'button');assert.equal(khh.tag,'button');
- khh.handlers.click();
- assert.equal(selection.length,0);
- const live=find(map,e=>e.attrs['aria-live']==='polite');
- assert.equal(live.kids[0].textContent,'高雄機場');
- assert.equal(live.kids[1].textContent,'未開發');
- tpe.handlers.click();
- assert.deepEqual(selection,[{kind:'terminal-map',airport:'tpe'}]);
-});
+
 test('only the seven EVERRICH Group airport locations are mapped and all five undeveloped entries are locked',()=>{
  const codes=['TPE','TSA','KHH','HUN','MZG','KNH','RMQ'];
  const airports=liveAirportRegistry.values().filter(a=>a.kind!=='landmark');
  assert.deepEqual(airports.map(a=>a.code).sort(),codes.sort());
- assert.equal(airports.filter(a=>a.status==='playable').length,2);
+ const playable=airports.filter(a=>a.status==='playable').length;
  const selected=[];
  const map=renderAirportNetwork(doc,{current:'tpe',onSelect:a=>selected.push(a)});
  for(const a of airports){
   const pin=find(map,e=>e.attrs['data-airport']===a.id),row=find(map,e=>e.attrs['data-airport-row']===a.id);
   assert.ok(pin&&row);
+  assert.equal(pin.tag,'button');assert.equal(row.tag,'button');
   if(a.status==='planned'){
    assert.equal(a.entryZone,undefined);
    assert.equal(Object.keys(a.rooms).length,0);
@@ -50,7 +37,7 @@ test('only the seven EVERRICH Group airport locations are mapped and all five un
    pin.handlers.click();row.handlers.click();assert.equal(selected.length,0);
   }
  }
- assert.ok(find(map,e=>e.textContent==='2 座可探索 · 5 座未開發'));
+ assert.ok(find(map,e=>e.textContent===playable+' 座可探索 · '+(airports.length-playable)+' 座未開發'));
  assert.deepEqual(airports.filter(a=>a.group==='離島').map(a=>a.code).sort(),['KNH','MZG']);
  for(const id of ['cyi','tnn','ttt','hcn','lzn','mfk','wot','cmj','gni','kyd']){
   assert.equal(find(map,e=>e.attrs['data-airport']===id||e.attrs['data-airport-row']===id),undefined);
@@ -64,6 +51,7 @@ test('Neihu headquarters and other airports show directions, not teleport action
  const pin=find(map,e=>e.attrs['data-landmark']==='everrich-hq');
  const row=find(map,e=>e.attrs['data-landmark-row']==='everrich-hq');
  assert.ok(pin&&row);
+  assert.equal(pin.tag,'button');assert.equal(row.tag,'button');
  assert.equal(pin.attrs['data-airport'],undefined);
  assert.equal(liveAirportRegistry.airport('everrich-hq').kind,'landmark');
  const info=find(map,e=>e.attrs['aria-live']==='polite');

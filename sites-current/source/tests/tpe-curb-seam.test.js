@@ -40,30 +40,3 @@ test('walk from curb to check-in, keep approach side, and return through the sam
  assert.equal(follow('plaza',{...curb.spawn,x:curb.doorX+2.6},-1,curbBounds),null);
  function nearDoor(x){return Math.abs(x-curb.doorX)<.2;}
 });
-
-test('canopy covers the drop-off lane and overhead lenses stay outside the hall and above walkers',async()=>{
- const T=await import('three');
- const {buildDepartureCurb}=await import('../departure-curb.js');
- const {dressCheckinStreet}=await import('../airports/taoyuan-checkin-street.js');
- const g=new T.Group(),hall=new T.Group(),scene=new T.Scene();
- const make=(root,geo,color,x,y,z)=>{const m=new T.Mesh(geo,new T.MeshStandardMaterial({color}));m.position.set(x,y,z);root.add(m);return m;};
- const box=(root,c,x,y,z,w,h,d)=>make(root,new T.BoxGeometry(w,h,d),c,x,y,z);
- const disc=(root,c,x,y,z,w,h,d)=>{const m=make(root,new T.CylinderGeometry(.5,.5,1,12),c,x,y,z);m.scale.set(w,h,d);return m;};
- const sign=(root,_s,x,y,z,w)=>box(root,0xffffff,x,y,z,w,.22,.02);
- const art=buildDepartureCurb({T,g,scene,box,disc,sign});
- dressCheckinStreet({T,g:hall,box,disc,sign});
- const roofs=g.children.filter(m=>m.name==='T2 curb · canopy glazing');
- const lenses=g.children.filter(m=>m.name==='T2 curb · suspended lens');
- assert.equal(roofs.length,32);
- const cover=roofs.map(m=>new T.Box3().setFromObject(m));
- assert.ok([-8,-.2,.2,8].every(x=>cover.some(b=>b.min.x<x&&b.max.x>x&&b.min.z<curb.dropOffZ&&b.max.z>curb.dropOffZ)));
- assert.equal(lenses.length,7);
- assert.equal(hall.getObjectByName('T2 curb · suspended lens'),undefined);
- for(const m of lenses){
-  const b=new T.Box3().setFromObject(m);
-  assert.ok(b.min.z>curb.sidewalkEnd&&b.max.z<curb.roadDividerZ);
-  assert.ok(b.min.y>3&&b.max.y<5.1);
-  assert.ok(m.children.some(l=>l.geometry.type==='RingGeometry'));
- }
- art.dispose();
-});

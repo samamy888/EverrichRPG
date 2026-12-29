@@ -24,15 +24,7 @@ test('open 2F shop is reachable only from the side recess and never intercepts t
  for(let zz=5.2;zz>-37.4;zz-=.12)assert.ok(!block(0,zz),'shop must not affect the center walkway');
  for(const b of khh2fShopBlocks)assert.ok(b.minX>shop.thresholdX&&b.maxX<=room.bounds.maxX);
 });
-test('shop uses the existing catalog, wallet, and backpack ownership',()=>{
- const stock=wardrobeStock(shop.key),state={coins:60};
- assert.equal(stock.length,3);
- const item=stock[0];
- assert.equal(buyWardrobe(state,shop.key,item.id),'purchased');
- assert.ok(ownsWardrobe(state,item.id));assert.equal(state.coins,60-item.price);
- assert.equal(buyWardrobe(state,shop.key,item.id),'owned');
- assert.equal(state.coins,60-item.price);
-});
+
 test('east wall does not span the shop opening; shop cuts away its roof from high camera',()=>{
  const g=new T.Group();
  const box=(p,c,x,y,z,w,h,d)=>{const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c}));mesh.position.set(x,y,z);p.add(mesh);return mesh;};

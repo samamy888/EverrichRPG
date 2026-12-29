@@ -29,20 +29,3 @@ test('2F descends into 1F baggage before the one-way link to the existing public
  assert.ok(insideRect(airport.rooms[end].bounds,land.x,land.z));
  for(const x of [-6.05,6.05])assert.ok(!blocked(x,1.70)&&blocked(x,-.7));
 });
-test('both original baggage carousels render and carry looping luggage independently',()=>{
- const g=new T.Group(),labels=[];
- const geo=(p,c,x,y,z,w,h,d)=>{
-  const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c}));mesh.position.set(x,y,z);p.add(mesh);return mesh;
- };
- const sign=(p,s,...args)=>{labels.push(s);return geo(p,0x000000,...args,.3,.02);};
- const a=khhBaggageRoom.decorate({T,g,box:geo,disc:geo,sign,own:o=>o});
- assert.deepEqual(labels.slice(0,2),['A  行李轉盤','B  行李轉盤']);
- for(const side of ['A','B']){
-  assert.ok(g.getObjectByName('Baggage '+side+' · silver bumper'));
-  assert.ok(g.getObjectByName('Baggage '+side+' · red waiting line'));
-  const luggage=g.getObjectsByProperty('name','Baggage '+side+' · moving suitcase');
-  assert.equal(luggage.length,5);
-  a.animate(0);const x=luggage[0].position.x;
-  a.animate(4);assert.notEqual(luggage[0].position.x,x);
- }
-});

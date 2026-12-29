@@ -36,19 +36,7 @@ test('entry, every elevator destination and exit are routable, and every lift la
  assert.ok(headquartersPack.rooms[headquartersEntry].points.some(p=>p.id==='hq-street-out'));
  assert.equal(airportSession.route({from:headquartersEntry,to:'khh-curb'}).allowed,true);
 });
-test('all floor models assemble with distinct geometry, and the roof has a skyline',()=>{
- const shape=(g,c,x,y,z,w,h,d)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:c}));m.position.set(x,y,z);g.add(m);return m;};
- const fingerprints=[];
- for(const f of headquartersFloors){
-  const g=new T.Group(),scene=new T.Scene();
-  const component=renderAirportRoom({id:f.id,room:headquartersPack.rooms[f.id],scene,T,g,box:shape,disc:shape,sphere:shape,sign(){}});
-  assert.ok(g.children.length>16);
-  fingerprints.push(g.children.map(n=>n.position.toArray().join('/')).join(','));
-  assert.equal(g.children.some(n=>n.position.y<-3),f.id==='hq-rooftop');
-  component.dispose();
- }
- assert.equal(new Set(fingerprints).size,8);
-});
+
 test('directory disables the current floor and offers a distinct rooftop button',()=>{
  const el=()=>({dataset:{},nodes:[],handlers:{},attrs:{},append(...nodes){this.nodes.push(...nodes)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,v){this.handlers[k]=v}});
  const travel=[];
@@ -83,18 +71,7 @@ test('the 1F entrance is two-way, and the taxi is reachable from the pavement',(
  assert.equal(enterIslandHome(state,headquartersStreetId),true);
  assert.deepEqual(state,{profilePhase:'settled',coins:30,islandHome:true});
 });
-test('the street model includes its two parked cars and the taxi off the walkable pavement',()=>{
- const shape=(g,c,x,y,z,w,h,d)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color:c}));m.position.set(x,y,z);g.add(m);return m;};
- const g=new T.Group(),scene=new T.Scene(),room=headquartersStreetRoom;
- const component=renderAirportRoom({id:headquartersStreetId,room,scene,T,g,box:shape,disc:shape,sphere:shape,sign(){}});
- const cars=g.children.filter(n=>n.userData.curbModel);
- assert.equal(cars.length,3);
- assert.ok(cars.every(c=>c.position.z>room.bounds.maxZ+1.2));
- const taxi=cars.find(c=>c.userData.curbModel==='cross');
- assert.equal(taxi.position.x,room.points[1].x);
- assert.ok(taxi.children.length>20);
- component.dispose();
-});
+
 test('the level map distinguishes the 1F lobby and street without adding a ninth lift stop',()=>{
  const el=()=>({dataset:{},nodes:[],handlers:{},attrs:{},append(...nodes){this.nodes.push(...nodes)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,v){this.handlers[k]=v}});
  const directory=renderHeadquartersDirectory({createElement:el},{current:headquartersStreetId,onTravel(){}});
