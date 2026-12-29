@@ -5,7 +5,9 @@ import {buildAirportZone,extraBounds} from '../airport-world.js';
 import {tpeHallBlocked,tpeHallSecurityDoor} from '../tpe-hall-layout.js';
 import {tpeCheckpoint,tpeCheckpointRoom} from '../airports/taoyuan-checkpoint.js';
 import {tpePoints,tpeJourneyMarker} from '../airports/taoyuan-journey.js';
-import {baseShopView,cameraRelativeInput} from '../airports/kaohsiung-shop-camera.js';
+import {baseShopView,dragShopView,cameraRelativeInput} from '../airports/kaohsiung-shop-camera.js';
+import {thirdPersonFrame,thirdPersonHalfHeight} from '../engine/third-person-camera.js';
+import {t2NorthboundWalk} from '../airports/taoyuan-checkpoint-layout.js';
 import {tpe3fPosition} from '../airports/taoyuan-floorplan.js';
 import {passagesFor,worldAt,passageCrossing,passageLanding,limitAtPassageWalls} from '../walk-passages.js';
 import {moveInRoom,insideRect} from '../engine/room-movement.js';
@@ -37,9 +39,33 @@ function crossNorth(id,pos,to){
  return landing;
 }
 test('actual northbound world route from check-in to security, verification, and atrium matches map and stock W input',()=>{
+ // The user wants the same three-quarter view as the curb, while the
+ // map and stock northbound route must still lead toward negative world Z.
+ for(const [id,curb] of [['t2hall','plaza'],[tpeCheckpoint,'plaza'],['t1hall','tpe-t1-curb'],['tpe-t1-departure-control','tpe-t1-curb']]){
+  const preset=baseShopView(id),reference=baseShopView(curb);
+  assert.deepEqual(preset,reference,id+' default curb angle');
+  assert.ok(Math.abs(preset.yaw)>Math.PI/8&&Math.abs(preset.yaw)<Math.PI/4,id);
+  assert.equal(baseShopView(id).yaw,preset.yaw,id+' reset restores diagonal');
+  assert.notEqual(dragShopView(preset,1,0,.3).yaw,preset.yaw);
+  for(const aspect of [16/9,390/844]){
+   const position={x:0,z:0};
+   const frame=thirdPersonFrame({mode:id,position,renderY:0,shopCamera:preset,aspect});
+   const hh=thirdPersonHalfHeight(aspect,{mode:id});
+   const camera=new T.OrthographicCamera(-hh*aspect,hh*aspect,hh,-hh,.1,100);
+   camera.position.set(frame.eye.x,frame.eye.y,frame.eye.z);
+   camera.lookAt(frame.target.x,frame.target.y,frame.target.z);camera.updateMatrixWorld(true);
+   const player=new T.Vector3(0,.95,0).project(camera);
+   const north=new T.Vector3(0,.95,-3).project(camera);
+   const east=new T.Vector3(3,.95,0).project(camera);
+   assert.ok(Math.abs(player.x)<.15&&Math.abs(player.y)<.15,id+' player remains in view');
+   assert.ok(north.y>player.y&&north.x>player.x,id+' north projects upward and diagonally');
+   assert.ok(east.x>player.x&&east.y<player.y,id+' lateral axis appears diagonal');
+   assert.ok(frame.eye.y>frame.target.y&&frame.offset.x>0&&frame.offset.z>0,id);
+  }
+ }
  for(const id of ['t2hall',tpeCheckpoint]){
-  const yaw=baseShopView(id).yaw;assert.equal(yaw,0);
-  const input=cameraRelativeInput(0,-1,yaw);assert.equal(input.x,0);assert.equal(input.z,-1);
+  assert.equal(t2NorthboundWalk(id),true);
+  const input=cameraRelativeInput(0,-1,0);assert.equal(input.x,0);assert.equal(input.z,-1);
  }
  const state={gameplayMode:'formal',tpeJourney:'new'};
  const initial=passageLanding(door('plaza','t2hall'),door('plaza','t2hall').center);

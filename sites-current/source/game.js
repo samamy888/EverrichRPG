@@ -32,7 +32,7 @@ import {createSharedWeather} from './engine/shared-weather.js';
 import {mountWeather} from './engine/weather-renderer.js';
 import {exposureFor} from './airports/weather-exposure.js';
 import {tpeHallBlocks,tpeHallBlocked} from './airports/taoyuan-checkin-street.js';
-import {t2NorthboundView} from './airports/taoyuan-checkpoint-layout.js';
+import {t2NorthboundWalk} from './airports/taoyuan-checkpoint-layout.js';
 import {tpeMeetingHall,tpePoints} from './airports/taoyuan-journey.js';
 import {khhTidelightRealm,khhTidelightRewardName,arrivalMirrorReturn,newKhhMirrorMob,grantKhhTidelight,buildKhhMirrorEnemy} from './airports/khh-tidelight-realm.js';
 import {firstPersonFromFacing,turnFirstPerson,firstPersonPose,firstPersonFacing} from './engine/first-person-camera.js';
@@ -2007,7 +2007,10 @@ function tick(dt){
  if(sx||sy){
   const stock=!eyeActive()&&shopCamera.mode==='walk';
   if(eyeActive()){const relative=cameraRelativeInput(sx,sy,eyeLook.yaw);xs.set(relative.x,relative.z);}
-  else if(stock&&(t2NorthboundView(mode)||mode===expeditionCabin||mode==='khh-arrival-corridor'||mode===khhBaggage&&arrivalLandingLook>arrivalStairCut.ease))xs.set(sx,sy).multiplyScalar(1/Math.max(1,Math.hypot(sx,sy)));
+  else if(stock&&(t2NorthboundWalk(mode)||mode===expeditionCabin||mode==='khh-arrival-corridor'||mode===khhBaggage&&arrivalLandingLook>arrivalStairCut.ease)){
+   // Stock northbound movement does not inherit the diagonal view yaw.
+   const relative=cameraRelativeInput(sx,sy,0);xs.set(relative.x,relative.z);
+  }
   else if(stock)cameraInput(sx,sy,xs);
   else{
    const relative=cameraRelativeInput(sx,sy,shopCamera.yaw);
@@ -2023,7 +2026,7 @@ function tick(dt){
   }else if(stock&&modernDoors(mode)){
    xs.y=laneVector(mode,oz,sx,sy,xs.y,olderB);
    if(isA(mode)&&oz>aStudy.stairZ-.85&&oz<aStairEnd+.65&&Math.abs(ox-aStudy.stairX)<.83&&Math.abs(sy)>.25&&Math.abs(sx)<Math.abs(sy)*.29)xs.x=T.MathUtils.clamp((aStudy.stairX-ox)*1.5,-.36,.36);
-   xs.x=(customRoom(mode)?.alignDoor||t2NorthboundView(mode)||mode==='atrium')?approachDoorX(passagesFor(mode),playerPos,sx,sy,xs.x):checkinLaneX(mode,ox,oz,sx,sy,xs.x);
+   xs.x=(customRoom(mode)?.alignDoor||t2NorthboundWalk(mode)||mode==='atrium')?approachDoorX(passagesFor(mode),playerPos,sx,sy,xs.x):checkinLaneX(mode,ox,oz,sx,sy,xs.x);
    if(mode===airsideU&&Math.abs(ox)>=18.2&&Math.abs(sy)>.24&&Math.abs(sx)<.29*Math.abs(sy)){
     xs.x=T.MathUtils.clamp((Math.sign(ox)*uBranchX-ox)*1.55,-.43,.43);
    }

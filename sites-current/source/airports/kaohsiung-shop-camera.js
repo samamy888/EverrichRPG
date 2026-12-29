@@ -1,4 +1,3 @@
-import {t2NorthboundView} from './taoyuan-checkpoint-layout.js';
 import {wingLocalVector,uWings} from './kaohsiung-u.js';
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -6,7 +5,7 @@ export const isShopCameraZone=id=>uWings.includes(id);
 export const isOrbitCameraAvailable=({dialog=false,passage=false,ride=false}={})=>!(dialog||passage||ride);
 export const baseShopView=(zone,longRange=zone==='north')=>{
  const {x,z}=wingLocalVector(zone,longRange?13:9,longRange?22.52:15.59);
- return {yaw:t2NorthboundView(zone)?0:Math.atan2(x,z),height:longRange?20:zone==='khh-departure'?17:13,radius:Math.hypot(x,z),maxHeight:longRange?26:zone==='khh-departure'?21:17,mode:'walk',facing:0};
+ return {yaw:Math.atan2(x,z),height:longRange?20:zone==='khh-departure'?17:13,radius:Math.hypot(x,z),maxHeight:longRange?26:zone==='khh-departure'?21:17,mode:'walk',facing:0};
 };
 export function dragShopView(current,x,y,dt){
  return {...current,yaw:wrap(current.yaw+x*dt*2.18),height:clamp(current.height-y*dt*9,5.8,current.maxHeight??17),
