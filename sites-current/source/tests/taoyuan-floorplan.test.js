@@ -16,6 +16,9 @@ test('3F depicts the road, check-in and separate gate wings, without false roof 
  assert.equal(sections.find(n=>n.attrs['aria-current'])?.attrs['data-area'],'t2hall');
  for(const text of ['安檢／證照查驗','報到櫃台島','C 區候機','D 區候機','計程車'])assert.equal(all(svg,n=>n.textContent===text).length,1);
  assert.equal(all(svg,n=>n.attrs['data-player-marker']).length,1);
+ assert.deepEqual(all(svg,n=>n.attrs['data-security-entrance']).map(n=>n.attrs['data-security-entrance']),['t2-security-left','t2-security-right']);
+ assert.equal(all(svg,n=>n.attrs['data-checkpoint-row']==='screen').length,3);
+ assert.equal(all(svg,n=>n.attrs['data-checkpoint-row']==='passport').length,3);
  assert.equal(all(svg,n=>n.attrs.role==='button'||n.handlers.click).length,0);
  assert.ok(!usesTpe3fPlan('tpe-arrival-2f')&&!usesTpe3fPlan('atriumDeck'));
  assert.equal(tpe3fPosition('north',{},{}),null);

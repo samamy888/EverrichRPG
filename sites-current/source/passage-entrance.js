@@ -9,7 +9,9 @@ export function entranceBlocked(zone,x,z,olderB=false){
  return passagesFor(zone,olderB).some(p=>{
   if(p.kind==='arch'||Math.abs(parallel(p,pos)-p.edge)>=frameDepth/2)return false;
   const side=Math.abs(lateral(p,pos)-p.center);
-  return side>=p.width&&side<=Math.max(outer,p.width+.65);
+  // Interior escalators use slim handrails, not the wide generic door frame.
+  const frameOuter=p.interior&&p.escalator?p.width+.16:Math.max(outer,p.width+.65);
+  return side>=p.width&&side<=frameOuter;
  });
 }
 export function buildLiftEntrance({T,g,box,sign,p}){

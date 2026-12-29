@@ -12,7 +12,8 @@ import {t1Control} from './tpe-t1-journey.js';
 import {tpeCheckpoint} from './taoyuan-journey.js';
 import {t2PublicEscalator} from './taoyuan-public-vertical.js';
 import {tpePublicDining,tpeNorthDeck,tpeSouthDeck} from './taoyuan-public-upper.js';
-import {hallBanks,tpeHallSecurityDoor} from '../tpe-hall-layout.js';
+import {hallBanks,tpeHallSecurityDoors} from '../tpe-hall-layout.js';
+import {tpeCheckpointBounds,tpeCheckpointEntries,tpeCheckpointRows} from './taoyuan-checkpoint-layout.js';
 import {curbPlan,curbPlanPosition} from '../curb-layout.js';
 import {drawTpeT1Plan} from './taoyuan-t1-plan.js';
 import {drawTpeOtherLevel} from './taoyuan-other-levels.js';
@@ -22,7 +23,7 @@ const sections=Object.freeze({
  plaza:{px:314,py:429,d:'M172 398H351L377 416L362 443H151L143 421Z',tone:'tpe-plan-curb'},
  [tpeA13]:{plot:[42,316,106,330],d:'M31 281H114L129 299V342H19V299Z',tone:'tpe-plan-mrt'},
  t2hall:{px:265,py:358,d:'M145 282H380L398 300V359L382 389H150L131 370V302Z',tone:'tpe3f-t2hall'},
- [tpeCheckpoint]:{plot:[249,252,341,275],d:'M237 248H350L366 260L352 277H235L220 260Z',tone:'tpe3f-control'},
+ [tpeCheckpoint]:{plot:[131.6,251,369.6,277],d:'M145 248H376L390 257V270L376 281H145L131 270V257Z',tone:'tpe3f-control'},
  atrium:{plot:[242,216,346,234],d:'M244 193H342L361 214V240H228V209Z',tone:'tpe3f-atrium'},
  terminal:{plot:[180,146,334,172],d:'M181 112H326L346 127V178L328 189H165V133Z',tone:'tpe3f-terminal'},
  gateWalk:{d:'M43 492H378L400 513V550L378 571H47L24 552V514Z',tone:'tpe3f-gateWalk'},
@@ -136,8 +137,17 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
  path('M237 275H350','tpe3f-control-line');
  text(294,266,'安檢／證照查驗','tpe3f-control-text');
 
- const northDoor=curbPlanPosition('t2hall',{x:tpeHallSecurityDoor.x,z:tpeHallSecurityDoor.z});
- path('M293 240V252 M293 275L'+northDoor.x+' '+northDoor.y,'tpe3f-split');
+ path('M293 240L253 252','tpe3f-split');
+ for(const [i,door] of tpeHallSecurityDoors.entries()){
+  const hall=curbPlanPosition('t2hall',door),entry=tpe3fPosition(tpeCheckpoint,tpeCheckpointEntries[i],tpeCheckpointBounds);
+  put('path',{d:'M'+(entry.x-thirdShift)+' '+entry.y+'L'+hall.x+' '+hall.y,class:'tpe3f-split','data-security-entrance':door.pair});
+  rect(hall.x-5,hall.y-2,10,4,'tpe3f-curb-door',1);
+ }
+ // Keep the wider footprint and two rows legible without cramming lane labels.
+ for(const row of tpeCheckpointRows)for(const x of row.centers){
+  const q=tpe3fPosition(tpeCheckpoint,{x,z:row.z},tpeCheckpointBounds);
+  put('rect',{x:q.x-thirdShift-2,y:q.y-1,width:4,height:2,rx:.5,class:'tpe3f-services','data-checkpoint-row':row.stage});
+ }
  if(forestKnown){rect(42,135,94,26,'tpe3f-secret',4);text(89,149,'霧林入口在免稅街','tpe3f-small');}
  const pin=tpe3fPosition(current,position,bounds);
  if(pin){

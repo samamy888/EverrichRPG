@@ -27,7 +27,7 @@ export function tpeDestination(id,mode,value){
 }
 export function tpeJourneyHint(value){
  return ({
-  new:'到二航報到櫃台拿登機證',pass:'拿著登機證，往報到大廳上方的出境安檢大門',screened:'往前走到證照查驗區',cleared:'沿中庭和免稅街走到 C 區遊戲登機門',boarded:'在 C 區遊戲登機門選擇返抵桃園',arrived:'沿 2F 入境走廊去證照查驗',admitted:'下到 1F 行李轉盤領行李',claimed:'帶行李走到公共接機大廳回報',complete:'這趟旅程完成了，可以繼續逛航廈'
+  new:'到二航報到櫃台拿登機證',pass:'拿著登機證，從報到大廳上方左右任一出境安檢大門進入',screened:'往前走到證照查驗區',cleared:'沿中庭和免稅街走到 C 區遊戲登機門',boarded:'在 C 區遊戲登機門選擇返抵桃園',arrived:'沿 2F 入境走廊去證照查驗',admitted:'下到 1F 行李轉盤領行李',claimed:'帶行李走到公共接機大廳回報',complete:'這趟旅程完成了，可以繼續逛航廈'
  })[readTpeJourney(value)];
 }
 const point=(id,x,z,h,npcFoot=true,name)=>Object.freeze({id,x,z,h,radius:1.5,npcFoot,...(name?{name}:{})});

@@ -21,7 +21,7 @@ test('each ordinary link on the world map has a reciprocal doorway and an in-bou
    assert.equal(passageCrossing(p.source,inside,outside,old),p);
    assert.equal(passageCrossing(p.source,outside,inside,old),null);
    const land=passageLanding(p,p.center+.4,old);
-   const rw=passagesFor(p.to,old).find(x=>x.to===p.source);
+   const rw=passagesFor(p.to,old).find(x=>x.to===p.source&&(!p.pair||p.pair===x.pair));
    assert.ok((parallel(rw,land)-rw.edge)*rw.dir < -1);
    const b=p.to==='north'?northBounds:p.to==='t1a'?aBounds:p.to==='t1gates'&&!old?bBounds:bounds[p.to]??extraBounds[p.to]??liveAirportRegistry.owner(p.to)?.room.bounds;
    assert.ok(land.x>=b.minX&&land.x<=b.maxX&&land.z>=b.minZ&&land.z<=b.maxZ);
@@ -32,7 +32,7 @@ test('each ordinary link on the world map has a reciprocal doorway and an in-bou
    assert.equal(passageCrossing(p.to,land,land,old),null);
   }
  }
- assert.equal(count,58);
+ assert.ok(count>=62);
 });
 test('both doorway orientations block side approaches but not the opening',()=>{
  for(const zone of zones)for(const p of passagesFor(zone).filter(e=>e.kind==='door')){

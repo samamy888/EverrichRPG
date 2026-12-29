@@ -1,3 +1,4 @@
+import {tpeHallSecurityDoors} from '../tpe-hall-layout.js';
 import {tpeMrtPlatform,tpeMrtOrigin,tpeLegacyMrtZone} from './taoyuan-transport.js';
 import {tpeBoardingOptions} from './taoyuan-terminal-ride.js';
 import {t2PublicB2} from './taoyuan-public-upper.js';
@@ -80,7 +81,8 @@ export const taoyuanPassenger=Object.freeze({
  markers(zone,state){
   const marks=[],guide=mainQuestAnchor(zone,state.onboardingStage,state.journey?.flight),quest=tpeJourneyMarker(t1Template(zone)??zone,t1Template(zone)?state.tpeT1Departure:state.tpeJourney);
   if(guide)marks.push({...guide,kind:'offer'});
-  if(quest)marks.push(quest);
+  if(quest&&zone==='t2hall'&&quest.kind==='route'){for(const d of tpeHallSecurityDoors)marks.push({...quest,x:d.x,z:d.z+.90});}
+  else if(quest)marks.push(quest);
   const t1=t1DepartureMarker(zone,state.tpeT1Departure);if(zone==='t1hall'&&t1?.kind==='offer'){
    for(const desk of t1Checkins)marks.push({...desk,kind:'offer'});
   }else if(zone==='t1hall'&&t1?.kind==='route'){

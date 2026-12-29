@@ -4,12 +4,12 @@ import {t1PublicB1,t1PublicB2,t1Public4F} from './taoyuan-t1-public-levels.js';
 import {t1ControlSpace} from './taoyuan-t1-control-space.js';
 import {t1Control} from './tpe-t1-journey.js';
 import {tpeCheckpoint} from './taoyuan-checkpoint.js';
-import {tpeCheckpointDoors} from './taoyuan-checkpoint-layout.js';
+import {tpeCheckpointDoors,tpeCheckpointEntries} from './taoyuan-checkpoint-layout.js';
 import {t2CorridorEdges} from './taoyuan-corridor-layout.js';
 import {t1Hall} from './taoyuan-t1-hall.js';
 import {tpePublicDining,tpeNorthDeck,tpeSouthDeck,t2PublicB1,t2PublicB2} from './taoyuan-public-upper.js';
 import {t2PublicEscalator} from './taoyuan-public-vertical.js';
-import {tpeHallLayout,tpeHallSecurityDoor} from '../tpe-hall-layout.js';
+import {tpeHallLayout,tpeHallSecurityDoors} from '../tpe-hall-layout.js';
 import {t1Arrival,t1Bag,t1Meet,tpeArrivalLounge,tpeBaggageHall,tpeMeetingHall} from './taoyuan-journey.js';
 import {door} from '../engine/passages.js';
 import {northDoor} from '../north-layout.js';
@@ -30,11 +30,15 @@ const publicEscalator=(source,to,fromFloor,toFloor)=>{
   pair:t2PublicEscalator.pair,interior:true,escalator:true,width:t2PublicEscalator.halfWidth});
 };
 const interior=(s,t,edge,dir,center,from,to,label)=>Object.freeze({...up(s,t,edge,dir,'z',center,from,to,label),interior:true});
+const securityDoors=(back=false)=>(back?tpeCheckpointEntries:tpeHallSecurityDoors).map((d,i)=>Object.freeze({
+ ...door(back?tpeCheckpoint:'t2hall',back?'t2hall':tpeCheckpoint,d.z,back?1:-1,'z',d.x),
+ width:d.width,pair:d.pair,label:(back?'返回報到大廳':'出境安檢')+' · '+(i?'右':'左')
+}));
  // Authored game routes; not real airport navigation data.
 export const taoyuanDoors=Object.freeze({
  plaza:[door('plaza',tpeA13,-10.04,-1),door('plaza','t2hall',curb.facadeZ,-1,'z',curb.doorX)],
- t2hall:[door('t2hall','plaza',curb.hallDoorZ,1,'z',curb.doorX),door('t2hall',tpeCheckpoint,tpeHallSecurityDoor.z,-1,'z',tpeHallSecurityDoor.x),door('t2hall',tpeA13,-tpeHallLayout.sideDoorX,-1),up('t2hall',tpePublicDining,curb.hallDoorZ,1,'z',-11.4,'3F','4F','4F 公共餐飲'),publicEscalator('t2hall',tpePublicDining,'3F','4F')],
- [tpeCheckpoint]:[door(tpeCheckpoint,'t2hall',tpeCheckpointDoors.entry,1,'z',tpeCheckpointDoors.center),door(tpeCheckpoint,'atrium',tpeCheckpointDoors.exit,-1,'z',tpeCheckpointDoors.center)],
+ t2hall:[door('t2hall','plaza',curb.hallDoorZ,1,'z',curb.doorX),...securityDoors(),door('t2hall',tpeA13,-tpeHallLayout.sideDoorX,-1),up('t2hall',tpePublicDining,curb.hallDoorZ,1,'z',-11.4,'3F','4F','4F 公共餐飲'),publicEscalator('t2hall',tpePublicDining,'3F','4F')],
+ [tpeCheckpoint]:[...securityDoors(true),door(tpeCheckpoint,'atrium',tpeCheckpointDoors.exit,-1,'z',tpeCheckpointDoors.center)],
  atrium:[door('atrium',tpeCheckpoint,8.04,1,'z',.25),door('atrium','terminal',11.34,1)],
  [tpeA12]:[door(tpeA12,t1PublicB2,-10.04,-1)],
  [tpeA13]:[door(tpeA13,'t2hall',10.04,1),door(tpeA13,'plaza',5.19,1,'z',-3.85),door(tpeA13,t2PublicB2,-10.04,-1)],

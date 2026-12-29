@@ -1,7 +1,7 @@
 import {checkinRoofView} from '../engine/checkin-roof.js';
 import {drawSpatialSolids} from '../engine/terminal-space.js';
 import {curb} from '../curb-layout.js';
-import {hallBanks,tpeHallLayout,tpeHallSecurityDoor,tpeEntryCeiling,tpeHallInfo,tpeHallSpace,tpeHallKiosks} from '../tpe-hall-layout.js';
+import {hallBanks,tpeHallLayout,tpeHallSecurityDoors,tpeEntryCeiling,tpeHallInfo,tpeHallSpace,tpeHallKiosks} from '../tpe-hall-layout.js';
 export {hallBanks,tpeHallBlocks,tpeHallBlocked} from '../tpe-hall-layout.js';
 // The roof and check-in islands are stylized; no brand/real counter
 // assignment is asserted by the game's four functional banks.
@@ -17,7 +17,7 @@ export function dressCheckinStreet({T,g,box,disc,sign,gray=false}){
   c(0xaedadd,k.x,1.12,k.z+.26,.35,.25,.055,true);
   c(0xd4dfde,k.x,1.26,k.z,.52,.12,.50);
  }
- for(const x of [-8.1,0,9.7])sign(g,'自助報到 · Self Check-in',x,2.04,-13.18,2.26,blue);
+ for(const x of [-10.1,0,10.3])sign(g,'自助報到 · Self Check-in',x,2.04,-13.18,2.26,blue);
 
  c(0x758894,0,-.29,mid,len+.7,.42,depth+.6);
  for(let x=b.minX+1;x<b.maxX;x+=2)for(let z=b.minZ+1;z<b.maxZ;z+=2){
@@ -25,12 +25,15 @@ export function dressCheckinStreet({T,g,box,disc,sign,gray=false}){
   c((Math.round((x+z)*.5)%2===0)?0xd9e2e2:0xcdd8da,x,-.057,z+(dz-2)*.5,1.986,.105,dz-.014);
  }
  // A real opening in the north facade shares the walking threshold.
- const {x:doorCenter,openingHalfWidth:half}=tpeHallSecurityDoor;
- const wallSpans=[[b.minX-.11,doorCenter-half],[doorCenter+half,b.maxX+.11]];
+ const wallSpans=[];let start=b.minX-.11;
+ for(const {x,openingHalfWidth:half} of tpeHallSecurityDoors){
+  wallSpans.push([start,x-half]);start=x+half;
+  c(0xb7c8cc,x,3.96,b.minZ-.04,half*2,1.24,.14);
+ }
+ wallSpans.push([start,b.maxX+.11]);
  for(const [left,right] of wallSpans)c(0xb7c8cc,(left+right)/2,2.29,b.minZ-.04,right-left,4.58,.14).name='T2 · rear facade segment';
- c(0xb7c8cc,doorCenter,3.96,b.minZ-.04,half*2,1.24,.14);
  for(let x=b.minX+2;x<b.maxX;x+=3.85){
-  if(Math.abs(x-doorCenter)>half+.12)c(0x586e79,x,2.35,b.minZ+.06,.13,4.7,.20);
+  if(tpeHallSecurityDoors.every(d=>Math.abs(x-d.x)>d.openingHalfWidth+.12))c(0x586e79,x,2.35,b.minZ+.06,.13,4.7,.20);
   for(const [left,right] of wallSpans){
    const l=Math.max(left,x+.02),r=Math.min(right,x+3.54);
    if(r-l<.12)continue;
@@ -78,7 +81,7 @@ export function dressCheckinStreet({T,g,box,disc,sign,gray=false}){
  const lane=(concourse.minZ+concourse.maxZ)/2;
  c(use(0xb7c9cd,0xbdbfc0),0,.005,lane,len-.55,.012,concourse.maxZ-concourse.minZ);
  for(const z of [concourse.minZ,concourse.maxZ])c(use(0x719095,0x777a7b),0,.025,z,len-.75,.016,.065);
- for(const [x,label] of [[-12,'← 航廈轉乘'],[0,'出境報到　CHECK-IN'],[doorCenter,'↑ 出境安檢']])sign(g,label,x,4.44,-8.7,4.9,blue);
+ for(const [x,label] of [[-12,'← 航廈轉乘'],[0,'出境報到　CHECK-IN'],...tpeHallSecurityDoors.map(d=>[d.x,'↑ 出境安檢'])])sign(g,label,x,4.44,-8.7,4.9,blue);
  for(const {x,z,n} of hallBanks){
   c(dark,x,.42,z,bankHalfWidth*2-.05,.84,bankHalfDepth*2-.045).name='TPE CHECK-IN · separate island';
   c(trim,x,.887,z,bankHalfWidth*2,.11,bankHalfDepth*2);
