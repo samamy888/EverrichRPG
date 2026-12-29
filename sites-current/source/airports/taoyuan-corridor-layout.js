@@ -19,7 +19,7 @@ export function dressCorridorExpansion(id,{g,box,sign}){
  const c=(...args)=>box(g,...args);
  // The new slab fills out the existing scene; old tile and inlay art layers
  // remain just above this continuation wherever they already existed.
- c(0x697c86,0,-.49,(b.maxZ+b.minZ)/2,width+.44,.68,depth+.35);
+ c(0x697c86,0,-.49,(b.maxZ+b.minZ)/2,width+.44,.68,depth+.35).name='T2 · retail expanded slab';
  for(let x=b.minX;x<b.maxX;x+=2)for(let z=b.minZ;z<b.maxZ;z+=2){
   const w=Math.min(2,b.maxX-x),d=Math.min(2,b.maxZ-z);
   c((Math.round((x+z-b.minX-b.minZ)/2)%2)?0xc8d1d1:0xc1cecf,x+w*.5,-.053,z+d*.5,w-.018,.100,d-.018);
@@ -43,7 +43,7 @@ export function dressCorridorExpansion(id,{g,box,sign}){
   }
  }
  if(id==='terminal'){
-  sign(g,'← 中庭',-10.87,2.51,-1.89,2.43,'#244963');
+  sign(g,'← 中庭・D 區',-10.87,2.51,-1.89,2.43,'#244963');
   sign(g,'C 區候機 →',10.84,2.51,-1.89,2.88,'#244963');
- }else sign(g,'往 D 區候機廊 →',15.30,2.53,-1.86,3.33,'#244963');
+ }else sign(g,'往中央免稅中庭',15.30,2.53,-1.86,3.33,'#244963');
 }

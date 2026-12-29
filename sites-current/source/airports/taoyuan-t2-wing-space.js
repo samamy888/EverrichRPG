@@ -33,13 +33,13 @@ const C=defineTerminalSpace({
   fixture('t2-c-gate-approach','C 區候機',8.20,-1.03,'wayfinding',2.12),
   ...seats('c',t2SeatBays.gateWalk)
  ],
- paths:[path('main',-17.84,.25,17.84,.25),path('garden',2.10,.25,2.10,6.99)]
+ paths:[path('main',-17.84,.25,17.84,.25),path('central',0,.25,0,6.99),path('garden',0,.25,17.84,.25)]
 });
 const dz=(dBelt.minZ+dBelt.maxZ)/2;
 const D=defineTerminalSpace({
  id:'dPier',floor:'3F',bounds:dPierLayout.bounds,map:{originX:39,originY:60,width:122,height:26,reverseX:true},
  solids:[
-  ...glazing('D',[[-6.0,5.5],[.45,5.35],[6.97,5.2]],7.87,0x788892),
+  ...glazing('D',[[-6.0,5.5],[-1.95,1.10],[3.15,1.78],[6.97,5.2]],7.87,0x788892),
   ...[-6.45,0,6.45].map((x,i)=>solid('D-overhead-light-'+i,x,-.85,4.2,.17,.06,0xe3f0f2,3.23,false))
  ],
  fixtures:[
@@ -47,7 +47,7 @@ const D=defineTerminalSpace({
   ...seats('d',dPierLayout.seats.map(x=>[x,dPierLayout.seatZ]))
  ],
  paths:[path('main',-10.04,.25,10.04,.25),path('moving-walkway',dBelt.minX,dz,dBelt.maxX,dz),
-  path('bypass',-8.65,4.80,8.65,4.80)]
+  path('bypass',-8.65,4.80,8.65,4.80),path('central',.8,4.80,.8,8.09)]
 });
 export const t2WingSpace=Object.freeze({gateWalk:C,dPier:D});
 export const t2WingBlocked=(zone,x,z)=>t2WingSpace[zone]?.blocked(x,z)??false;

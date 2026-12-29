@@ -113,7 +113,7 @@ export function finishAirportScene({id,T,g,box,disc,sphere,sign}){
   // brightens into terrazzo before the D-side threshold.
   c(0x9bacad,9.0,.020,.235,8.36,.020,.10);
   for(const x of [8.60,11.11])c(0xe0d7c3,x,.031,1.04,1.15,.014,.043);
-  thinSign('C 區候機  ·  往 D 區',9.55,2.82,-2.19,3.74);
+  thinSign('C 區候機  ·  中央中庭',9.55,2.82,-2.19,3.74);
   for(const x of [3.95,7.2,10.45])c(0xe6eded,x,3.39,-3.52,1.69,.040,.084,true);
   break;
  case 'dPier':{
@@ -135,9 +135,12 @@ export function finishAirportScene({id,T,g,box,disc,sphere,sign}){
    c(0x8b9690,x+dx,.181,seatZ,.385,.35,.33);
   }
   const railZ=bounds.maxZ+.05;
-  c(0x596b70,0,.84,railZ,20.70,.075,.084);
-  c(0x939f9b,0,.09,railZ,20.70,.18,.095);
-  for(let x=-10.1;x<=10.11;x+=2.02)c(0xa2afab,x,.52,railZ,.091,1.04,.096);
+  // Open a genuine mid-wing connector in the inner rail.
+  for(const [a,b] of [[-10.35,-.75],[2.35,10.35]]){
+   c(0x596b70,(a+b)/2,.84,railZ,b-a,.075,.084);
+   c(0x939f9b,(a+b)/2,.09,railZ,b-a,.18,.095);
+  }
+  for(let x=-10.1;x<=10.11;x+=2.02)if(Math.abs(x-.8)>1.60)c(0xa2afab,x,.52,railZ,.091,1.04,.096);
   // Mixed metal/glass movator, with a full parallel walking aisle.
   // No timing or exact dimensions are taken from the photo.
   const {minX,maxX,minZ,maxZ,speed}=dBelt,L=maxX-minX,z=(minZ+maxZ)*.5,w=maxZ-minZ;

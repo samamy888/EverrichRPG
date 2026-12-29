@@ -1,5 +1,6 @@
 import {attachMapViewport} from '../engine/map-viewport.js';
-import {t2WingSpace,t2WingPlanFeatures} from './taoyuan-t2-wing-space.js';
+import {centralBounds,centralRetailPoints,centralWingDoors,canonicalTpeZone,retailOffset} from './taoyuan-central-layout.js';
+import {t2WingSpace} from './taoyuan-t2-wing-space.js';
 import {drawT2PublicLevel,t2PublicByFloor,t2PublicMapAreas} from './taoyuan-t2-public-map.js';
 import {drawT1ArrivalLevel} from "./t1-arrival-map.js";
 import {drawT1PublicLevel,t1PublicByFloor} from './taoyuan-t1-public-map.js';
@@ -14,146 +15,112 @@ import {t2PublicEscalator} from './taoyuan-public-vertical.js';
 import {tpePublicDining,tpeNorthDeck,tpeSouthDeck} from './taoyuan-public-upper.js';
 import {hallBanks,tpeHallSecurityDoors} from '../tpe-hall-layout.js';
 import {tpeCheckpointBounds,tpeCheckpointEntries,tpeCheckpointRows} from './taoyuan-checkpoint-layout.js';
-import {curbPlan,curbPlanPosition} from '../curb-layout.js';
+import {curb,curbPlanPosition} from '../curb-layout.js';
 import {drawTpeT1Plan} from './taoyuan-t1-plan.js';
 import {drawTpeOtherLevel} from './taoyuan-other-levels.js';
-import {tpeMapStores} from './taoyuan-store-map.js';
 const NS='http://www.w3.org/2000/svg';
 const sections=Object.freeze({
- plaza:{px:314,py:429,d:'M172 398H351L377 416L362 443H151L143 421Z',tone:'tpe-plan-curb'},
- [tpeA13]:{plot:[42,316,106,330],d:'M31 281H114L129 299V342H19V299Z',tone:'tpe-plan-mrt'},
- t2hall:{px:265,py:358,d:'M145 282H380L398 300V359L382 389H150L131 370V302Z',tone:'tpe3f-t2hall'},
- [tpeCheckpoint]:{plot:[131.6,251,369.6,277],d:'M145 248H376L390 257V270L376 281H145L131 270V257Z',tone:'tpe3f-control'},
- atrium:{plot:[242,216,346,234],d:'M244 193H342L361 214V240H228V209Z',tone:'tpe3f-atrium'},
- terminal:{plot:[180,146,334,172],d:'M181 112H326L346 127V178L328 189H165V133Z',tone:'tpe3f-terminal'},
- gateWalk:{d:'M43 492H378L400 513V550L378 571H47L24 552V514Z',tone:'tpe3f-gateWalk'},
- dPier:{d:'M43 42H378L399 58V99L373 114H48L24 98V60Z',tone:'tpe3f-dPier'},
+ dPier:{plot:[40,55,127,539],d:'M55 43H112L131 66V530L112 552H55L36 530V66Z',tone:'tpe3f-dPier'},
+ gateWalk:{plot:[533,55,620,539],d:'M548 43H605L624 66V530L605 552H548L529 530V66Z',tone:'tpe3f-gateWalk'},
+ atrium:{plot:[177,207,483,329],d:'M177 195H483L495 210V318L483 335H177L165 318V210Z',tone:'tpe3f-atrium'},
+ [tpeCheckpoint]:{plot:[194,344,466,376],d:'M194 340H466L478 350V370L466 382H194L182 370V350Z',tone:'tpe3f-control'},
+ t2hall:{plot:[194,386,466,479],d:'M194 385H466L480 400V467L466 482H194L180 467V400Z',tone:'tpe3f-t2hall'},
+ [tpeA13]:{plot:[134,407,173,451],d:'M132 404H174V455H132Z',tone:'tpe-plan-mrt'},
+ plaza:{plot:[194,485,466,542],d:'M198 493H462L478 509V540H182V509Z',tone:'tpe-plan-curb'},
 });
-export const usesTpe3fPlan=zone=>Object.hasOwn(sections,zone);
+export const usesTpe3fPlan=zone=>Object.hasOwn(sections,canonicalTpeZone(zone));
 const range=(value,min,max)=>Number.isFinite(value)&&Number.isFinite(min)&&Number.isFinite(max)&&max>min?Math.min(1,Math.max(0,(value-min)/(max-min))):.5;
-const thirdWidth=660,thirdShift=70,thirdWingScale=thirdWidth/420;
-const wingOnPlan=(zone,p)=>{
- const north=zone==='dPier',x0=north?39:275,w=north?122:103;
- return {x:(51+(p.x-x0)*318/w)*thirdWingScale,y:(north?66:522)+(p.y-60)*1.17};
+const hallPoint=(zone,position)=>{
+ const p=curbPlanPosition(zone,position);if(!p)return null;
+ return {x:194+(p.x-139)/249*272,y:zone==='plaza'?485+(p.y-395)/45*57:386+(p.y-285)/110*99};
 };
 export function tpe3fPosition(zone,position,bounds){
- if(!usesTpe3fPlan(zone))return null;
- if(t2WingSpace[zone])return wingOnPlan(zone,t2WingSpace[zone].project(position?.x,position?.z));
- const connected=curbPlanPosition(zone,position);if(connected)return {x:connected.x+thirdShift,y:connected.y};
- const {plot,px,py}=sections[zone];
- if(!plot)return {x:thirdShift+px+(range(position?.x,bounds?.minX,bounds?.maxX)-.5)*54,y:py};
- const [x0,y0,x1,y1]=plot;
- return {x:thirdShift+x0+range(position?.x,bounds?.minX,bounds?.maxX)*(x1-x0),y:y0+range(position?.z,bounds?.minZ,bounds?.maxZ)*(y1-y0)};
+ if(zone==='terminal'&&position)position={...position,x:position.x+retailOffset};
+ zone=canonicalTpeZone(zone);if(!usesTpe3fPlan(zone))return null;
+ const [x0,y0,x1,y1]=sections[zone].plot;
+ if(t2WingSpace[zone]){
+  const b=t2WingSpace[zone].bounds,u=range(position?.x,b.minX,b.maxX),v=range(position?.z,b.minZ,b.maxZ);
+  return {x:x0+(zone==='dPier'?v:1-v)*(x1-x0),y:y0+(zone==='dPier'?1-u:u)*(y1-y0)};
+ }
+ const linked=hallPoint(zone,position);if(linked)return linked;
+ const b=zone==='atrium'?centralBounds:zone===tpeCheckpoint?tpeCheckpointBounds:bounds;
+ return {x:x0+range(position?.x,b?.minX,b?.maxX)*(x1-x0),y:y0+range(position?.z,b?.minZ,b?.maxZ)*(y1-y0)};
 }
 export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}){
  const node=(tag,attrs={},words)=>{const n=doc.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(words)n.textContent=words;return n;};
- const svg=node('svg',{viewBox:'0 0 '+thirdWidth+' 596',class:'tpe3f-drawing',role:'img','aria-label':'二航 3F 遊戲平面圖：下車區、報到大廳、出境通關、中庭、免稅街與 C、D 區候機走道'});
- const absolute=(...args)=>svg.append(node(...args));
- const put=(tag,attrs={},words)=>absolute(tag,{...attrs,transform:'translate('+thirdShift+' 0)'+(attrs.transform?' '+attrs.transform:'')},words);
- const path=(d,cls)=>put('path',{d,class:cls});
- const rect=(x,y,width,height,cls,rx=5)=>put('rect',{x,y,width,height,rx,class:cls});
- const text=(x,y,copy,cls='tpe3f-small',align='middle')=>put('text',{x,y,class:cls,'text-anchor':align,'dominant-baseline':'central'},copy);
- absolute('rect',{x:0,y:0,width:thirdWidth,height:596,class:'tpe3f-paper'});
- tpePlanGrid(svg,node,'tpe-t2-grid',thirdWidth,596);
- // Continuous outer envelope follows the reference's broad wings and central spine.
- absolute('path',{d:'M45 34H615Q646 34 646 63V98Q646 122 615 122H454V188H443V248H474V391H443V484H615Q646 484 646 511V552Q646 580 615 580H45Q15 580 15 552V511Q15 484 45 484H218V389H193V282H265V189H232V122H45Q15 122 15 98V63Q15 34 45 34Z',class:'tpe-plan-shell','aria-hidden':'true'});
- // Continuous corridors sit under the room silhouettes. Unconnected floors
- // stay out of this drawing rather than implying more doors.
- for(const d of ['M301 97V144','M360 152H397V512H368','M293 174V296','M81 307H150','M77 332V420H179']){
-  path(d,'tpe3f-path-under');path(d,'tpe3f-path');
+ const svg=node('svg',{viewBox:'0 0 660 596',class:'tpe3f-drawing',role:'img','aria-label':'二航 3F H 型遊戲地圖：左側 D、右側 C、中央免稅中庭和下方報到安檢'});
+ const put=(...args)=>svg.append(node(...args));
+ const path=(d,cls,attrs={})=>put('path',{d,class:cls,...attrs});
+ const rect=(x,y,width,height,cls,rx=5,attrs={})=>put('rect',{x,y,width,height,rx,class:cls,...attrs});
+ const text=(x,y,copy,cls='tpe3f-small')=>put('text',{x,y,class:cls,'text-anchor':'middle','dominant-baseline':'central'},copy);
+ rect(0,0,660,596,'tpe3f-paper',0);tpePlanGrid(svg,node,'tpe-t2-grid',660,596);
+ // H silhouette inspired by the user-supplied overview; links are the actual
+ // game doorway projections instead of the former C->D chain.
+ path('M50 33H118Q143 33 143 62V250H165V195H495V250H517V62Q517 33 542 33H610Q637 33 637 62V530Q637 564 610 564H542Q517 564 517 530V281H495V335H480V482H495V554H165V482H180V335H165V281H143V530Q143 564 118 564H50Q23 564 23 530V62Q23 33 50 33Z','tpe-plan-shell',{'aria-hidden':'true'});
+ for(const id of ['dPier','gateWalk']){
+  const p=centralWingDoors[id],a=tpe3fPosition('atrium',{x:p.edge,z:p.center}),b=tpe3fPosition(id,{x:p.wingCenter,z:t2WingSpace[id].bounds.maxZ});
+  const d='M'+a.x+' '+a.y+'L'+b.x+' '+b.y;
+  path(d,'tpe3f-path-under',{'data-wing-link':id});path(d,'tpe3f-path');
  }
- rect(132,curbPlan.roadY,255,15,'tpe3f-road',6);
- path('M144 453H379','tpe3f-stripe');
- for(const [id,{d,tone}] of Object.entries(sections)){
-  if(id==='dPier'||id==='gateWalk'){
-   const wide=(tag,attrs,body)=>absolute(tag,{...attrs,transform:'scale('+thirdWingScale+' 1)'+(attrs.transform?' '+attrs.transform:'')},body);
-   tpeSpatialArea(wide,id,d,tone,current===id);
-  }else tpeSpatialArea(put,id,d,tone,current===id);
- }
- // Real features are drawn only where present in the game chunks.
- path('M300 109V129 M291 173V206','tpe-plan-centreline');
- path('M179 177H329','tpe-plan-retail-front');
- path('M247 234H339 M249 232V223 M256 232V223 M263 232V223','tpe-plan-glass');
- path('M144 363H387','tpe-plan-centreline');
- for(const x of [170,192,350,371])rect(x,411,11,17,'tpe-plan-bay',3);
- const wideText=(x,y,copy,cls='tpe3f-small')=>absolute('text',{x,y,class:cls,'text-anchor':'middle','dominant-baseline':'central'},copy);
- wideText(thirdWidth/2,19,'二航 3F · 北 D／南 C','tpe3f-band');
- wideText(160,56,'D 區候機','tpe3f-label');wideText(160,506,'C 區候機','tpe3f-label');
- for(const zone of ['dPier','gateWalk']){
-  const data=t2WingPlanFeatures(zone);
-  for(const p of data.paths){const a=wingOnPlan(zone,p.start),b=wingOnPlan(zone,p.end);absolute('path',{d:'M'+a.x+' '+a.y+'L'+b.x+' '+b.y,class:p.id==='moving-walkway'?'tpe3f-path':'tpe-plan-centreline'});}
-  for(const f of data.fixtures){
-   const g=wingOnPlan(zone,f);
-   if(f.kind==='gate-area'){absolute('rect',{x:g.x-13,y:g.y-7,width:26,height:14,rx:3,class:'tpe3f-gate'});wideText(g.x,g.y,f.label,'tpe3f-gate-text');}
-   else if(f.kind==='seats')absolute('rect',{x:g.x-4,y:g.y-2,width:8,height:4,rx:1,class:'tpe3f-seat'});
+ path('M330 376V388 M330 479V503 M170 430H194','tpe3f-path-under');path('M330 376V388 M330 479V503 M170 430H194','tpe3f-path');
+ for(const [id,{d,tone}] of Object.entries(sections))tpeSpatialArea(put,id,d,tone,canonicalTpeZone(current)===id);
+ text(330,19,'二航 3F · 左 D／右 C','tpe3f-band');
+ text(83,77,'D 區候機','tpe3f-label');text(577,77,'C 區候機','tpe3f-label');
+ for(const id of ['dPier','gateWalk']){
+  const room=t2WingSpace[id],project=(x,z)=>tpe3fPosition(id,{x,z});
+  for(const p of room.paths){
+   const a=project(p.x0,p.z0),b=project(p.x1,p.z1);
+   path('M'+a.x+' '+a.y+'L'+b.x+' '+b.y,p.id==='moving-walkway'?'tpe3f-path':'tpe-plan-centreline');
+  }
+  for(const f of room.fixtures){
+   const p=project(f.x,f.z);
+   if(f.kind==='gate-area'){rect(p.x-13,p.y-7,26,14,'tpe3f-gate',3);text(p.x,p.y,f.label,'tpe3f-gate-text');}
+   else if(f.kind==='seats')rect(p.x-3,p.y-5,6,10,'tpe3f-seat',1);
   }
  }
- wideText(100,132,'往三航北廊');
- wideText(thirdWidth/2,590,'遊戲地圖・比例暫估');
- text(260,133,'免稅街','tpe3f-label');
- for(const {zone,label,mapX,mapY,width} of tpeMapStores){
-  const {x,y}=zone==='gateWalk'?{x:490,y:506}:{x:mapX,y:mapY};
-  const add=zone==='gateWalk'?absolute:put;
-  add('rect',{x:x-width/2,y:y-7,width,height:14,rx:3,class:'tpe3f-retail','pointer-events':'none'});
-  add('text',{x,y,class:'tpe3f-store-name','text-anchor':'middle','dominant-baseline':'central','pointer-events':'none','data-store-zone':zone},label);
+ text(83,33,'往三航北廊');
+ text(330,217,'中央免稅中庭','tpe3f-label');
+ text(236,251,'挑高中庭','tpe3f-small');
+ for(const [i,p] of centralRetailPoints.filter(p=>p.mapStoreName).entries()){
+  const pos=tpe3fPosition('atrium',p),w=i?88:69,x=i?435:344,y=272;
+  path('M'+pos.x+' '+pos.y+'L'+x+' '+(y-7),'tpe-plan-centreline');
+  rect(x-w/2,y-7,w,15,'tpe3f-retail',3);
+  put('text',{x,y,class:'tpe3f-store-name','text-anchor':'middle','dominant-baseline':'central','data-store-zone':'atrium','pointer-events':'none'},p.mapStoreName);
  }
- text(295,218,'挑高中庭','tpe3f-label');
- text(265,299,'報到大廳','tpe3f-label');
- text(264,319,'報到櫃台島','tpe-plan-tiny');
- for(const bank of hallBanks){
-  const p=curbPlanPosition('t2hall',bank);
-  rect(p.x-12,p.y+5,24,16,'tpe-plan-queue',2);
-  rect(p.x-14,p.y-4,28,8,'tpe3f-services',2);
-  path(`M${p.x-8} ${p.y+10}h16m-16 5h16`,'tpe-plan-queue-line');
- }
-
- text(73,305,'機捷 A13','tpe3f-label');text(73,323,'往 A12 一航','tpe3f-small');
- text(267,427,'3F 下車區','tpe3f-label');
- const {doorX,doorY}=curbPlan;
- path(`M${doorX} 353V${curbPlan.sidewalkY}`,'tpe3f-curb-entry-path');
- path(`M164 ${doorY}H${doorX-7} M${doorX+7} ${doorY}H356`,'tpe3f-curb-facade');
- rect(doorX-6,doorY-4,12,8,'tpe3f-curb-door',2);
-
- const service=(x,y,kind,label,lx,ly,anchor='middle')=>{
-  const icon=node('rect',{x:x-10,y:y-10,width:20,height:20,rx:4,class:'tpe3f-service-icon',transform:'translate('+thirdShift+' 0)','aria-label':label});
-  if(kind!=='taxi')icon.append(node('title',{},label));svg.append(icon);
-  if(kind==='lift'){
-   path(`M${x-4} ${y+4}v-8h8v8z m4-7v6`,'tpe3f-icon-line');
-  }else if(kind==='stairs'){
-   path(`M${x-6} ${y+5}h4v-3h4v-3h4v-3`,'tpe3f-icon-line');
-  }else{
-   path(`M${x-5} ${y-1}h10l1 4h-12z m2 5v2 m6-2v2`,'tpe3f-icon-line');
-  }
-  if(kind==='taxi')text(lx,ly,label,'tpe3f-service-text',anchor);
-
- };
- service(353,416,'taxi','計程車',353,435);
- service(195,225,'stairs','手扶梯往 4F',195,246);
- service(377,153,'lift','往 4F 花園',377,175);
- service(161,364,'lift','電梯 4F',161,382);
- const publicStair=curbPlanPosition('t2hall',t2PublicEscalator.lower);
- service(publicStair.x,publicStair.y-12,'stairs','手扶梯 4F',publicStair.x,publicStair.y-25);
- service(388,384,'lift','往 1F',370,391,'end');
- path('M237 275H350','tpe3f-control-line');
- text(294,266,'安檢／證照查驗','tpe3f-control-text');
-
- path('M293 240L253 252','tpe3f-split');
- for(const [i,door] of tpeHallSecurityDoors.entries()){
-  const hall=curbPlanPosition('t2hall',door),entry=tpe3fPosition(tpeCheckpoint,tpeCheckpointEntries[i],tpeCheckpointBounds);
-  put('path',{d:'M'+(entry.x-thirdShift)+' '+entry.y+'L'+hall.x+' '+hall.y,class:'tpe3f-split','data-security-entrance':door.pair});
-  rect(hall.x-5,hall.y-2,10,4,'tpe3f-curb-door',1);
- }
- // Keep the wider footprint and two rows legible without cramming lane labels.
+ // C-shop label belongs to the right wing, not the central room.
+ const cshop=tpe3fPosition('gateWalk',{x:-9.02,z:-2.72});
+ rect(543,cshop.y+18,70,15,'tpe3f-retail',3);put('text',{x:578,y:cshop.y+25,class:'tpe3f-store-name','text-anchor':'middle','dominant-baseline':'central','data-store-zone':'gateWalk','pointer-events':'none'},'美妝選物');
+ const stair=tpe3fPosition('atrium',{x:-9.95,z:-2.92});
+ rect(stair.x-7,stair.y-7,14,14,'tpe3f-service-icon',3,{'aria-label':'手扶梯往 4F'});
+ path('M'+(stair.x-4)+' '+(stair.y+3)+'h3v-3h3v-3h3','tpe3f-icon-line');
+ text(stair.x+27,stair.y,'4F');
+ text(330,350,'安檢／證照查驗','tpe3f-control-text');
  for(const row of tpeCheckpointRows)for(const x of row.centers){
-  const q=tpe3fPosition(tpeCheckpoint,{x,z:row.z},tpeCheckpointBounds);
-  put('rect',{x:q.x-thirdShift-2,y:q.y-1,width:4,height:2,rx:.5,class:'tpe3f-services','data-checkpoint-row':row.stage});
+  const p=tpe3fPosition(tpeCheckpoint,{x,z:row.z});
+  rect(p.x-3,p.y-1,6,2,'tpe3f-services',1,{'data-checkpoint-row':row.stage});
  }
- if(forestKnown){rect(42,135,94,26,'tpe3f-secret',4);text(89,149,'霧林入口在免稅街','tpe3f-small');}
+ for(const [i,door] of tpeHallSecurityDoors.entries()){
+  const a=tpe3fPosition('t2hall',door),b=tpe3fPosition(tpeCheckpoint,tpeCheckpointEntries[i]);
+  path('M'+b.x+' '+b.y+'L'+a.x+' '+a.y,'tpe3f-split',{'data-security-entrance':door.pair});
+  rect(a.x-5,a.y-2,10,4,'tpe3f-curb-door',2);
+ }
+ const checkpointExit=tpe3fPosition(tpeCheckpoint,{x:.25,z:tpeCheckpointBounds.minZ});
+ const centralEntry=tpe3fPosition('atrium',{x:.25,z:centralBounds.maxZ});
+ path('M'+checkpointExit.x+' '+checkpointExit.y+'L'+centralEntry.x+' '+centralEntry.y,'tpe3f-split',{'data-central-security':'true'});
+ text(330,399,'報到大廳','tpe3f-label');text(330,419,'報到櫃台島','tpe-plan-tiny');
+ for(const bank of hallBanks){
+  const p=tpe3fPosition('t2hall',bank);
+  rect(p.x-12,p.y+5,24,16,'tpe-plan-queue',2);rect(p.x-14,p.y-4,28,8,'tpe3f-services',2);
+ }
+ text(153,421,'A13','tpe3f-label');text(153,442,'機捷');
+ const p=hallPoint('t2hall',{x:curb.doorX,z:curb.hallDoorZ});
+ path('M'+p.x+' '+p.y+'V510','tpe3f-curb-entry-path');rect(p.x-5,p.y-2,10,4,'tpe3f-curb-door',1);
+ text(330,516,'3F 下車區','tpe3f-label');rect(193,538,274,10,'tpe3f-road',3);path('M200 543H460','tpe3f-stripe');
+ rect(445,504,18,18,'tpe3f-service-icon',4,{'aria-label':'計程車'});text(447,529,'計程車');
+ if(forestKnown){rect(387,306,92,19,'tpe3f-secret',3);text(433,316,'霧林入口');}
  const pin=tpe3fPosition(current,position,bounds);
- if(pin){
-  absolute('circle',{cx:pin.x,cy:pin.y,r:8,class:'tpe3f-pin','data-player-marker':'true'});
-  absolute('circle',{cx:pin.x,cy:pin.y,r:2.6,class:'tpe3f-pin-core'});
- }
+ if(pin){put('circle',{cx:pin.x,cy:pin.y,r:8,class:'tpe3f-pin','data-player-marker':'true'});put('circle',{cx:pin.x,cy:pin.y,r:2.6,class:'tpe3f-pin-core'});}
+ text(330,589,'遊戲地圖・比例暫估');
  return svg;
 }
 const floorGroups=Object.freeze({

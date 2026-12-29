@@ -9,10 +9,14 @@ const all=(n,p)=>[...(p(n)?[n]:[]),...n.children.flatMap(c=>all(c,p))];
 test('3F depicts the road, check-in and separate gate wings, without false roof or arrivals areas',()=>{
  const svg=drawTpe3fPlan(doc,{current:'t2hall',position:{x:1,z:2},bounds:{minX:0,maxX:2,minZ:0,maxZ:4}});
  const sections=all(svg,n=>n.attrs['data-area']);
- assert.equal(sections.length,8);
+ assert.equal(sections.length,7);
+ assert.ok(!sections.some(x=>x.attrs['data-area']==='terminal'));
+ assert.deepEqual(all(svg,n=>n.attrs['data-wing-link']).map(n=>n.attrs['data-wing-link']),['dPier','gateWalk']);
  assert.ok(sections.every(n=>n.tag==='path'&&n.attrs.d.endsWith('Z')));
  const dimensions={minX:-10,maxX:10,minZ:-5,maxZ:5};
- assert.ok(tpe3fPosition('gateWalk',{x:10,z:0},dimensions).x-tpe3fPosition('gateWalk',{x:-10,z:0},dimensions).x>90);
+ assert.ok(tpe3fPosition('gateWalk',{x:10,z:0},dimensions).y-tpe3fPosition('gateWalk',{x:-10,z:0},dimensions).y>90);
+ assert.ok(tpe3fPosition('dPier',{x:0,z:0}).x<tpe3fPosition('atrium',{x:0,z:0}).x);
+ assert.ok(tpe3fPosition('gateWalk',{x:0,z:0}).x>tpe3fPosition('atrium',{x:0,z:0}).x);
  assert.equal(sections.find(n=>n.attrs['aria-current'])?.attrs['data-area'],'t2hall');
  for(const text of ['安檢／證照查驗','報到櫃台島','C 區候機','D 區候機','計程車'])assert.equal(all(svg,n=>n.textContent===text).length,1);
  assert.equal(all(svg,n=>n.attrs['data-player-marker']).length,1);
@@ -49,7 +53,7 @@ test('T2 departure plan names existing storefronts in their own sections',()=>{
  const svg=drawTpe3fPlan(doc,{});
  const stores=all(svg,n=>n.attrs['data-store-zone']);
  assert.deepEqual(stores.map(n=>[n.attrs['data-store-zone'],n.textContent]),[
-  ['terminal','二航精品櫃'],['terminal','香氛・雨後森林'],['gateWalk','美妝選物']
+  ['atrium','二航精品櫃'],['atrium','香氛・雨後森林'],['gateWalk','美妝選物']
  ]);
  assert.ok(stores.every(n=>n.attrs['pointer-events']==='none'));
 });

@@ -5,6 +5,8 @@ import {t1ControlSpace} from './taoyuan-t1-control-space.js';
 import {t1Control} from './tpe-t1-journey.js';
 import {tpeCheckpoint} from './taoyuan-checkpoint.js';
 import {tpeCheckpointDoors,tpeCheckpointEntries} from './taoyuan-checkpoint-layout.js';
+import {centralBounds,centralWingDoors,centralForestReturn} from './taoyuan-central-layout.js';
+import {dPierLayout} from './taoyuan-d-pier.js';
 import {t2CorridorEdges} from './taoyuan-corridor-layout.js';
 import {t1Hall} from './taoyuan-t1-hall.js';
 import {tpePublicDining,tpeNorthDeck,tpeSouthDeck,t2PublicB1,t2PublicB2} from './taoyuan-public-upper.js';
@@ -34,12 +36,17 @@ const securityDoors=(back=false)=>(back?tpeCheckpointEntries:tpeHallSecurityDoor
  ...door(back?tpeCheckpoint:'t2hall',back?'t2hall':tpeCheckpoint,d.z,back?1:-1,'z',d.x),
  width:d.width,pair:d.pair,label:(back?'返回報到大廳':'出境安檢')+' · '+(i?'右':'左')
 }));
+const wingLink=(id,back=false)=>{
+ const p=centralWingDoors[id];
+ const edge=id==='dPier'?dPierLayout.bounds.maxZ-.16:t2CorridorEdges.gateWalk.front;
+ return Object.freeze({...door(back?id:'atrium',back?'atrium':id,back?edge:p.edge,back?p.wingDir:p.dir,back?p.wingAxis:p.axis,back?p.wingCenter:p.center),label:back?'中央免稅中庭':p.label,pair:'t2-central-'+id});
+};
  // Authored game routes; not real airport navigation data.
 export const taoyuanDoors=Object.freeze({
  plaza:[door('plaza',tpeA13,-10.04,-1),door('plaza','t2hall',curb.facadeZ,-1,'z',curb.doorX)],
  t2hall:[door('t2hall','plaza',curb.hallDoorZ,1,'z',curb.doorX),...securityDoors(),door('t2hall',tpeA13,-tpeHallLayout.sideDoorX,-1),up('t2hall',tpePublicDining,curb.hallDoorZ,1,'z',-11.4,'3F','4F','4F 公共餐飲'),publicEscalator('t2hall',tpePublicDining,'3F','4F')],
  [tpeCheckpoint]:[...securityDoors(true),door(tpeCheckpoint,'atrium',tpeCheckpointDoors.exit,-1,'z',tpeCheckpointDoors.center)],
- atrium:[door('atrium',tpeCheckpoint,8.04,1,'z',.25),door('atrium','terminal',11.34,1)],
+ atrium:[door('atrium',tpeCheckpoint,8.04,1,'z',.25),wingLink('dPier'),wingLink('gateWalk'),door('atrium','garden',centralBounds.maxZ-.16,1,'z',25.95)],
  [tpeA12]:[door(tpeA12,t1PublicB2,-10.04,-1)],
  [tpeA13]:[door(tpeA13,'t2hall',10.04,1),door(tpeA13,'plaza',5.19,1,'z',-3.85),door(tpeA13,t2PublicB2,-10.04,-1)],
  t1hall:[up('t1hall',t1PublicB1,-t1Hall.sideDoorX,-1,'x',.25,'1F','B1','B1 公共區'),
@@ -52,9 +59,9 @@ export const taoyuanDoors=Object.freeze({
  [t1Control]:t1ControlSpace.portals,
  t1a:[door('t1a',t1Control,aGateX,-1)],
  t1gates:[door('t1gates',t1Control,-13.44,-1,'x',1.96)],
- terminal:[door('terminal','atrium',-t2CorridorEdges.terminal.side,-1),door('terminal','gateWalk',t2CorridorEdges.terminal.side,1),door('terminal','garden',t2CorridorEdges.terminal.front,1,'z',1.35)],
- gateWalk:[door('gateWalk','terminal',-t2CorridorEdges.gateWalk.side,-1),door('gateWalk','dPier',t2CorridorEdges.gateWalk.side,1),door('gateWalk','garden',t2CorridorEdges.gateWalk.front,1,'z',2.10)],
- dPier:[door('dPier','gateWalk',-10.04,-1),door('dPier','north',10.04,1)],
+ terminal:[], // legacy alias, never a separate scene
+ gateWalk:[wingLink('gateWalk',true),door('gateWalk','garden',t2CorridorEdges.gateWalk.side,1,'x',.25)],
+ dPier:[wingLink('dPier',true),door('dPier','north',10.04,1)],
  north:[door('north','dPier',northDoor,-1)],
  [t1Arrival]:[door(t1Arrival,t1Bag,-10.43,-1,'z',0,'stairs',{x:0,z:-3.76,yaw:0})],
  [t1Bag]:[door(t1Bag,t1Meet,5.03,1,'z',0,'door',{x:0,z:-3.65,yaw:0})],
@@ -65,7 +72,7 @@ export const taoyuanDoors=Object.freeze({
  [t2PublicB1]:[up(t2PublicB1,tpeMeetingHall,-17.84,-1,'z',0,'B1','1F','1F 公共接機大廳'),up(t2PublicB1,t2PublicB2,17.84,1,'z',0,'B1','B2','B2 餐飲及機捷')],
  [t2PublicB2]:[up(t2PublicB2,t2PublicB1,11.84,1,'z',0,'B2','B1','B1 公共通道'),door(t2PublicB2,tpeA13,-11.84,-1,'z',0)],
 
- garden:[door('garden','terminal',-10.04,-1),door('garden','gateWalk',10.04,1)],
+ garden:[door('garden','atrium',-10.04,-1),door('garden','gateWalk',10.04,1)],
  [tpePublicDining]:[
   up(tpePublicDining,'t2hall',5.84,1,'z',0,'4F','3F','3F 報到大廳'),
   publicEscalator(tpePublicDining,'t2hall','4F','3F'),
@@ -74,6 +81,6 @@ export const taoyuanDoors=Object.freeze({
  ],
  [tpeNorthDeck]:[up(tpeNorthDeck,tpePublicDining,5.84,1,'z',0,'5F','4F','4F 公共餐飲')],
  [tpeSouthDeck]:[up(tpeSouthDeck,tpePublicDining,5.84,1,'z',0,'5F','4F','4F 公共餐飲')],
- forest:[door('forest','terminal',3.45,1,'z',-5.46,'arch',{x:4.7,z:-1.82,yaw:0})]
+ forest:[door('forest','atrium',3.45,1,'z',-5.46,'arch',centralForestReturn)]
 });
 export const taoyuanClassicB=[door('t1gates',t1Control,-10.04,-1,'x',1.96)];

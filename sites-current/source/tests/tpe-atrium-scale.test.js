@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three/webgpu';
 import {buildAtrium,photoAtriumFurnishings} from '../atrium.js';
+import {dressCorridorExpansion} from '../airports/taoyuan-corridor-layout.js';
+import {centralBounds,centralWingDoors,retailOffset} from '../airports/taoyuan-central-layout.js';
 import {extraBounds} from '../airport-world.js';
 import {upLane,downLane,atriumBoardingLane,escalatorBlocked,riderPose} from '../escalators.js';
 import {insideRect,moveInRoom} from '../engine/room-movement.js';
@@ -27,7 +29,7 @@ test('expanded atrium model floor and underlying slab cover the wider playable l
  const slab=group.getObjectByName('T2 atrium · lower slab');
  const aisle=group.getObjectByName('T2 atrium · clear foreground walk');
  assert.ok(floor&&slab&&aisle);
- const bounds=extraBounds.atrium;
+ const bounds={...extraBounds.atrium,maxX:11.5};
  assert.ok(bounds.maxZ>8);
  for(const layer of [floor,slab]){
   const extent=new T.Box3().setFromObject(layer);
@@ -36,6 +38,14 @@ test('expanded atrium model floor and underlying slab cover the wider playable l
  }
  const strip=new T.Box3().setFromObject(aisle);
  assert.ok(strip.min.z<5.65&&strip.max.z>7.5);
+ // The actual ground modules share a translated world seam, not a portal.
+ const retail=new T.Group();retail.position.x=retailOffset;
+ dressCorridorExpansion('terminal',{g:retail,box,sign});
+ retail.updateMatrixWorld(true);
+ const retailSlab=new T.Box3().setFromObject(retail.getObjectByName('T2 · retail expanded slab'));
+ const atriumSlab=new T.Box3().setFromObject(slab);
+ assert.ok(retailSlab.min.x<atriumSlab.max.x&&retailSlab.max.x>=centralBounds.maxX);
+ assert.ok(retailSlab.min.z<=centralBounds.minZ);
  atrium.dispose();
 });
 
@@ -49,8 +59,8 @@ test('expanded lower walkway fits player movement with the south checkpoint door
  for(let i=0;i<100;i++)moveInRoom(p,{x:1,y:0},.025,b,4.35,n=>limitAtPassageWalls('atrium',n),blocked);
  assert.ok(p.x>10,'forecourt supports lateral travel');
  for(const d of passagesFor('atrium')){
-  assert.equal(Math.abs(d.edge),d.to==='terminal'?11.34:8.04);
-  assert.equal(d.axis,d.to==='terminal'?'x':'z');
+  if(centralWingDoors[d.to]){assert.equal(d.edge,centralWingDoors[d.to].edge);assert.equal(d.axis,'x');}
+  else{assert.equal(d.edge,centralBounds.maxZ-.16);assert.equal(d.axis,'z');}
   const from=d.axis==='x'?{x:d.edge-.1*d.dir,z:d.center}:{x:d.center,z:d.edge-.1*d.dir};
   const to=d.axis==='x'?{x:d.edge,z:d.center}:{x:d.center,z:d.edge};
   assert.equal(passageCrossing('atrium',from,to),d);

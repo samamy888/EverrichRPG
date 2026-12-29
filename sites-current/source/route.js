@@ -1,3 +1,4 @@
+import {retailOffset} from './airports/taoyuan-central-layout.js';
 import {corridorSeatBlocks,t2CorridorBounds,t2CorridorEdges} from './airports/taoyuan-corridor-layout.js';
 // Walkable preview coordinates, in metres. These are provisional design
 // dimensions, not surveyed airport measurements.
@@ -25,5 +26,5 @@ const obstacles={
  terminal:[{minX:-6.15,maxX:-1.85,maxZ:-3.1},{minX:2.95,maxX:6.45,maxZ:-3.62},{minX:3,maxX:5.65,minZ:4.3,maxZ:5.75},...corridorSeatBlocks.terminal],
  gateWalk:[{minX:2.6,maxX:11.5,maxZ:-2.97},{minX:-6.1,maxX:-3.3,maxZ:-2.73},...corridorSeatBlocks.gateWalk]
 };
-export const blockedAreas=id=>obstacles[id]??[];
+export const blockedAreas=id=>id==='atrium'?[...obstacles.atrium,...obstacles.terminal.map(b=>({...b,minX:b.minX+retailOffset,maxX:b.maxX+retailOffset}))]:obstacles[id]??[];
 export const isBlocked=(id,x,z)=>blockedAreas(id).some(b=>x>b.minX&&x<b.maxX&&z>(b.minZ??-Infinity)&&z<(b.maxZ??Infinity));

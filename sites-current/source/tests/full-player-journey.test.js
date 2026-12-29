@@ -89,8 +89,7 @@ test('new player completes the formal T2 round trip from onboarding to island ho
  assert.equal(airportSession.route({from:tpeCheckpoint,to:'atrium',state,via:'walk'}).allowed,false);
  doAction(tpeCheckpoint,tpePoints.passport,'passport','cleared');
  cross(tpeCheckpoint,'atrium',state);
- cross('atrium','terminal',state);
- cross('terminal','gateWalk',state);
+ cross('atrium','gateWalk',state);
  doAction('gateWalk',tpePoints.gate,'board','boarded');
  const arrival=doAction('gateWalk',tpePoints.gate,'return','arrived');
  assert.equal(arrival,tpeArrivalLounge);

@@ -8,6 +8,7 @@ import {shopDoorFor,shopDoorCrossing} from '../shop-doors.js';
 import {insideRect,moveInRoom} from '../engine/room-movement.js';
 import {bounds,isBlocked} from '../route.js';
 import {entranceBlocked} from '../passage-entrance.js';
+import {retailOffset} from '../airports/taoyuan-central-layout.js';
 import {t2Islands,islandBounds} from '../t2-photo-architecture.js';
 import {wardrobeStock} from '../paper-doll.js';
 import {retailFixtures} from './support/retail-fixtures.mjs';
@@ -33,7 +34,7 @@ test('every registered retail counter has a walkable entry or interaction and ca
    assert.ok(door,key);
    const axis=door.axis??'z';
    const at=f=>({...{x:door.x,z:door.z},[axis]:door[axis]+door.dir*f});
-   const p=at(-.15),blocked=(x,z)=>(room.blocks??[]).some(b=>insideRect(b,x,z))||isBlocked(mode,x,z)||(['terminal','gateWalk'].includes(mode)&&entranceBlocked(mode,x,z,false))||(mode==='terminal'&&insideRect(islandBounds(t2Islands.terminal),x,z))||(mode==='gateWalk'&&c5StreetBlocked(x,z));
+   const p=at(-.15),blocked=(x,z)=>(room.blocks??[]).some(b=>insideRect(b,x,z))||isBlocked(mode,x,z)||(['atrium','gateWalk'].includes(mode)&&entranceBlocked(mode,x,z,false))||(mode==='atrium'&&insideRect(islandBounds(t2Islands.terminal),x-retailOffset,z))||(mode==='gateWalk'&&c5StreetBlocked(x,z));
    assert.ok(!blocked(p.x,p.z)&&!blocked(point.x,point.z),key);
    moveInRoom(p,{x:axis==='x'?door.dir:0,y:axis==='z'?door.dir:0},.08,room.bounds??bounds[mode],4.2,null,blocked);
    assert.equal(shopDoorCrossing(mode,at(-.15),p,shops),point,key);

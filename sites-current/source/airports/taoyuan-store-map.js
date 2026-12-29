@@ -6,6 +6,6 @@ export const tpeMapStores=Object.freeze([
  store('gateWalk','beauty','美妝選物',300,96,62)
 ]);
 export function tpeStorePoint(zone,point){
- const named=tpeMapStores.find(shop=>shop.zone===zone&&shop.id===point.id);
+ const named=tpeMapStores.find(shop=>(shop.zone===zone||zone==='atrium'&&shop.zone==='terminal')&&shop.id===point.id);
  return named?{...point,mapStoreName:named.label}:point;
 }

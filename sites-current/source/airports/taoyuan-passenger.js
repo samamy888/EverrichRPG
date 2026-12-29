@@ -1,3 +1,4 @@
+import {canonicalTpeZone} from './taoyuan-central-layout.js';
 import {tpeHallSecurityDoors} from '../tpe-hall-layout.js';
 import {tpeMrtPlatform,tpeMrtOrigin,tpeLegacyMrtZone} from './taoyuan-transport.js';
 import {tpeBoardingOptions} from './taoyuan-terminal-ride.js';
@@ -42,7 +43,7 @@ function interaction(zone,point,state){
 }
 export const taoyuanPassenger=Object.freeze({
  interaction,
- normalize:state=>({...(arrivalIsT1(state)&&Object.hasOwn(t1Rooms,state.lastGameZone)?{lastGameZone:t1Rooms[state.lastGameZone]}:{}),...(state.lastGameZone==='transfer'?{lastGameZone:tpeLegacyMrtZone(state.lastGameZone)}:{}),tpeJourney:readTpeJourney(state.tpeJourney),tpeT1Departure:readT1Departure(state.tpeT1Departure)}),
+ normalize:state=>({...(state.lastGameZone==='terminal'?{lastGameZone:'atrium'}:{}),...(state.mapResumeZone==='terminal'?{mapResumeZone:'atrium'}:{}),...(arrivalIsT1(state)&&Object.hasOwn(t1Rooms,state.lastGameZone)?{lastGameZone:t1Rooms[state.lastGameZone]}:{}),...(state.lastGameZone==='transfer'?{lastGameZone:tpeLegacyMrtZone(state.lastGameZone)}:{}),tpeJourney:readTpeJourney(state.tpeJourney),tpeT1Departure:readT1Departure(state.tpeT1Departure)}),
  route({from,to,mode,state,via}){
   if(from===t1Bag&&to===t1Meet&&state.tpeT1Departure==='admitted')return {destination:null,notice:t1DepartHint('admitted')};
   if(from===t1Meet&&to===t1Curb&&state.tpeT1Departure==='claimed')return {destination:null,notice:t1DepartHint('claimed')};
@@ -60,7 +61,7 @@ export const taoyuanPassenger=Object.freeze({
   if(from===tpeBaggageHall&&to===tpeMeetingHall&&readTpeJourney(state.tpeJourney)==='admitted'){
    return {destination:null,notice:tpeJourneyHint(state.tpeJourney)};
   }
-  const destination=tpeDestination(to,mode,state.tpeJourney);
+  const destination=tpeDestination(canonicalTpeZone(to),mode,state.tpeJourney);
   return destination===to?to:{destination,notice:tpeJourneyHint(state.tpeJourney)};
  },
  relocate:({zone,gameplayMode,state})=>t1Template(zone)?t1ArrivalDestination(zone,gameplayMode,state):t1DepartureDestination(tpeDestination(zone,gameplayMode,state.tpeJourney),gameplayMode,state),

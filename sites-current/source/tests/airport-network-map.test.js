@@ -37,7 +37,8 @@ test('terminal map offers zoom-out without triggering local fast travel',()=>{
  const m=renderWorldMap(doc,{current:'plaza',title:id=>id,linksFor:()=>[],forestKnown:false,onZoomOut:()=>out++,onTravel:()=>local++});
  const button=find(m,e=>e.className==='wm-zoom-out');button.handlers.click();
  assert.equal(out,1);assert.equal(local,0);
- assert.ok(find(m,e=>e.attrs['data-zone']==='terminal'));
+ assert.ok(find(m,e=>e.attrs['data-zone']==='atrium'));
+ assert.equal(find(m,e=>e.attrs['data-zone']==='terminal'),undefined);
 });
 
 test('only the seven EVERRICH Group airport locations are mapped and all five undeveloped entries are locked',()=>{

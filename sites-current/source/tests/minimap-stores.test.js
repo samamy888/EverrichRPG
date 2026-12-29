@@ -73,17 +73,32 @@ test('yellow mainline marker follows the same world coordinates and clears acros
  assert.equal(mark.attrs.display,'none');
 });
 
-test('Taoyuan shop labels clear when entering other zones and preserve the scent interaction',async()=>{
+test('merged Taoyuan central shops and rotated local wings retain labels and correct marker orientation',async()=>{
  const {tpeStorePoint}=await import('../airports/taoyuan-store-map.js');
- const b={minX:-18,maxX:18,minZ:-4.5,maxZ:7.15},projection=mapProjection(b,148,220,72);
- const pointsByZone={
-  terminal:[{id:'shop',x:-4,z:-2.5},{id:'portal',x:4.7,z:-2.65}],
-  gateWalk:[{id:'beauty',x:-9.02,z:-2.72},{id:'cinema',x:-4.7,z:-2.33}],
-  dPier:[{id:'lounge',x:8.8,z:-2.5}]
- };
- const names=(zone)=>localStoreLabels(b,pointsByZone[zone].map(p=>tpeStorePoint(zone,p)),projection).map(x=>x.title);
- assert.deepEqual(names('terminal'),['二航精品櫃','香氛・雨後森林']);
- assert.deepEqual(names('gateWalk'),['美妝選物']);
- assert.deepEqual(names('dPier'),[]);
- assert.equal(tpeStorePoint('terminal',pointsByZone.terminal[1]).id,'portal');
+ const {centralBounds,centralRetailPoints}=await import('../airports/taoyuan-central-layout.js');
+ const {t2WingSpace}=await import('../airports/taoyuan-t2-wing-space.js');
+ const {c5BrowsePoint}=await import('../airports/taoyuan-c5-street.js');
+ const {dBelt}=await import('../airport-finish.js');
+ const layout=el('g'),player=el('g'),svg=el('svg'),button=el('button');
+ button.classList={toggle(){}};button.querySelector=()=>svg;
+ const mini=createMinimap({querySelector:id=>({'#miniMap':button,'#miniLayout':layout,'#miniPlayer':player})[id],createElementNS:(_,tag)=>el(tag)});
+ const names=()=>layout.children.filter(n=>n.attrs.class==='mini-store-name').map(n=>n.textContent);
+ mini.setZone(centralBounds,centralRetailPoints,[],'中央免稅中庭');
+ assert.deepEqual(names(),['二航精品櫃','香氛・雨後森林']);
+ mini.setZone(t2WingSpace.dPier.bounds,[],[],'D 區',dBelt,1);
+ assert.deepEqual(names(),[]);
+ mini.move({x:0,z:.25},0);const before=player.attrs.transform;
+ mini.move({x:5,z:.25},0);const after=player.attrs.transform;
+ const coords=s=>s.match(/translate\(([^ )]+) ([^ )]+)/).slice(1).map(Number);
+ assert.equal(coords(before)[0],coords(after)[0]);assert.ok(coords(after)[1]<coords(before)[1]);
+ assert.ok(layout.children.some(n=>n.attrs.class==='mini-belt-arrow'));
+ mini.setZone(t2WingSpace.gateWalk.bounds,[tpeStorePoint('gateWalk',c5BrowsePoint)],[],'C 區',null,-1);
+ assert.deepEqual(names(),['美妝選物']);
+ mini.move({x:0,z:.25},0);const start=coords(player.attrs.transform);
+ mini.move({x:5,z:.25},0);const end=coords(player.attrs.transform);
+ assert.equal(start[0],end[0]);assert.ok(end[1]>start[1]);
+ mini.setQuest({x:5,z:.25,kind:'route'});
+ assert.ok(button.attrs['aria-label'].includes('黃圈'));
+ mini.setZone(centralBounds,centralRetailPoints,[],'中央免稅中庭');
+ assert.deepEqual(names(),['二航精品櫃','香氛・雨後森林']);
 });

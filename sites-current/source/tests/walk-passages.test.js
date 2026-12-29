@@ -1,3 +1,4 @@
+import {centralForestReturn} from '../airports/taoyuan-central-layout.js';
 import {northBounds,northScale,northGates,northBelts,northBeltAt,moveNorthBelt,northBlocked,northWindow} from '../north-layout.js';
 import {aBounds,aStudy,aArrival,aHeight,aBlocked,aStairEnd} from '../a-layout.js';
 import test from 'node:test';
@@ -32,7 +33,7 @@ test('each ordinary link on the world map has a reciprocal doorway and an in-bou
    assert.equal(passageCrossing(p.to,land,land,old),null);
   }
  }
- assert.ok(count>=62);
+ assert.equal(count,58); // merged internal seam removed; two art-mode route passes
 });
 test('both doorway orientations block side approaches but not the opening',()=>{
  for(const zone of zones)for(const p of passagesFor(zone).filter(e=>e.kind==='door')){
@@ -53,8 +54,8 @@ test('forest exit is one way through the marked arch and returns beside the mirr
  const [p]=passagesFor('forest');
  assert.equal(p.kind,'arch');
  assert.equal(passageCrossing('forest',worldAt(p,-.1),worldAt(p,.1)),p);
- assert.deepEqual(passageLanding(p,lateral(p,worldAt(p,0))),{x:4.7,z:-1.82,yaw:0});
- assert.equal(passagesFor('terminal').find(e=>e.to==='forest'),undefined);
+ assert.deepEqual(passageLanding(p,lateral(p,worldAt(p,0))),centralForestReturn);
+ assert.equal(p.to,'atrium');assert.equal(passagesFor('atrium').find(e=>e.to==='forest'),undefined);
 });
 
 test('A concourse has an independent entrance and a continuous stair route down and back',()=>{

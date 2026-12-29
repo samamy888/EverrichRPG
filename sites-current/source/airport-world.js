@@ -14,6 +14,7 @@ import {dressT1Hall,t1Hall} from './airports/taoyuan-t1-hall.js';
 import {tpeHallLayout} from './tpe-hall-layout.js';
 import {tpeHallInfo} from './tpe-hall-layout.js';
 import {dressCheckinStreet} from './airports/taoyuan-checkin-street.js';
+import {centralBounds,centralRetailPoints,canonicalTpeZone} from './airports/taoyuan-central-layout.js';
 import { atriumRidePoint } from './atrium.js';
 // Fictional, compressed player route. References explain real places, not
 // travel directions. No area depends on access to a real restricted place.
@@ -21,7 +22,7 @@ const defs={
  plaza:['二航 3F 下車區','T2 / DEPARTURES CURB','沿雨棚下的藍線進出境報到大廳，或往左走去轉乘','出境車道・玻璃入口',['t2hall',tpeA13]],
  t2hall:['二航報到大廳','T2 / CHECK-IN','到報到櫃台領遊戲登機證，再往上方出境安檢大廳','報到櫃台・出境入口',['plaza',tpeA13,tpeCheckpoint,tpePublicDining]],
  [tpeCheckpoint]:['二航出境安檢大廳','T2 / DEPARTURE CONTROL','先完成遊戲安檢，再往證照查驗','出境安檢與證照查驗',['t2hall','atrium']],
- atrium:['二航挑高中庭','T2 / ATRIUM','從右側大門往免稅街，或搭上行電扶梯','藍色採光頂・鋼桁架・瀑布牆',[tpeCheckpoint,'terminal','atriumDeck']],
+ atrium:['二航中央免稅中庭','T2 / CENTRAL ATRIUM','左往 D 區、右往 C 區，中央可直接逛免稅店或搭手扶梯','挑高中庭・免稅街',[tpeCheckpoint,'dPier','gateWalk','garden','atriumDeck']],
  atriumDeck:['二航 4F 中庭','T2 / ATRIUM DECK','沿著玻璃欄杆看中庭，到左側搭下行電扶梯回 3F','4F 上層走道・觀景欄杆',['atrium']],
  [tpeA12]:[tpeMrtRooms[tpeA12].title,tpeMrtRooms[tpeA12].tag,tpeMrtRooms[tpeA12].subtitle,'機捷月台',[t1PublicB2]],
  [tpeA13]:[tpeMrtRooms[tpeA13].title,tpeMrtRooms[tpeA13].tag,tpeMrtRooms[tpeA13].subtitle,'機捷月台',['t2hall','plaza',t2PublicB2]],
@@ -29,11 +30,11 @@ const defs={
  [t1Control]:['一航 3F 出境安檢','T1 / 3F DEPARTURE CONTROL','先做遊戲安檢，再到證照查驗；之後前往 A／B 區','一航・出境安檢',['t1hall','t1gates','t1a']],
  t1a:['一航 A 區候機廊','T1 / CONCOURSE A','走過藍燈廊道，從樓梯下到 A1–A3 候機室','A1–A3 候機室',[t1Control]],
  t1gates:['一航 B 區候機廊','T1 / GATES B','繞著玻璃窗走，在候機座椅休息','候機座位・觀景窗',[t1Control]],
- garden:['二航 4F 空中花園','T2 / SKY GARDEN','沿植栽繞一圈，可從另一側回到 3F 候機區','4F 花園座位',['terminal','gateWalk']],
+ garden:['二航 4F 空中花園','T2 / SKY GARDEN','沿植栽繞一圈，可從另一側回到 3F 候機區','4F 花園座位',['atrium','gateWalk']],
  [tpePublicDining]:['二航 4F 公共餐飲區','T2 / PUBLIC DINING','手扶梯及電梯往 3F，搭電梯去南北觀景台','4F 餐飲區',['t2hall',tpeNorthDeck,tpeSouthDeck]],
  [tpeNorthDeck]:['二航 5F 北側觀景台','T2 / NORTH DECK','可以遠望海岸與風機','5F 北側戶外露台',[tpePublicDining]],
  [tpeSouthDeck]:['二航 5F 南側觀景台','T2 / SOUTH DECK','可以看遠端機坪','5F 南側戶外露台',[tpePublicDining]],
- dPier:['二航 D 區候機廊','T2 / GATES D','看窗景、在木石色候機角休息，或繼續往北廊廳','候機座位・往北廊廳',['gateWalk','north']],
+ dPier:['二航 D 區候機廊','T2 / GATES D','看窗景、在木石色候機角休息，或繼續往北廊廳','候機座位・往北廊廳',['atrium','north']],
  north:['三航北廊廳','T3 / NORTH CONCOURSE','沿雙向電動步道走訪 D11–D18，可以從原路回到二航','D11–D18・雙向電動步道',['dPier']]
 };
 export const airportWorld=Object.fromEntries(Object.entries(defs).map(([id,[title,tag,objective,subtitle,links]])=>[id,{title,tag,objective,subtitle,links}]));
@@ -44,15 +45,15 @@ extraBounds[tpeCheckpoint]=tpeCheckpointBounds;
 extraBounds.t1hall=t1Hall.bounds;
 extraBounds[t1Control]=t1ControlBounds;
 extraBounds.dPier=dPierLayout.bounds;
-extraBounds.atrium={minX:-11.5,maxX:11.5,minZ:-5.65,maxZ:8.2};
+extraBounds.atrium=centralBounds;
 extraBounds.atriumDeck={minX:-2.02,maxX:9.62,minZ:-5.49,maxZ:-2.92};
 export const extraArrival=Object.freeze({x:0,z:3.0});
 const nameOf=id=>airportWorld[id]?.title||({terminal:'二航免稅街',gateWalk:'二航 C 區候機走廊'}[id]||id);
-export const linksFor=(id,previous=false)=>id==='terminal'?[previous?'t2hall':'atrium','garden','gateWalk']:id==='t2hall'&&previous?['plaza',tpeA13,'terminal']:id==='gateWalk'?['terminal','garden','dPier']:airportWorld[id]?.links||[];
+export const linksFor=(id,previous=false)=>id==='terminal'?[]:id==='gateWalk'?['atrium','garden']:airportWorld[id]?.links||[];
 export function poiFor(id,previous=false){
  if(id==='atrium')return [
   {x:.25,z:7.59,h:'往出境安檢大廳',id:'travel',target:tpeCheckpoint},
-  {x:8.30,z:.30,h:'往免稅街・香氛櫃',id:'travel',target:'terminal'},
+  ...centralRetailPoints,
   {...atriumRidePoint.atrium,h:'搭上行電扶梯往 4F',id:'escalator',target:'atriumDeck'}
  ];
  if(id==='atriumDeck')return [{...atriumRidePoint.atriumDeck,h:'搭下行電扶梯回 3F',id:'escalator',target:'atrium'}];

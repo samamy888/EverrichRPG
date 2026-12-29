@@ -1,3 +1,4 @@
+import {retailOffset} from './taoyuan-central-layout.js';
 import {t1Banks,t1HallSpace} from './taoyuan-t1-hall.js';
 import {hallBanks,tpeHallSpace} from '../tpe-hall-layout.js';
 import {aHeight} from '../a-layout.js';
@@ -29,5 +30,5 @@ const rosters={
   wait(x-3.35,-7.28,Math.PI,2),wait(x+5.80,-6.13,-2.4,1)
  ])
 };
-export const crowdFor=id=>rosters[id]??[];
+export const crowdFor=id=>id==='atrium'?[...rosters.atrium,...rosters.terminal.map(p=>({...p,x:p.x+retailOffset,...(Number.isFinite(p.toX)?{toX:p.toX+retailOffset}:{})}))]:rosters[id]??[];
 export const crowdFloor=(id,z)=>id==='atriumDeck'?upLane.upper.y:id==='t1a'?aHeight(z):0;

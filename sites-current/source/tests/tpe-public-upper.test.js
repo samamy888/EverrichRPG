@@ -17,7 +17,7 @@ test('north and south public viewing decks have their own 5F scenes and no door 
   assert.equal(airportMapJump({from:'t2hall',to}).allowed,true);
   assert.deepEqual(passagesFor(to).map(d=>d.to),[tpePublicDining]);
  }
- assert.deepEqual(passagesFor('garden').map(d=>d.to).sort(),['gateWalk','terminal']);
+ assert.deepEqual(passagesFor('garden').map(d=>d.to).sort(),['atrium','gateWalk']);
  assert.deepEqual(terminalPlanFor(tpePublicDining),{terminal:'T2',floor:'4F'});
  assert.equal(airportSession.route({from:'t2hall',to:'garden',state:{gameplayMode:'formal'}}).allowed,false);
 });

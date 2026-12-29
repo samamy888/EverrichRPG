@@ -9,8 +9,8 @@ const stations=[
  [t1PublicB1,118,148,'B1 公共區','t1'],[t1PublicB2,65,184,'B2 機捷連通','t1'],[t1Public4F,185,143,'一航 4F','t1'],
  ['plaza',78,250,'3F 下車區','hub'],[tpeA12,58,171,'A12 機捷','t1'],[tpeA13,244,198,'A13 機捷','t2'],
  ['t1hall',78,107,'1F 報到','t1'],[t1Control,177,111,'3F 出境安檢','t1'],['t1gates',78,54,'B 區候機','t1'],['t1a',182,54,'A 區候機','t1'],[t1Curb,177,169,'一航 1F 室外','t1'],
- ['t2hall',241,250,'報到大廳','t2'],[tpeCheckpoint,355,282,'出境安檢','t2'],['atrium',241,310,'挑高中庭','t2'],
- ['atriumDeck',112,365,'4F 中庭上層','t2'],['terminal',241,365,'免稅街','t2'],
+ ['t2hall',241,250,'報到大廳','t2'],[tpeCheckpoint,355,282,'出境安檢','t2'],['atrium',241,310,'中央免稅中庭','t2'],
+ ['atriumDeck',112,365,'4F 中庭上層','t2'],['terminal',241,365,'中央免稅中庭（舊存檔）','t2'],
  ['gateWalk',241,423,'C 區候機','t2'],['dPier',364,423,'D 區候機','t2'],
  [t1Arrival,58,582,'一航入境','t1'],[t1Bag,190,582,'一航行李','t1'],[t1Meet,332,582,'一航接機','t1'],
  ['tpe-arrival-2f',58,527,'2F 入境走廊','t2'],['tpe-baggage-1f',190,527,'1F 行李提領','t2'],['tpe-meet-1f',332,527,'1F 接機大廳','t2'],
@@ -32,5 +32,5 @@ export const taoyuanMapLayout=Object.freeze({
  mapLabel:'桃機探索．遊戲示意圖',
  districts:[[16,12,222,126,'wm-t1'],[180,204,237,247,'wm-t2'],[251,23,151,145,'wm-upper'],[315,457,101,54,'wm-t3']],
  labels:[[27,31,'T1 第一航廈'],[193,226,'T2 第二航廈'],[264,47,'T2 樓層']],
- legacyHidden:['atrium','atriumDeck','t1a'],secret:'forest',secretAccess:'terminal'
+ hiddenStations:['terminal'],legacyHidden:['terminal','atriumDeck','t1a'],secret:'forest',secretAccess:'atrium'
 });

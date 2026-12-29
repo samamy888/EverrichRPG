@@ -49,9 +49,11 @@ export function createMinimap(doc){
   node.append(shape('circle',{cx:0,cy:0,r:5.8},'mini-quest-outline'),shape('circle',{cx:0,cy:0,r:5.8},'mini-quest-ring'),pin,glyph);
   return {node,glyph,pin};
  });
- let project,limits,last='',tasks=[],questDraw='',mapName='',named='';
+ let project,limits,last='',tasks=[],questDraw='',mapName='',named='',orient=0;
+ const turn=(p)=>orient===1?{...p,x:p.z,z:-p.x}:orient===-1?{...p,x:-p.z,z:p.x}:p;
+ const turnBox=(q,b)=>{if(!orient)return q;const a=turn({x:q.minX,z:q.minZ??b.minZ}),c=turn({x:q.maxX,z:q.maxZ??b.maxZ});return {...q,minX:Math.min(a.x,c.x),maxX:Math.max(a.x,c.x),minZ:Math.min(a.z,c.z),maxZ:Math.max(a.z,c.z)};};
  const drawQuest=()=>{
-  const shown=project?tasks.filter(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.z)
+  const shown=project?tasks.map(turn).filter(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.z)
    &&p.x>=limits.minX&&p.x<=limits.maxX&&p.z>=limits.minZ&&p.z<=limits.maxZ).slice(0,questLayers.length):[];
   const signature=shown.map(p=>project.point(p.x,p.z).join(' ')+':'+p.kind).join(';');
   if(signature!==questDraw){
@@ -68,7 +70,14 @@ export function createMinimap(doc){
   if(mapName&&label!==named){button.setAttribute('aria-label',label);named=label;}
  };
 
- return {button,setZone(b,points,blocked,title,walkway){
+ return {button,setZone(b,points,blocked,title,walkway,rotation=0){
+  orient=rotation;
+  if(orient){
+   const original=b;blocked=blocked.map(q=>turnBox(q,original));
+   walkway=(Array.isArray(walkway)?walkway:walkway?[walkway]:[]).map(q=>({...turnBox(q,original),vertical:true,dir:-(q.dir??1)*orient}));
+   points=points.map(p=>{const q=turn(p);return p.shop?{...q,shop:{...p.shop,x:q.x,z:q.z,dir:0}}:q;});
+   b=turnBox(b,original);
+  }
   const retail=points.some(p=>storeName(p));
   button.classList.toggle('mini-retail-map',retail);
   button.querySelector('svg').setAttribute('viewBox',retail?'0 0 220 148':'0 0 160 100');
@@ -87,7 +96,8 @@ export function createMinimap(doc){
    nodes.push(box(x,y,r-x,bottom-y,'mini-belt'));
    for(let j=1;j<4;j++){
     const u=x+(r-x)*j*.25,v=(y+bottom)*.5,d=strip.dir??1;
-    if(r-x>12)nodes.push(shape('path',{d:`M${u-2*d} ${v-1.25}l${3*d} 1.25l${-3*d} 1.25`},'mini-belt-arrow'));
+    if(strip.vertical&&bottom-y>12){const cy=y+(bottom-y)*j*.25,cx=(x+r)*.5;nodes.push(shape('path',{d:`M${cx-1.25} ${cy-2*d}l1.25 ${3*d}l1.25 ${-3*d}`},'mini-belt-arrow'));}
+    else if(r-x>12)nodes.push(shape('path',{d:`M${u-2*d} ${v-1.25}l${3*d} 1.25l${-3*d} 1.25`},'mini-belt-arrow'));
    }
   }
   for(const q of blocked){
@@ -123,6 +133,7 @@ export function createMinimap(doc){
   tasks=Array.isArray(point)?point:point?[point]:[];drawQuest();
  },move(pos,yaw){
   if(!project)return;
+  pos=turn(pos);yaw+=orient*Math.PI/2;
   const [x,y]=project.point(Math.max(limits.minX,Math.min(limits.maxX,pos.x)),Math.max(limits.minZ,Math.min(limits.maxZ,pos.z))), next=`translate(${x} ${y}) rotate(${headingDeg(yaw)})`;
   if(next!==last){player.setAttribute('transform',next);last=next;}
  }};
