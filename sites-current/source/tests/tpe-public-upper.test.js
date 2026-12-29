@@ -91,3 +91,14 @@ test('3F upper gallery and 4F lower view are generated from the paired game spac
  assert.deepEqual({x:marker.attrs.cx,y:marker.attrs.cy},p);
  assert.ok(p.y<space.project(0,0).y,'deck appears above the public dining area');
 });
+
+test('4F transparent atrium railing preserves physical void collision and visible lower hall',async()=>{
+ const THREE=await import('three');const {taoyuanPublicUpperRooms,taoyuanT2PublicSpaces}=await import('../airports/taoyuan-public-upper.js');
+ const room=taoyuanPublicUpperRooms[tpePublicDining],g=new THREE.Group();
+ const box=(parent,color,x,y,z,w,h,d)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color}));m.position.set(x,y,z);parent.add(m);return m;};
+ room.decorate({id:tpePublicDining,g,box,disc:box,sign(){},T:THREE,own:x=>x});
+ const rails=g.children.filter(m=>m.name==='4F atrium transparent balustrade');assert.ok(rails.length>=4);
+ assert.ok(rails.every(m=>m.material.transparent&&m.material.opacity<.3&&!m.material.depthWrite));
+ assert.ok(taoyuanT2PublicSpaces[tpePublicDining].blocked(.1,-.6));
+ assert.ok(g.children.some(m=>m.name==='3F check-in bank below 4F'));
+});

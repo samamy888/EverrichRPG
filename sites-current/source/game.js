@@ -985,7 +985,7 @@ function hud(){
  if(mode===starterIslandId&&(guestIsland||isIslandHome(state)))ui.objective.textContent=guestIsland
   ?'你在 '+guestIsland.nickname+' 的島上。想離開時，走到計程車旁。'
   :hasIslandButler(state)?'回家了。去找管家阿澄聊聊，或搭計程車出門。':'回家了。想出門時，到計程車旁選目的地。';
- ui.coins.textContent='🟡 '+state.coins;ui.hp.textContent='♥ '+state.hp+' / 5';ui.loot.textContent=((state.stamp||state.khhStamp)?'▣ '+(Number(Boolean(state.stamp))+Number(Boolean(state.khhStamp)))+' · ':'')+'◇ '+state.crystals+(state.khhMirrorReward?' · 貝 1':'');
+ ui.coins.textContent='🟡 '+state.coins;ui.hp.textContent='♥ '+state.hp+' / 5';const stampCount=Number(Boolean(state.stamp))+Number(Boolean(state.khhStamp))+readTpeDiscovery(state).length;ui.loot.textContent=(stampCount?'▣ '+stampCount+' · ':'')+'◇ '+state.crystals+(state.khhMirrorReward?' · 貝 1':'');
  ui.brandTitle.textContent='機場探索 RPG';
  ui.brandAirport.textContent=mode===starterIslandId?placeTitle(mode):airportOf(mode).code+' · '+airportOf(mode).label;
  visibleQuests=questMarkersFor(mode,state);mini.setQuest(visibleQuests);

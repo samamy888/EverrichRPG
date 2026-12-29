@@ -257,7 +257,7 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,yaw,onZoom
   floors.replaceChildren(...levels.map(([key,label])=>{
    const b=el('button','khhm-tab',label); b.type='button';
    b.setAttribute('data-level',key);b.setAttribute('aria-pressed',String(key===floor));
-   b.addEventListener('click',()=>{remembered[activeTerminal]=key;browse(true);});
+   b.addEventListener('click',()=>{remembered[activeTerminal]=key;search.value='';results.hidden=true;browse(true);});
    return b;
   }));
   const opts={current,position,bounds,forestKnown:overview.forestKnown,level:floor};
@@ -291,7 +291,7 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,yaw,onZoom
  };
  for(const [id,label] of [['T1','一航'],['T2','二航'],['T3','三航北廊']]){
   const b=el('button','khhm-tab',label);b.type='button';
-  b.setAttribute('data-terminal',id);b.addEventListener('click',()=>{activeTerminal=id;results.hidden=true;browse();});terminals.append(b);terminalButtons.set(id,b);
+  b.setAttribute('data-terminal',id);b.addEventListener('click',()=>{activeTerminal=id;search.value='';results.hidden=true;browse();});terminals.append(b);terminalButtons.set(id,b);
  }
  const updateSearch=()=>{
   const value=search.value??'',matches=searchTpeStores(value);

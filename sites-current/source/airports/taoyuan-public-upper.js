@@ -77,7 +77,8 @@ export const taoyuanT2PublicSpaces=Object.freeze({
   solid('south-west-setback',-10,3.5,6,5,'void'),solid('south-east-setback',11.5,3.5,3,5,'void'),...deckSeatBlocks,solid('south-bench-left',-5.8,.0,2.7,.66,'seat'),solid('south-bench-right',5.8,.0,2.7,.66,'seat'),solid('south-info-board',4.1,3.9,1.24,.52,'public-info'),solid('south-landscape-board',-5.9,3.9,1.2,.55,'public-info')
  ],[fix('south-guide',4.1,4.9,'觀景台導覽','info','這裡可休息或欣賞遊戲中的南側機坪景觀。'),fix('south-view',0,-5.65,'南側戶外觀景台'),fix('south-landscape',-5.9,4.9,'飛機景觀','info','觀賞原創遊戲民航模型與遠景，看看飛機機翼、尾翼的外觀差異。'),foyer5],[{x:0,z:4.5,toX:0,toZ:-4.8}],{originX:100,originY:254,width:220,height:110})
 });
-function buildSurface(space,c,isOpen){
+function buildSurface(space,c,isOpen,glass=null){
+ const panel=(p,...args)=>{const mesh=c(...args);if(glass&&p.id==='atrium-void'){mesh.material=glass;mesh.name='4F atrium transparent balustrade';}return mesh;};
  for(const p of space.solids){
   const {x,z,width:w,depth:d,kind}=p;
   if(kind==='floor'){
@@ -86,14 +87,14 @@ function buildSurface(space,c,isOpen){
    for(let dz=-d/2+1.6;dz<d/2-.1;dz+=2.8)c(0xb5c3c1,x,.003,z+dz,w-.06,.006,.039);
   } else if(kind==='void'){
    for(const side of [-1,1]){
-    c(0x779eac,x+side*w/2,.50,z,.052,.99,d);
+    panel(p,0x779eac,x+side*w/2,.50,z,.052,.99,d);
     c(0x426978,x+side*w/2,1.04,z,.077,.08,d);
     for(let dz=-d/2+.12;dz<d/2;dz+=1.65)c(0x587888,x+side*w/2,.55,z+dz,.085,1.09,.085);
     const railZ=z+side*d/2;
     const segments=p.id==='atrium-void'&&side===1?
      [[x-w/2,t2PublicEscalator.upper.x-1.02],[t2PublicEscalator.upper.x+1.02,x+w/2]]:[[x-w/2,x+w/2]];
     for(const [a,b] of segments){
-     c(0x779eac,(a+b)/2,.5,railZ,b-a,.99,.052);
+     panel(p,0x779eac,(a+b)/2,.5,railZ,b-a,.99,.052);
      c(0x426978,(a+b)/2,1.04,railZ,b-a,.08,.077);
     }
    }
@@ -129,9 +130,10 @@ function underground({id,g,box,sign,T}){
  for(const p of s.fixtures)if(p.kind!=='lift'&&p.kind!=='transport')sign(g,p.label,p.x,2.6,p.z,Math.min(4.6,p.label.length*.52+1),'#284d68');
  return checkinRoofView(ceiling);
 }
-function upperArt({id,g,box,disc,sign}){
+function upperArt({id,g,box,disc,sign,T,own}){
  const c=(...args)=>box(g,...args),plate=(label,x,y,z,w)=>sign(g,label,x,y,z,w,'#284d68');
- buildSurface(taoyuanT2PublicSpaces[id],c,id!==tpePublicDining);
+ const glass=id===tpePublicDining?own(new T.MeshBasicMaterial({color:0x99c8d4,transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide})):null;
+ buildSurface(taoyuanT2PublicSpaces[id],c,id!==tpePublicDining,glass);
  for(const p of taoyuanT2PublicSpaces[id].solids.filter(p=>p.kind==='public-info'))drawPublicInfoBoard(c,p);
  if(id===tpePublicDining){
   buildHallBelowVoid(c,taoyuanT2PublicSpaces[id],{...tpeHallLayout,banks:hallBanks});

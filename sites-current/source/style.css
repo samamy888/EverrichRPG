@@ -1037,3 +1037,12 @@ dialog.map-open:has(.tpe-floor-map){width:min(920px,calc(100% - 18px));padding:c
 .tpe3f-chart[data-map-category=exhibits] .tpe-map-service-label{visibility:hidden}
 .tpe-map-found{fill:none;stroke:#b57510;stroke-width:2.2;stroke-dasharray:3 2}
 @media(max-width:700px){dialog[open].map-open .tpe-floor-map{grid-template-rows:auto auto auto auto minmax(0,1fr)}.tpe-map-toolbar input,.tpe-map-toolbar select{min-height:34px;font-size:.78rem}.tpe-map-toolbar{padding:.2rem .28rem}.tpe-floor-map .tpe3f-chart{min-height:0}.tpe-floor-map .tpe3f-chart .tpe3f-drawing{height:100%;max-height:none}}
+
+/* Fixed-size map dialog keeps the return button and zoom controls visible at
+   desktop landscape sizes as well as touch. The chart owns only remaining height. */
+@media(min-width:701px) and (pointer:fine){
+ dialog[open].map-open:has(.tpe-floor-map){display:flex;flex-direction:column;height:min(760px,calc(100dvh - 24px));max-height:calc(100dvh - 24px);overflow:hidden;box-sizing:border-box}
+ dialog[open].map-open .tpe-floor-map{flex:1;min-height:0;display:grid;grid-template-rows:auto auto auto auto minmax(0,1fr);gap:4px}
+ dialog[open].map-open .tpe-floor-map .tpe3f-chart,dialog[open].map-open .tpe-floor-map .tpe3f-chart .tpe3f-drawing{width:100%;height:100%;max-height:none;min-height:0}
+ dialog[open].map-open:has(.tpe-floor-map) #actions{flex:none;margin-top:.4rem}
+}
