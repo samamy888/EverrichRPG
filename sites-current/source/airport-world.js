@@ -62,7 +62,7 @@ export function poiFor(id,previous=false){
  return [...exits,...(id==='t2hall'?[tpeHallInfo.point]:[]),...(tpeTerminalTransferPoints[id]??[])];
 }
 export function buildAirportZone(id,{g,scene,T,box,sphere,disc,cone,sign,person,legacyArt=true,previousArt=false,refined=false,fullArt=false,streetRefresh=false,c5Gray=false}){
- if(id==='t1hall'){dressT1Hall({T,g,scene,box,disc,sign});return;}
+ if(id==='t1hall')return dressT1Hall({T,g,scene,box,disc,sign});
  if(id==='t2hall'){
   scene.background=new T.Color(0xb9ced7);scene.fog=null;
   return dressCheckinStreet({T,g,box,disc,sign,gray:c5Gray});

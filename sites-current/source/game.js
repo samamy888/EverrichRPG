@@ -1694,7 +1694,7 @@ function collectShopForeground(){
  stage.updateMatrixWorld(true);
  const pieces=[];
  function walk(o){
-  if(o===crowdGroup||o.isInstancedMesh||o.userData.departureCut||o.userData.fixedWingWayfinding||!o.visible)return;
+  if(o===crowdGroup||o.isInstancedMesh||o.userData.departureCut||o.userData.fixedWingWayfinding||o.userData.checkinOverhead||!o.visible)return;
   if(o.isMesh&&o.geometry){
    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
    if(o.geometry.boundingBox){

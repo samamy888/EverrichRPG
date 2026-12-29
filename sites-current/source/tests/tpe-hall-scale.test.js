@@ -60,9 +60,10 @@ test('the entry has a continuous low soffit, the main hall stays high, and the c
  assert.equal(slats.length,11);
  assert.ok(slats.every(n=>n.position.z>tpeEntryCeiling.minZ&&n.position.y<3.2));
  const player={x:curb.doorX,y:0,z:3.1};
- art.view(player,{x:curb.doorX,y:1.42,z:3.0});assert.equal(roof.visible,true);
- art.view(player,{x:curb.doorX,y:8.1,z:7.4});assert.equal(roof.visible,false);
- art.view({...player,z:-6.3},{x:curb.doorX,y:7.5,z:-8});assert.equal(roof.visible,true);
+ const first=new T.PerspectiveCamera(),third=new T.OrthographicCamera();
+ art.view(player,{x:curb.doorX,y:1.42,z:3.0},0,false,first);assert.equal(roof.visible,true);
+ art.view(player,{x:curb.doorX,y:8.1,z:7.4},0,false,third);assert.equal(roof.visible,false);
+ art.view({...player,z:-6.3},{x:curb.doorX,y:7.5,z:-8},0,false,third);assert.equal(roof.visible,false);
  assert.ok(tpeHallBlocked(tpeHallInfo.x,tpeHallInfo.z));
  assert.ok(!tpeHallBlocked(tpeHallInfo.point.x,tpeHallInfo.point.z));
  assert.equal(poiFor('t2hall').find(p=>p.id==='tpe-hall-info'),tpeHallInfo.point);

@@ -37,16 +37,16 @@ test('T1 hall is full size, banks occupy the queue side, and walk-through doors 
 });
 
 test('open-view hall builds 6 separate counters within the footprint and a high canopy',()=>{
- const g=new T.Group(),scene=new T.Scene(),mesh=(shape,color,x,y,z)=>{
-  const m=new T.Mesh(shape,new T.MeshBasicMaterial({color}));m.position.set(x,y,z);g.add(m);return m;
+ const g=new T.Group(),scene=new T.Scene(),mesh=(parent,shape,color,x,y,z)=>{
+  const m=new T.Mesh(shape,new T.MeshBasicMaterial({color}));m.position.set(x,y,z);(parent??g).add(m);return m;
  };
- const box=(_,color,x,y,z,w,h,d)=>mesh(new T.BoxGeometry(w,h,d),color,x,y,z);
+ const box=(parent,color,x,y,z,w,h,d)=>mesh(parent,new T.BoxGeometry(w,h,d),color,x,y,z);
  const disc=(_,color,x,y,z,w,h,d)=>box(null,color,x,y,z,w,h,d);
  const sign=(_,text,x,y,z,w)=>box(null,0xffffff,x,y,z,w,.2,.03);
  dressT1Hall({T,g,scene,box,disc,sign});
  assert.deepEqual(g.children.filter(m=>m.name==='T1 · check-in bank').map(m=>m.position.x),t1Banks.map(b=>b.x));
  assert.ok(new T.Box3().setFromObject(g).max.y>7.20);
- assert.equal(g.children.filter(m=>m.name==='T1 · roof rib').length,40);
+ assert.equal(g.getObjectByName('T1 hall · overhead canopy').children.filter(m=>m.name==='T1 · roof rib').length,40);
 });
 
 test('north-up T1 map projects desk footprints and both escalators from walking-space data',()=>{

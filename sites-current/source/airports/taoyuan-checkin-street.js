@@ -1,3 +1,4 @@
+import {checkinRoofView} from '../engine/checkin-roof.js';
 import {drawSpatialSolids} from '../engine/terminal-space.js';
 import {curb} from '../curb-layout.js';
 import {hallBanks,tpeHallLayout,tpeEntryCeiling,tpeHallInfo,tpeHallSpace,tpeHallKiosks} from '../tpe-hall-layout.js';
@@ -5,18 +6,6 @@ export {hallBanks,tpeHallBlocks,tpeHallBlocked} from '../tpe-hall-layout.js';
 // The roof and check-in islands are stylized; no brand/real counter
 // assignment is asserted by the game's four functional banks.
 export const tpeCheckinStreet='https://www.google.com/maps/@25.0769431,121.2319184,3a,75y,342.37h,90t/data=!3m6!1e1!3m4!1sD3r9FgIfA4Gw8qH7h-1TeQ!2e0!7i16384!8i8192';
-// Remove only the low ceiling when a third-person sightline crosses it.
-// The eye camera below the soffit still sees the full entrance.
-export function tpeEntryCeilingVisible(player,camera){
- const {minX,maxX,minZ,maxZ,y}=tpeEntryCeiling;
- const aimY=(player.y??0)+.24;
- if(camera.y<=y-.10)return true;
- if(camera.y<y+.12)return !(camera.x>minX-.2&&camera.x<maxX+.2&&camera.z>minZ-.2&&camera.z<maxZ+.2);
- if(aimY>=y)return false;
- const t=(y-aimY)/(camera.y-aimY);
- const x=player.x+(camera.x-player.x)*t,z=player.z+(camera.z-player.z)*t;
- return x<=minX-.35||x>=maxX+.35||z<=minZ-.35||z>=maxZ+.35;
-}
 export function dressCheckinStreet({T,g,box,disc,sign,gray=false}){
  const {bounds:b,bankHalfWidth,bankHalfDepth,queueFar,queueNear,concourse}=tpeHallLayout;
  const depth=b.maxZ-b.minZ,len=b.maxX-b.minX,mid=(b.maxZ+b.minZ)/2;
@@ -107,5 +96,5 @@ export function dressCheckinStreet({T,g,box,disc,sign,gray=false}){
   c(use(0x9e6a48,0x8b827b),doorX+side*1.82,1.56,hallDoorZ+.06,.19,3.12,.17);
  }
  c(use(0x9e6a48,0x8b827b),doorX,3.18,hallDoorZ+.06,3.82,.29,.18);
- return {view(player,camera){low.visible=tpeEntryCeilingVisible(player,camera);}};
+ return checkinRoofView(low);
 }

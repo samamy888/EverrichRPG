@@ -1,3 +1,4 @@
+import {checkinRoofView} from '../engine/checkin-roof.js';
 import {defineTerminalSpace} from '../engine/terminal-space.js';
 
 // Game units, not surveyed dimensions. +X follows the hall north; +Z east.
@@ -53,13 +54,14 @@ export function dressT1Hall({T,g,scene,box,disc,sign}){
   }
  }
  for(const zz of [aisle.minZ,aisle.maxZ,7.85])c(0x9caeae,0,.012,zz,width-.26,.021,.064);
- const rib=(a,b,color=steel,thick=.17)=>{
+ const rib=(a,b,color=steel,thick=.17,parent=g)=>{
   const p=new T.Vector3(...a),q=new T.Vector3(...b),d=q.clone().sub(p),m=p.lerp(q,.5);
-  const mesh=c(color,m.x,m.y,m.z,thick,d.length(),thick);
+  const mesh=box(parent,color,m.x,m.y,m.z,thick,d.length(),thick);
   mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return mesh;
  };
  // Stepped canopy and glazing modelled in game units; leave the camera side
  // cut away while keeping both public circulation galleries readable.
+ const overhead=new T.Group();overhead.name='T1 hall · overhead canopy';g.add(overhead);
  const roof=[[-8.39,4.77],[-6.15,6.26],[-3.87,7.02],[-1.60,7.19],[.4,6.94]];
  for(let i=0;i<=9;i++){
   const span=width/9,left=b.minX+i*span,x=left+span*.5;
@@ -80,13 +82,13 @@ export function dressT1Hall({T,g,scene,box,disc,sign}){
   if(!t1Boarding.some(f=>Math.abs(f.x-left)<1.25))c(trim,left,2.55,b.minZ-.035,.13,5.1,.21);
   for(let j=0;j<roof.length-1;j++){
    const [[za,ya],[zb,yb]]=roof.slice(j,j+2);
-   const name=rib([left,ya,za],[left,yb,zb]);name.name='T1 · roof rib';
+   const name=rib([left,ya,za],[left,yb,zb],steel,.17,overhead);name.name='T1 · roof rib';
    if(i===9)continue;
    const z=(za+zb)*.5,y=(ya+yb)*.5;
-   const panel=c(j%2===0?0xc4d3d7:0xe6e8e2,x,y+.08,z,span-.16,.075,Math.hypot(zb-za,yb-ya)-.014);
+   const panel=box(overhead,j%2===0?0xc4d3d7:0xe6e8e2,x,y+.08,z,span-.16,.075,Math.hypot(zb-za,yb-ya)-.014);
    panel.rotation.x=-Math.atan2(yb-ya,zb-za);
-   rib([left,y-.24,z],[left+span,y-.24,z],j%2===0?0xcbdcde:0xb8c5c6,.061);
-   if(j%2===0)c(0xf2f6eb,x,y-.13,z,3.30,.031,.087,true);
+   rib([left,y-.24,z],[left+span,y-.24,z],j%2===0?0xcbdcde:0xb8c5c6,.061,overhead);
+   if(j%2===0)box(overhead,0xf2f6eb,x,y-.13,z,3.30,.031,.087,true);
   }
  }
  c(0x879ea3,0,4.78,b.minZ-.035,width+.22,.17,.23);
@@ -136,4 +138,5 @@ export function dressT1Hall({T,g,scene,box,disc,sign}){
    sign(g,String(num),x+offset,1.53,z-bankDepth/2-.04,.60,'#355766');
   }
  }
+ return checkinRoofView(overhead);
 }
