@@ -73,7 +73,8 @@ export function drawT2PublicLevel(doc,{current,position,bounds,level}={}){
    else if(level==='B1'&&p.id==='rest')text({x:q.x+32,y:q.y-9},p.label);
    else if(level==='5F'&&p.kind==='info')text({x:q.x+(id===tpeNorthDeck?-35:35),y:q.y-12},'導覽');
    else if(level==='4F'&&p.kind==='info')text({x:q.x+12,y:q.y-12},'導覽');
-   else text(q,p.label);
+   else if(p.kind==='shop')text(q,p.label,'tpe3f-store-name');
+   else text(q,p.label,'tpe3f-small tpe-map-service-label');
   }
   if(level==='5F')text(s.project(0,-.35),id===tpeNorthDeck?'北側':'南側','tpe3f-label');
   if(id===current&&Number.isFinite(position?.x)&&Number.isFinite(position?.z))marker(s.project(position.x,position.z));

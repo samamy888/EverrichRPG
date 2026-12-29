@@ -34,7 +34,7 @@ test('opens the current terminal and floor; browsing other plans never relocates
  assert.deepEqual(terminalPlanFor('observation'),{terminal:'T2',floor:'5F'});
  assert.deepEqual(terminalPlanFor('north'),{terminal:'T3',floor:'3F'});
  const map=renderTpeFloorplan(doc,{current:'tpe-arrival-2f',title:id=>id});
- const [,terminals,floors,chart]=map.children;
+ const [,terminals,floors,,chart]=map.children;
  assert.equal(terminals.children[1].attrs['aria-pressed'],'true');
  assert.equal(floors.children.find(n=>n.attrs['aria-pressed']==='true').attrs['data-level'],'2F');
  const original=chart.children[0].attrs['aria-label'];
@@ -60,13 +60,13 @@ test('T2 departure plan names existing storefronts in their own sections',()=>{
 
 test('Taoyuan map does not render a traffic tab or duplicate buttons below the diagram',()=>{
  const map=renderTpeFloorplan(doc,{current:'terminal',title:id=>id,onTravel:()=>{}});
- const [,terminals,floors,chart]=map.children;
+ const [,terminals,floors,,chart]=map.children;
  assert.deepEqual(terminals.children.map(n=>n.attrs['data-terminal']),['T1','T2','T3']);
  assert.ok(floors.children.some(n=>n.attrs['data-level']==='3F'));
  assert.equal(all(chart,n=>n.attrs['data-store-zone']).length,3);
  assert.equal(all(map,n=>n.attrs['data-jump']).length,0);
  assert.equal(map.children.some(n=>n.className==='tpe-travel-shortcuts'),false);
- assert.equal(map.children.length,4,'only header, terminal tabs, floor tabs and drawing');
+ assert.equal(map.children.length,5,'header, terminal tabs, floor tabs, search toolbar and drawing');
  assert.equal(all(map,n=>n.className==='tpe3f-note').length,0);
 });
 
@@ -74,7 +74,7 @@ test('Taoyuan map does not render a traffic tab or duplicate buttons below the d
 test('each gate wing opens its own terminal instead of the former combined tab',()=>{
  for(const [current,terminal] of [['t1a','T1'],['t1gates','T1'],['dPier','T2'],['gateWalk','T2']]){
   const map=renderTpeFloorplan(doc,{current,title:id=>id,position:{x:0,z:0}});
-  const [,terminals,floors,chart]=map.children;
+  const [,terminals,floors,,chart]=map.children;
   assert.equal(terminals.children.find(n=>n.attrs['aria-pressed']==='true').attrs['data-terminal'],terminal);
   assert.equal(floors.children.find(n=>n.attrs['aria-pressed']==='true').attrs['data-level'],'3F');
   assert.equal(all(chart,n=>n.attrs['data-player-marker']).length,1);
@@ -83,7 +83,7 @@ test('each gate wing opens its own terminal instead of the former combined tab',
 });
 test('the live and review 5F draw the same vertically separated observation areas',()=>{
  const review=drawTpeTerminalLevel(doc,'T2','5F');
- const live=renderTpeFloorplan(doc,{current:'observation',title:id=>id}).children[3].children[0];
+ const live=renderTpeFloorplan(doc,{current:'observation',title:id=>id}).children[4].children[0];
  const paths=svg=>all(svg,n=>n.attrs['data-area']).map(n=>[n.attrs['data-area'],n.attrs.d]);
  assert.deepEqual(paths(live),paths(review));
  const [north,south]=paths(review);assert.equal(north[0],'tpe-observation-north-5f');assert.equal(south[0],'observation');
@@ -119,4 +119,24 @@ test('one T1 1F map includes both departure and arrival with their real markers'
   const areas=all(map,n=>n.attrs['data-area']).map(n=>n.attrs['data-area']);
   assert.deepEqual(areas,['t1hall','tpe-t1-curb','tpe-t1-meet','tpe-t1-baggage']);
  }
+});
+
+test('store directory finds actual cross-floor and terminal stores without teleporting the player',async()=>{
+ const {searchTpeStores,tpeShopDirectory}=await import('../airports/taoyuan-shop-directory.js');
+ const {terminalPlanFor}=await import('../airports/taoyuan-floorplan.js');
+ assert.ok(tpeShopDirectory.length>12);
+ assert.ok(searchTpeStores('咖啡').some(p=>p.zone==='tpe-public-dining-4f'));
+ assert.ok(searchTpeStores('一航旅行').some(p=>terminalPlanFor(p.zone).terminal==='T1'));
+ assert.deepEqual(searchTpeStores('不存在的商店'),[]);
+ let moved=false;
+ const map=renderTpeFloorplan(doc,{current:'plaza',title:id=>id,position:{x:0,z:0},onTravel:()=>moved=true});
+ const [,terms,floors,bar,chart]=map.children;
+ const [search,filter,results]=bar.children;
+ search.value='一航旅行';search.handlers.input();assert.ok(!results.hidden&&results.children.length===1);
+ results.children[0].handlers.click();
+ assert.equal(terms.children.find(p=>p.attrs['aria-pressed']==='true').attrs['data-terminal'],'T1');
+ assert.equal(floors.children.find(p=>p.attrs['aria-pressed']==='true').attrs['data-level'],'3F');
+ assert.ok(all(chart,n=>n.attrs.class==='tpe-map-found').length===1&&!moved);
+ assert.equal(chart.attrs['data-map-category'],'shops');
+ filter.value='exhibits';filter.handlers.change();assert.equal(chart.attrs['data-map-category'],'exhibits');
 });

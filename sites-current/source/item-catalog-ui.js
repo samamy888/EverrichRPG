@@ -1,6 +1,8 @@
+import {tpeDiscoveryCatalog} from './airports/taoyuan-discovery.js';
 import {questItemCatalog} from './quest-items.js';
 import {wardrobeItem,ownsWardrobe,equippedWardrobe,outfitSlots} from './paper-doll.js';
 const collectible={
+ ...Object.fromEntries(tpeDiscoveryCatalog.map(p=>[p.id,[p.description,p.color]])),
  wallet:['旅費錢包','#9e674a'],
  crystal:['從霧林秘境帶回的結晶，泛著淡紫色微光。','#b796ef'],
  stamp:['桃園機場的旅途紀念，記下這趟旅程的起點。','#e4b46d'],

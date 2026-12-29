@@ -1,3 +1,4 @@
+import {readTpeDiscovery,tpeDiscoveryCatalog} from './airports/taoyuan-discovery.js';
 import {starterKitFor} from './starter-kit.js';
 import {heldQuestItems} from './quest-items.js';
 import {animateItemSelection,catalogVisual,catalogImage} from './item-catalog-ui.js';
@@ -20,6 +21,7 @@ export function characterStatus(state){
  if(state.stamp)items.push({id:'stamp',title:'桃園出發紀念章',qty:1,icon:'章'});
  if(state.khhStamp)items.push({id:'khh-stamp',title:'高雄賞機紀念章',qty:1,icon:'章'});
  if(state.khhMirrorReward===true)items.push({id:'tide-shell',title:'潮光貝',qty:1,icon:'貝'});
+ for(const p of tpeDiscoveryCatalog.filter(p=>readTpeDiscovery(state).includes(p.id)))items.push({id:p.id,title:p.title,qty:1,icon:'章'});
  items.push(...heldQuestItems(state));
  return {name:cleanPlayerName(state.playerName)??characterName,appearance:normalizeLook(state.appearance),balance:number.format(count(state.coins)),items};
 }

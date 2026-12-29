@@ -1,3 +1,4 @@
+import {searchTpeStores} from './taoyuan-shop-directory.js';
 import {t2SpecialUpperProject} from './taoyuan-public-stack.js';
 import {galleryEntries,galleryShape} from './taoyuan-junction-gallery.js';
 import {wingExtensions} from './taoyuan-long-wings.js';
@@ -241,6 +242,12 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,yaw,onZoom
  const terminals=el('div','khhm-tabs tpe3f-tabs');terminals.setAttribute('role','group');terminals.setAttribute('aria-label','選擇航廈');
  const floors=el('div','tpe-level-tabs');floors.setAttribute('role','group');floors.setAttribute('aria-label','選擇樓層');
  const chart=el('div','tpe3f-chart');
+ const toolbar=el('div','tpe-map-toolbar'),search=el('input','tpe-map-search'),filter=el('select','tpe-map-filter'),results=el('div','tpe-map-results');
+ search.type='search';search.placeholder='搜尋店家';search.setAttribute('aria-label','搜尋桃園遊戲商店');search.setAttribute('autocomplete','off');
+ filter.setAttribute('aria-label','地圖顯示分類');
+ for(const [v,label] of [['all','全部'],['shops','商店'],['exhibits','探索'],['gates','登機門'],['services','設施']]){const option=el('option','',label);option.value=v;filter.append(option);}
+ filter.value='all';results.hidden=true;results.setAttribute('aria-live','polite');toolbar.append(search,filter,results);
+ let focusedShop=null;
  const locations=terminalPlanFor(current),remembered={T1:'1F',T2:'3F',T3:'3F',[locations.terminal]:locations.floor},terminalButtons=new Map();
  let activeTerminal=locations.terminal;
  const browse=(focusFloor=false)=>{
@@ -259,7 +266,13 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,yaw,onZoom
   chart.mapViewportCleanup?.();
   chart.replaceChildren(drawing);
   chart.setAttribute('data-overview',String((activeTerminal==='T1'||activeTerminal==='T2')&&floor==='3F'));
-  attachMapViewport(chart,drawing,doc);
+  chart.setAttribute('data-map-category',filter.value||'all');
+  const viewport=attachMapViewport(chart,drawing,doc);
+  if(focusedShop){
+   const p=projectTpePosition(focusedShop.zone,focusedShop,bounds);
+   if(p){const circle=doc.createElementNS(NS,'circle');for(const [k,v] of Object.entries({cx:p.x,cy:p.y,r:9,class:'tpe-map-found','pointer-events':'none','aria-hidden':'true'}))circle.setAttribute(k,v);drawing.append(circle);viewport?.focus(p);}
+   focusedShop=null;
+  }
   if(onTravel){
    const ids=activeTerminal==='T1'?(t1PublicByFloor[floor]?[t1PublicByFloor[floor]]:floor==='claim'?[t1Bag,t1Meet]:floor==='2F'?[t1Arrival]:floor==='1F'?[t1Curb,'t1hall',t1Bag,t1Meet]:floor==='A12'?[tpeA12]:[t1Control,'t1a','t1gates']):activeTerminal==='T3'?['north']:
     (t2PublicByFloor[floor]?t2PublicMapAreas(floor):({'1F':['tpe-baggage-1f','tpe-meet-1f'],'2F':['tpe-arrival-2f'],'3F':Object.keys(sections)})[floor]??[]);
@@ -278,7 +291,19 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,yaw,onZoom
  };
  for(const [id,label] of [['T1','一航'],['T2','二航'],['T3','三航北廊']]){
   const b=el('button','khhm-tab',label);b.type='button';
-  b.setAttribute('data-terminal',id);b.addEventListener('click',()=>{activeTerminal=id;browse();});terminals.append(b);terminalButtons.set(id,b);
+  b.setAttribute('data-terminal',id);b.addEventListener('click',()=>{activeTerminal=id;results.hidden=true;browse();});terminals.append(b);terminalButtons.set(id,b);
  }
- shell.append(level,terminals,floors,chart);browse();return shell;
+ const updateSearch=()=>{
+  const value=search.value??'',matches=searchTpeStores(value);
+  results.replaceChildren();results.hidden=!value.trim();if(results.hidden)return;
+  if(!matches.length){results.append(el('p','tpe-map-empty','找不到遊戲店家'));return;}
+  for(const p of matches){
+   const loc=terminalPlanFor(p.zone),b=el('button','tpe-map-result');b.type='button';
+   b.append(el('strong','',p.name),el('small','',`${loc.terminal} ${loc.floor} · ${title(p.zone)}`));
+   b.addEventListener('click',()=>{activeTerminal=loc.terminal;remembered[loc.terminal]=loc.floor;filter.value='shops';focusedShop=p;results.hidden=true;search.value=p.name;browse();});results.append(b);
+  }
+ };
+ search.addEventListener('input',updateSearch);search.addEventListener('focus',updateSearch);
+ filter.addEventListener('change',()=>{chart.setAttribute('data-map-category',filter.value);results.hidden=true;});
+ shell.append(level,terminals,floors,toolbar,chart);browse();return shell;
 }

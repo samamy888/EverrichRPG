@@ -1021,3 +1021,19 @@ dialog.map-open:has(.tpe-floor-map){width:min(920px,calc(100% - 18px));padding:c
 .tpe-4f-context{fill:#d3e0da;fill-opacity:.23;stroke:#9eb4b2;stroke-width:1.2;stroke-dasharray:4 5;pointer-events:none}
 
 .tpe3f-exhibit-dot{fill:#8f6e42;stroke:#f4eddf;stroke-width:1;pointer-events:none}
+
+/* The map starts as a legible overview. Only detail zoom or an explicit
+   category exposes small shop labels; never hide playable area shapes. */
+.tpe-map-toolbar{display:flex;gap:.4rem;position:relative;align-items:center;padding:.27rem .46rem;background:#dce9e5;border-bottom:1px solid #9ab8b4;min-width:0;z-index:2}
+.tpe-map-toolbar input,.tpe-map-toolbar select{box-sizing:border-box;min-height:36px;font:inherit;font-size:.82rem;border:1px solid #8daca8;border-radius:6px;background:#f6faf6;color:#193845;padding:.25rem .45rem;min-width:0}
+.tpe-map-search{flex:1;min-width:0;width:50%}.tpe-map-filter{flex:0 0 auto;max-width:39%}
+.tpe-map-results{position:absolute;top:calc(100% + 3px);left:.45rem;right:.45rem;border:1px solid #577b82;background:#143744;color:#f5fcf8;border-radius:8px;max-height:min(32dvh,245px);overflow:auto;box-shadow:0 6px 16px #18384460;padding:.25rem;overscroll-behavior:contain}
+.tpe-map-results[hidden]{display:none}.tpe-map-result{display:flex;justify-content:space-between;align-items:center;gap:.35rem;width:100%;min-height:42px;text-align:left;margin:.12rem 0;padding:.34rem .45rem;border:0;background:#28505a;color:#f3fbf8;border-radius:5px;line-height:1.25}.tpe-map-result small{font-size:.66rem;text-align:right;color:#bce1da}.tpe-map-result strong{font-size:.79rem}.tpe-map-empty{margin:.45rem;font-size:.82rem}
+.tpe3f-chart[data-map-detail=false]:is([data-map-category=all],[data-map-category=gates],[data-map-category=services],[data-map-category=exhibits]) :is(.tpe3f-store-name,.tpe3f-retail){visibility:hidden}
+.tpe3f-chart:is([data-map-category=exhibits],[data-map-category=gates],[data-map-category=services]) :is(.tpe3f-store-name,.tpe3f-retail){visibility:hidden}
+.tpe3f-chart[data-map-category=shops] :is(.tpe3f-exhibit-dot,.tpe3f-gate,.tpe3f-gate-text,.tpe-map-service-label){visibility:hidden}
+.tpe3f-chart:is([data-map-category=gates],[data-map-category=services]) .tpe3f-exhibit-dot{visibility:hidden}
+.tpe3f-chart:is([data-map-category=exhibits],[data-map-category=services]) :is(.tpe3f-gate,.tpe3f-gate-text){visibility:hidden}
+.tpe3f-chart[data-map-category=exhibits] .tpe-map-service-label{visibility:hidden}
+.tpe-map-found{fill:none;stroke:#b57510;stroke-width:2.2;stroke-dasharray:3 2}
+@media(max-width:700px){dialog[open].map-open .tpe-floor-map{grid-template-rows:auto auto auto auto minmax(0,1fr)}.tpe-map-toolbar input,.tpe-map-toolbar select{min-height:34px;font-size:.78rem}.tpe-map-toolbar{padding:.2rem .28rem}.tpe-floor-map .tpe3f-chart{min-height:0}.tpe-floor-map .tpe3f-chart .tpe3f-drawing{height:100%;max-height:none}}

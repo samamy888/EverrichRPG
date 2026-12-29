@@ -27,6 +27,7 @@ export function attachMapViewport(chart,drawing,doc){
  const pointers=new Map(),buttons=[];
  const write=()=>{
   drawing.setAttribute('viewBox',[camera.x,camera.y,camera.w,camera.h].join(' '));
+  chart.setAttribute('data-map-detail',camera.scale>=1.45?'true':'false');
   buttons[0].disabled=camera.scale<=1;buttons[2].disabled=camera.scale>=5;
  };
  for(const [label,name,fn] of [['−','縮小',()=>camera=zoomMap(base,camera,1/1.5)],['⊙','完整地圖',()=>camera=mapCamera(base)],['＋','放大',()=>camera=zoomMap(base,camera,1.5)]]){
@@ -43,7 +44,7 @@ export function attachMapViewport(chart,drawing,doc){
    if(!r.width||!r.height)return;
    const fit=fitMapBounds(original,r.width/r.height);
    if(Math.abs(fit.w-base.w)>.1||Math.abs(fit.h-base.h)>.1){
-    base=fit;camera=mapCamera(base);write();
+    const centre={x:camera.x+camera.w/2,y:camera.y+camera.h/2},scale=camera.scale;base=fit;camera=mapCamera(base,scale,centre);write();
    }
   });
   observer.observe(drawing);
@@ -84,4 +85,5 @@ export function attachMapViewport(chart,drawing,doc){
  drawing.addEventListener('pointerleave',e=>{if(!drag)pointers.delete(e.pointerId);});
  drawing.addEventListener('click',e=>{if(e.detail!==0&&!mapTapAllowed(lastGesture,Date.now())){e.preventDefault();e.stopImmediatePropagation();}},true);
  drawing.addEventListener('wheel',e=>{e.preventDefault();camera=zoomMap(base,camera,Math.exp(-e.deltaY*.0025),anchored(read(e),metrics()));write();},{passive:false});
+ return {focus(position,scale=2.2){if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.y))return;camera=mapCamera(base,scale,position);write();}};
 }

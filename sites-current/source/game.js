@@ -1,3 +1,4 @@
+import {tpeDiscoveryAt,readTpeDiscovery,collectTpeDiscovery,tpeDiscoveryCatalog} from './airports/taoyuan-discovery.js';
 import {centralZone,canonicalTpeZone,centralForestReturn,centralRetailArrival,retailOffset,centralBounds,isTpeWing} from './airports/taoyuan-central-layout.js';
 import {batchStaticFloors,disposeStaticFloorBatches,markStaticFloor} from './engine/static-floor-batch.js';
 import {createRenderQuality} from './engine/render-quality.js';
@@ -1214,7 +1215,15 @@ function interact(){
   open('候機區',nearby.gateLabel+' 登機門',nearby.terminal+' · 3F。這是遊戲候機區，登機航班請以你的委託為準。',[['返回',close]]);return;
  }
  if(nearby.id==='fixture-hq-directory'){openHeadquartersMap();return;}
- if(nearby.id==='fixture-public-info'){open('公共設施',nearby.h,nearby.info,[['返回',close]]);return;}
+ if(nearby.id==='fixture-public-info'){
+  const point=nearby,zone=mode,stamp=tpeDiscoveryAt(zone,point),owned=readTpeDiscovery(state);
+  if(!stamp){open('公共設施',point.h,point.info,[['返回',close]]);return;}
+  const got=owned.includes(stamp.id),body=point.info+'\n探索章 '+owned.length+'／'+tpeDiscoveryCatalog.length+(got?' · 已收集':'');
+  open('航廈探索',point.h,body,[...(!got?[['收下探索章',()=>{
+   if(mode!==zone||Math.hypot(playerPos.x-point.x,playerPos.z-point.z)>1.2)return;
+   const result=collectTpeDiscovery(state,zone,point);close();if(result.changed){save();hud();report('獲得 '+stamp.title+' · '+result.done+'／'+result.total+(result.coins?' · 完成探索 ＋'+result.coins+' 旅費':''));}
+  }]]:[]),['查看探索委託',()=>openQuestLog({questId:'tpe-discovery'})],['返回',close]]);return;
+ }
  if(nearby.id==='fixture-view'){
   player.rotation.y=Math.PI;eyeLook=firstPersonFromFacing(Math.PI);shopCamera.yaw=0;
   report(nearby.viewText);return;
@@ -2273,7 +2282,7 @@ async function boot(){
  let saved=null;
  try{saved=JSON.parse(localStorage.getItem('everrich-webgpu-demo-v1')||'null');}catch{}
  state={...initial(),...saved,...readStarterProfile(saved),hp:5,onboardingStage:loadOnboardingStage(saved)};
- state.appearance=normalizeLook(state.appearance);state.gameplayMode=readGameplayMode(state.gameplayMode);Object.assign(state,airportSession.normalize(state));
+ state.tpeDiscovery=readTpeDiscovery(state);state.appearance=normalizeLook(state.appearance);state.gameplayMode=readGameplayMode(state.gameplayMode);Object.assign(state,airportSession.normalize(state));
  khhDepartureProgress=savedDepartureProgress(state.journey);
  const flags=new URLSearchParams(location.search);
  const dev=import.meta.env?.DEV===true;

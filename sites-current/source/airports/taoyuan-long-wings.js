@@ -125,6 +125,10 @@ export function buildLongWing(id,{T,g,box,sign}){
    const b=p.belt,L=b.maxX-b.minX,C=(b.minX+b.maxX)/2,Z=(b.minZ+b.maxZ)/2;
    c(0x405a63,C,.036,Z,L,.08,b.maxZ-b.minZ);
    for(let m=b.minX+.12;m<b.maxX;m+=.34)c(0x697b80,m,.083,Z,.045,.018,.89);
+   for(let m=b.minX+1.1;m<b.maxX-.8;m+=3.1){
+    c(0xb6d4ce,m,.107,Z,.50,.013,.055).name='Walkway travel direction';
+    for(const side of [-1,1]){const edge=c(0xb6d4ce,m+b.dir*.17,.107,Z+side*.105,.31,.013,.055);edge.rotation.y=side*b.dir*.70;edge.name='Walkway travel direction';}
+   }
    for(const z of [b.minZ,b.maxZ]){
     c(0x6a848c,C,.48,z,L-.45,.072,.08);
     for(let m=b.minX+.27;m<b.maxX-.27;m+=1.65)c(0x879fa4,m,.25,z,.055,.50,.065);
