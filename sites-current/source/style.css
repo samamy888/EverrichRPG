@@ -1019,3 +1019,5 @@ dialog.map-open:has(.tpe-floor-map){width:min(920px,calc(100% - 18px));padding:c
 .tpe3f-heading-arrow{fill:#ffd863;stroke:#432b20;stroke-width:1.2;stroke-linejoin:round}
 
 .tpe-4f-context{fill:#d3e0da;fill-opacity:.23;stroke:#9eb4b2;stroke-width:1.2;stroke-dasharray:4 5;pointer-events:none}
+
+.tpe3f-exhibit-dot{fill:#8f6e42;stroke:#f4eddf;stroke-width:1;pointer-events:none}

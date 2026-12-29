@@ -84,6 +84,7 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
    const v=project(p.x,.25);
    if(p.belt){const b=p.belt,q=project(b.minX,b.minZ),r=project(b.maxX,b.maxZ);rect(Math.min(q.x,r.x),Math.min(q.y,r.y),Math.abs(q.x-r.x),Math.abs(q.y-r.y),'tpe3f-services',1);}
    for(const seat of p.seats){const q=project(seat.x,seat.z);rect(q.x-3,q.y-5,6,10,'tpe3f-seat',1);}
+   if(p.exhibit){const q=project(p.exhibit.point.x,p.exhibit.point.z);put('circle',{cx:q.x,cy:q.y,r:3.5,class:'tpe3f-exhibit-dot','data-exhibit':p.exhibit.point.fixtureId});}
    if(p.shop){const xx=id==='dPier'?100:555,y=Math.max(83,v.y);rect(xx-30,y-7,60,14,'tpe3f-retail',3);put('text',{x:xx,y,class:'tpe3f-store-name','text-anchor':'middle','dominant-baseline':'central','data-extension-store':id,'pointer-events':'none'},p.shop.mapStoreName);}
   }
   for(const f of room.fixtures){

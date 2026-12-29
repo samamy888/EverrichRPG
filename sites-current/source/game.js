@@ -8,7 +8,7 @@ import {buildSeatFixtures,markSeat,nearestSeat,seatAction,standAction,standFromS
 import {createWorldPresence} from './world-presence.js';
 import {tpeStorePoint} from './airports/taoyuan-store-map.js';
 import {tpeBoardingOptions,tpeTerminalTransferPoints,tpeTransferFixture,tpeTransferRide,isTpeBoardingPoint,nearbyTpeBoarding,tpeBoardingAnchor} from './airports/taoyuan-terminal-ride.js';
-import {wingIds,extensionPoints,extensionBlocks,extensionBelts,extensionBlocked,buildLongWing,updateLongWing,disposeLongWing,rideExtension,extensionHeight} from './airports/taoyuan-long-wings.js';
+import {wingIds,extensionPoints,extensionPublicPoints,extensionBlocks,extensionBelts,extensionBlocked,buildLongWing,updateLongWing,disposeLongWing,rideExtension,extensionHeight} from './airports/taoyuan-long-wings.js';
 import {dPierLayout} from './airports/taoyuan-d-pier.js';
 import {dressCorridorExpansion,t2CorridorEdges} from './airports/taoyuan-corridor-layout.js';
 import {t1DepartPoints} from './airports/tpe-t1-journey.js';
@@ -444,7 +444,7 @@ gateWalk:[...(beautyArt?[c5Street?c5BrowsePoint:beautyTryPoint]:[]),{x:-13.6,z:.
 forest:[{x:-5.1,z:3.25,h:'回免稅航廈',id:'return'}]};
 function activePoints(id){
  let base=customRoom(id)?.points??(id==='dPier'&&fullArt?[{x:8.86,z:-2.52,h:'到候機椅休息',id:'lounge'},...dPierLayout.seats.map(x=>({x,z:5.98,h:'在候機座位休息',id:'lounge'}))]:isNorth(id)?[...northGates.map(b=>({x:b.x,z:-8.05,id:'lounge',h:`在 ${b.label} 候機區休息`})),{x:359.8,z:1.3,id:'future',h:'北廊末端：查看第三航廈範圍'}]:isA(id)?[{x:15.08,z:8.89,h:'在 A1–A3 候機室休息',id:'lounge'}]:isB(id)?bPoints:points[id]??poiFor(id,previousArt));
- base=[...base,...extensionPoints(id),...gateInfoPoints(id)];
+ base=[...base,...extensionPoints(id),...extensionPublicPoints(id),...gateInfoPoints(id)];
  if(id==='terminal'||id==='gateWalk'||id===centralZone)base=base.map(p=>tpeStorePoint(id,p));
  if(id==='observation')base=[...base,{id:'fixture-view',x:0,z:-4.55,h:'看南側機坪',viewText:'南側觀景台 · 遠端機坪'}];
  if(id==='tpe-observation-north-5f')base=[...base,{id:'fixture-view',x:0,z:-4.55,h:'看海岸與風機',viewText:'北側觀景台 · 海岸與風機'}];

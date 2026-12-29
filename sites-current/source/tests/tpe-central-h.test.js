@@ -174,3 +174,28 @@ test('extended geometry, shop thresholds, movement belts and dual-map markers al
   disposeLongWing(chunks);
  }
 });
+
+test('each extended gate wing has distinct original art and reachable exhibit interaction',async()=>{
+ const {wingProfiles,extensionPublicPoints}=await import('../airports/taoyuan-long-wings.js');
+ const {hudAction}=await import('../hud-actions.js');
+ const {nearbyFixture}=await import('../engine/npc-interaction.js');
+ const {buildSeatFixtures}=await import('../engine/seat-interaction.js');
+ assert.equal(new Set(Object.values(wingProfiles).map(p=>p.seat)).size,4);
+ for(const id of Object.keys(longWing)){
+  const group=new THREE.Group(),cache=new Map();
+  const box=(g,color,x,y,z,w,h,d)=>{let m=cache.get(color);if(!m){m=new THREE.MeshBasicMaterial({color});cache.set(color,m);}const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);g.add(mesh);return mesh;};
+  const chunks=buildLongWing(id,{T:THREE,g:group,box,sign:()=>new THREE.Group()});
+  const points=extensionPublicPoints(id);assert.ok(points.length>0,id);
+  for(const point of points){
+   assert.ok(insideRect(region(id),point.x,point.z)&&!blocked(id,point.x,point.z),point.fixtureId);
+   assert.equal(hudAction(point),'查看導覽');assert.equal(nearbyFixture(points,point,(x,z)=>blocked(id,x,z)),point);
+   const piece=chunks.find(p=>p.exhibit?.point.fixtureId===point.fixtureId),foot=piece.group.children.find(m=>m.name==='Wing exhibit footprint');
+   assert.ok(foot&&extensionBlocked(id,foot.position.x,foot.position.z),point.fixtureId);
+  }
+  const seats=buildSeatFixtures(THREE,group,region(id),(x,z)=>blocked(id,x,z));
+  assert.ok(seats.length>0,id);
+  assert.ok(seats.every(s=>s.approaches.length&&extensionBlocked(id,s.seat.x,s.seat.z)));
+  assert.ok(chunks.every(p=>p.group.name.includes(wingProfiles[id].display)));
+  disposeLongWing(chunks);
+ }
+});

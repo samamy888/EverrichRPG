@@ -15,8 +15,16 @@ export const transferEnd=id=>id==='gateWalk'?1:-1;
 export const wingEnd=(id,dir)=>longWing[id].range[dir>0?1:0]-.16*dir;
 const rect=(x,z,w,d)=>({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
 const split=(a,b)=>{if(b-a<.03)return [];const n=Math.ceil((b-a)/9);return Array.from({length:n},(_,i)=>[a+(b-a)*i/n,a+(b-a)*(i+1)/n]);};
+// Distinct original game art direction. These are not official tenant names
+// or assertions about real gate themes; they make repeated extensions recognizable.
+export const wingProfiles=Object.freeze({
+ t1a:Object.freeze({seat:0x85725f,back:0x655749,trim:0xbba07c,floor:[0xd4cbba,0xe0d9cc],accent:0xa87b53,display:'工藝小展',sign:'#79583e',info:'從陶器、木作到旅行紀念品，欣賞台灣工藝的小型遊戲展覽。'}),
+ t1gates:Object.freeze({seat:0x6f8a90,back:0x4f747b,trim:0x9fb6b1,floor:[0xc2d2cb,0xd6ded6],accent:0x507b78,display:'閱讀角',sign:'#38676a',info:'走累了就找個位置坐下，看看旅行途中可以閱讀的遊戲書刊。'}),
+ gateWalk:Object.freeze({seat:0xa4877d,back:0x79665f,trim:0xd2bb9e,floor:[0xe2dcd4,0xf0e9dd],accent:0xb99778,display:'香氛選物展',sign:'#8b695b',info:'用不同香調感受旅途記憶。這裡是原創的遊戲展示區，不代表真實商家位置。'}),
+ dPier:Object.freeze({seat:0x52748b,back:0x3e5a70,trim:0x89a7b7,floor:[0xb9c8d1,0xd3dee5],accent:0x527990,display:'航空小展',sign:'#2d5873',info:'候機時看看原創民航主題模型與旅遊意象，體驗機場的天空與遠方。'})
+});
 function create(id){
- const w=longWing[id], [lo,hi]=w.range,[a,b]=w.base,[z0,z1]=w.z;
+ const w=longWing[id],theme=wingProfiles[id], [lo,hi]=w.range,[a,b]=w.base,[z0,z1]=w.z;
  // Preserve every existing chunk's coordinate, identity and furniture.
  const [oldLo,oldHi]=w.previous;
  const pieces=[...split(oldLo,a),...split(b,oldHi),...split(lo,oldLo),...split(oldHi,hi)].map(([minX,maxX],i)=>{
@@ -30,15 +38,17 @@ function create(id){
   const shop=width>=4.5&&i%2===0&&!avoid?{id:id+'-extension-shop-'+i,x,z:shopZ+1.1,h:'逛'+title,mapStoreName:title,
    shop:{key:type.key,title,door:{x,z:shopZ+1.05,dir:-1,half:1.8}}}:null;
   const belt=width>=6.7&&!avoid?{minX:minX+.65,maxX:maxX-.65,minZ:1.58,maxZ:2.56,dir:i%2?1:-1,speed:1.85}:null;
-  const blocks=[...seats.map(s=>rect(s.x,s.z,s.width,.87)),...(shop?[rect(x,shopZ-.38,3.8,.78)]:[]),
+  const exhibit=!shop&&!avoid&&width>=5.0?{id:id+'-exhibit-'+i,x,z:z0+.68,width:1.82,depth:.65,point:{id:'fixture-public-info',fixtureId:id+'-exhibit-'+i,x,z:z0+1.77,h:w.letter+' 區 '+theme.display,info:theme.info,radius:1.05,mapLabel:theme.display}}:null;
+  const blocks=[...(exhibit?[rect(exhibit.x,exhibit.z,exhibit.width,exhibit.depth)]:[]),...seats.map(s=>rect(s.x,s.z,s.width,.87)),...(shop?[rect(x,shopZ-.38,3.8,.78)]:[]),
    ...(belt?[rect(x,belt.minZ-.05,belt.maxX-belt.minX-.5,.10),rect(x,belt.maxZ+.05,belt.maxX-belt.minX-.5,.10)]:[])];
-  return {id:i,minX,maxX,x,width,z0,z1,seats,shop,belt,blocks,door};
+  return {id:i,minX,maxX,x,width,z0,z1,seats,shop,belt,exhibit,blocks,door};
  });
- return {pieces,points:pieces.flatMap(p=>p.shop?[p.shop]:[]),blocks:pieces.flatMap(p=>p.blocks),belts:pieces.flatMap(p=>p.belt?[p.belt]:[])};
+ return {pieces,points:pieces.flatMap(p=>p.shop?[p.shop]:[]),publicPoints:pieces.flatMap(p=>p.exhibit?[p.exhibit.point]:[]),blocks:pieces.flatMap(p=>p.blocks),belts:pieces.flatMap(p=>p.belt?[p.belt]:[])};
 }
 export const wingExtensions=Object.freeze(Object.fromEntries(wingIds.map(id=>[id,create(id)])));
 export const extensionBlocked=(id,x,z)=>wingExtensions[id]?.blocks.some(b=>insideRect(b,x,z))??false;
 export const extensionPoints=id=>wingExtensions[id]?.points??[];
+export const extensionPublicPoints=id=>wingExtensions[id]?.publicPoints??[];
 export const extensionBlocks=id=>wingExtensions[id]?.blocks??[];
 export const extensionBelts=id=>wingExtensions[id]?.belts??[];
 export function rideExtension(id,p,dt){
@@ -58,15 +68,15 @@ function frontage(p,z,draw){
  }else draw(p.minX,p.maxX);
 }
 export function buildLongWing(id,{T,g,box,sign}){
- const room=wingExtensions[id];if(!room)return [];
+ const room=wingExtensions[id],theme=wingProfiles[id];if(!room)return [];
  const out=[],glass=new T.MeshBasicMaterial({color:0x92bdd0,transparent:true,opacity:.19,side:T.DoubleSide,depthWrite:false});
  for(const p of room.pieces){
-  const group=new T.Group();group.name='TPE · concourse section '+p.id;g.add(group);out.push({...p,group});
+  const group=new T.Group();group.name='TPE · '+longWing[id].letter+' '+theme.display+' section '+p.id;g.add(group);out.push({...p,group});
   const c=(...a)=>box(group,...a),{x,width,z0,z1,minX,maxX}=p,depth=z1-z0,mid=(z0+z1)/2;
   c(0x667983,x,-.36,mid,width,.69,depth);
   for(let i=0;i<Math.ceil(width/2);i++)for(let j=0;j<Math.ceil(depth/2);j++){
    const a=minX+i*2,b=Math.min(maxX,a+2),z=z0+j*2,t=Math.min(z1,z+2);
-   markStaticFloor(c((i+j)%2?0xc9d0d0:0xbdc8cb,(a+b)/2,-.047,(z+t)/2,b-a-.014,.104,t-z-.014));
+   markStaticFloor(c(theme.floor[(i+j)%2],(a+b)/2,-.047,(z+t)/2,b-a-.014,.104,t-z-.014));
   }
   for(const z of [z0-.045,z1+.045])frontage(p,z,(a,b)=>{
    const q=(a+b)/2,L=b-a;
@@ -75,23 +85,42 @@ export function buildLongWing(id,{T,g,box,sign}){
    const pane=new T.Mesh(new T.PlaneGeometry(L,2.75),glass);pane.name="TPE long wing glazing";pane.position.set(q,1.65,z);group.add(pane);
    for(let m=a+.06;m<b;m+=2.1)c(0x768e9b,m,1.68,z,.085,3.32,.13);
   });
-  c(0xc5d4d6,x,3.18,z0+.57,width,.12,.91);
+  c(theme.trim,x,3.18,z0+.57,width,.12,.91);
+  // Thin floor inlay (above tile surface), no obstacle or flashing animation.
+  c(theme.accent,x,.014,z0+.36,Math.max(.10,width-.05),.008,.13).name='Wing identity floor inlay';
   c(0xe9f4f3,x,3.09,z0+1.0,width-.26,.05,.11,true);
-  c(0x8298a4,x,3.12,z1-.17,width-.18,.15,.34);
+  c(theme.trim,x,3.12,z1-.17,width-.18,.15,.34);
   c(0xe4e5d8,x,3.03,z1-.17,width-.35,.04,.17,true);
-  for(const s of p.seats)for(let k=-1.5;k<=1.5;k++){
-   const cx=s.x+k*.78;
-   markSeat(c(0x617e89,cx,.43,s.z,.69,.15,.66),Math.PI);
-   c(0x536970,cx,.70,s.z+.28,.69,.38,.10);
+  for(const s of p.seats)for(let k=0,n=Math.max(1,Math.floor((s.width+.09)/.78));k<n;k++){
+   const cx=s.x+(k-(n-1)/2)*.78;
+   markSeat(c(theme.seat,cx,.43,s.z,.69,.15,.66),Math.PI);
+   c(theme.back,cx,.70,s.z+.28,.69,.38,.10);
    c(0x71838b,cx,.19,s.z,.12,.38,.48);
   }
   if(p.shop){
    const s=p.shop,zz=s.z-1.43;
-   c(0x637d86,x,1.25,zz,4.15,2.46,.21);
-   c(0xc5b18d,x,2.36,s.z-.32,4.15,.32,1.64);
-   sign(group,s.mapStoreName,x,2.48,s.z+.55,3.5,'#264b63');
+   c(theme.back,x,1.25,zz,4.15,2.46,.21);
+   c(theme.trim,x,2.36,s.z-.32,4.15,.32,1.64);
+   sign(group,s.mapStoreName,x,2.48,s.z+.55,3.5,theme.sign);
    for(let k=-1;k<=1;k++){c(0xc8a886,x+k*1.15,.65,zz+.2,.99,.10,.38);c(0xe8dbbd,x+k*1.15,.85,zz+.2,.28,.27,.27);}
-  }else sign(group,longWing[id].letter+' 區 · 候機休息',x,2.69,z0+1,3.25,'#31586a');
+  }else if(p.exhibit){
+   const e=p.exhibit,zz=e.z;
+   c(theme.back,e.x,.42,zz,e.width,.84,e.depth).name='Wing exhibit footprint';
+   c(theme.trim,e.x,.87,zz,e.width,.09,e.depth);
+   for(let i=0;i<4;i++){
+    const px=e.x-.62+i*.41;
+    if(id==='t1gates')c([0xb9a58f,0x577c88,0xd8c8ae,0x718a79][i],px,1.08,zz,.19,.37,.33);
+    else if(id==='gateWalk'){
+     c([0xd9c6a4,0xabc7be,0xb3a2c1,0xdfbdab][i],px,1.04,zz,.22,.25,.21);
+     c(0xd7c9b4,px,1.20,zz,.12,.08,.12);
+    }else if(id==='t1a'){
+     const block=c([0xae845e,0xc5a47a,0x839c8e,0xa88d6f][i],px,1.08,zz,.22,.36,.24);block.rotation.y=i*.22;
+    }else{
+     c(0xe6edec,px,1.03,zz,.15,.10,.42);const wing=c(0xc4d8e0,px,1.02,zz,.33,.035,.14);wing.rotation.y=.15;
+    }
+   }
+   sign(group,longWing[id].letter+' 區 · '+theme.display,e.x,2.15,zz+.02,2.2,theme.sign);
+  }else sign(group,longWing[id].letter+' 區 · 候機休息',x,2.69,z0+1,3.25,theme.sign);
   if(p.belt){
    const b=p.belt,L=b.maxX-b.minX,C=(b.minX+b.maxX)/2,Z=(b.minZ+b.maxZ)/2;
    c(0x405a63,C,.036,Z,L,.08,b.maxZ-b.minZ);

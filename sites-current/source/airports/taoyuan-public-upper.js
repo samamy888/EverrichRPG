@@ -43,8 +43,8 @@ export const taoyuanT2PublicSpaces=Object.freeze({
   solid('east-cap-north',4.75,-10.5,1.5,15,'void'),
   solid('east-cap-south',4.75,13.5,1.5,9,'void'),
   solid('north-bench',-3.1,-6.1,1.02,3.1,'seat'),
-  solid('rest-bench',4.52,4.4,1.06,3.12,'seat'),solid('b1-info-board',-3.1,5.2,1.15,.52,'public-info'),solid('b1-bench-south',-3.1,11.6,1.02,3.1,'seat')
- ],[fix('to-1f',0,-16.1,'往 1F','lift'),fix('rest',2.4,4,'休息區'),fix('b1-directory',-3.1,6.2,'公共通道導覽','info','B1 是遊戲中的地下公共連通區，可往 1F 或 B2。'),fix('to-b2',0,16.1,'往 B2','lift')],
+  solid('rest-bench',4.52,4.4,1.06,3.12,'seat'),solid('b1-info-board',-3.1,5.2,1.15,.52,'public-info'),solid('b1-bench-south',-3.1,11.6,1.02,3.1,'seat'),solid('b1-transfer-display',-3.2,-11.5,1.2,.56,'public-info')
+ ],[fix('b1-transfer-tip',-3.2,-10.45,'轉乘提醒','info','旅行時先查看目的地與出發樓層，保留足夠轉乘時間。'),fix('to-1f',0,-16.1,'往 1F','lift'),fix('rest',2.4,4,'休息區'),fix('b1-directory',-3.1,6.2,'公共通道導覽','info','B1 是遊戲中的地下公共連通區，可往 1F 或 B2。'),fix('to-b2',0,16.1,'往 B2','lift')],
  [{x:0,z:-14,toX:0,toZ:14}],{...baseMap,originX:178,width:64}),
  [t2PublicB2]:roomSpace(t2PublicB2,'B2',b(20,12),[
   floor('exhibition-west',-13.5,-.5,13,19),floor('dining-east',13.5,-1,13,16),
@@ -57,8 +57,8 @@ export const taoyuanT2PublicSpaces=Object.freeze({
   solid('east-north',13.5,-10.5,13,3,'void'),solid('east-south',13.5,9.5,13,5,'void'),
   ...[-14,-9,10,15].map((x,i)=>solid('dining-counter-'+i,x,-6,3.9,1.45,'counter')),
   ...[-15,-10,10,15].map((x,i)=>solid('b2-seat-'+i,x,3.6,2.8,.76,'seat')),
-  solid('b2-directory',-17.7,5.8,1.2,.60,'public-info')
- ],[fix('to-a13',0,-10.2,'A13 連通','transport'),fix('food-west',-13,-4.5,'公共服務','info','遊戲公共服務櫃台；商店以遊戲內營業標記為準。'),fix('b2-guide',-17.7,6.85,'樓層導覽','info','地下公共區連接 B1 及機捷 A13。空白地帶不開放探索。'),fix('food-east',15,-4.5,'美味旅圖','shop'),fix('to-b1',0,10,'往 B1','lift')],
+  solid('b2-directory',-17.7,5.8,1.2,.60,'public-info'),solid('b2-travel-display',-17.7,1.0,1.2,.60,'public-info')
+ ],[fix('to-a13',0,-10.2,'A13 連通','transport'),fix('food-west',-13,-4.5,'公共服務','info','遊戲公共服務櫃台；商店以遊戲內營業標記為準。'),fix('b2-travel-tip',-17.7,2.0,'旅途補給','info','搭車或登機前稍作休息，準備飲水及點心，附近有遊戲餐飲櫃。'),fix('b2-guide',-17.7,6.85,'樓層導覽','info','地下公共區連接 B1 及機捷 A13。空白地帶不開放探索。'),fix('food-east',15,-4.5,'美味旅圖','shop'),fix('to-b1',0,10,'往 B1','lift')],
  [{x:0,z:9,toX:0,toZ:-9},{x:-16,z:0,toX:16,toZ:0}]),
  [tpePublicDining]:roomSpace(tpePublicDining,'4F',diningBounds,[
   floor('west-gallery',-9.4,-.6,7.2,7.4),floor('east-gallery',9.5,-.6,7,7.4),
@@ -70,12 +70,12 @@ export const taoyuanT2PublicSpaces=Object.freeze({
  [{x:-10.6,z:-2,toX:-10.6,toZ:4.6},{x:-10.6,z:4.6,toX:10.6,toZ:4.6},{x:10.6,z:4.6,toX:10.6,toZ:-2},{x:-10.6,z:-5.48,toX:10.6,toZ:-5.48}],t2UpperMapLayout.dining),
  [tpeNorthDeck]:roomSpace(tpeNorthDeck,'5F',bounds,[
   floor('north-terrace',0,-3,26,8),floor('north-access',-1,3.5,20,5),
-  solid('north-west-setback',-12,3.5,2,5,'void'),solid('north-east-setback',11,3.5,4,5,'void'),...deckSeatBlocks,solid('north-bench-left',-5.8,.0,2.7,.66,'seat'),solid('north-bench-right',5.8,.0,2.7,.66,'seat'),solid('north-info-board',-4.1,3.9,1.24,.52,'public-info')
- ],[fix('north-guide',-4.1,4.9,'觀景台導覽','info','這裡可休息或欣賞遊戲中的北側景觀。'),fix('north-view',0,-5.65,'北側戶外觀景台'),foyer5],[{x:0,z:4.5,toX:0,toZ:-4.8}],{originX:100,originY:49,width:220,height:110}),
+  solid('north-west-setback',-12,3.5,2,5,'void'),solid('north-east-setback',11,3.5,4,5,'void'),...deckSeatBlocks,solid('north-bench-left',-5.8,.0,2.7,.66,'seat'),solid('north-bench-right',5.8,.0,2.7,.66,'seat'),solid('north-info-board',-4.1,3.9,1.24,.52,'public-info'),solid('north-landscape-board',7.4,3.9,1.2,.55,'public-info')
+ ],[fix('north-guide',-4.1,4.9,'觀景台導覽','info','這裡可休息或欣賞遊戲中的北側景觀。'),fix('north-view',0,-5.65,'北側戶外觀景台'),fix('north-landscape',7.4,4.9,'海岸景觀','info','看看遊戲中的海岸及風力發電機，感受機場與天空的連結。'),foyer5],[{x:0,z:4.5,toX:0,toZ:-4.8}],{originX:100,originY:49,width:220,height:110}),
  [tpeSouthDeck]:roomSpace(tpeSouthDeck,'5F',bounds,[
   floor('south-terrace',0,-3,26,8),floor('south-access',1.5,3.5,17,5),
-  solid('south-west-setback',-10,3.5,6,5,'void'),solid('south-east-setback',11.5,3.5,3,5,'void'),...deckSeatBlocks,solid('south-bench-left',-5.8,.0,2.7,.66,'seat'),solid('south-bench-right',5.8,.0,2.7,.66,'seat'),solid('south-info-board',4.1,3.9,1.24,.52,'public-info')
- ],[fix('south-guide',4.1,4.9,'觀景台導覽','info','這裡可休息或欣賞遊戲中的南側機坪景觀。'),fix('south-view',0,-5.65,'南側戶外觀景台'),foyer5],[{x:0,z:4.5,toX:0,toZ:-4.8}],{originX:100,originY:254,width:220,height:110})
+  solid('south-west-setback',-10,3.5,6,5,'void'),solid('south-east-setback',11.5,3.5,3,5,'void'),...deckSeatBlocks,solid('south-bench-left',-5.8,.0,2.7,.66,'seat'),solid('south-bench-right',5.8,.0,2.7,.66,'seat'),solid('south-info-board',4.1,3.9,1.24,.52,'public-info'),solid('south-landscape-board',-5.9,3.9,1.2,.55,'public-info')
+ ],[fix('south-guide',4.1,4.9,'觀景台導覽','info','這裡可休息或欣賞遊戲中的南側機坪景觀。'),fix('south-view',0,-5.65,'南側戶外觀景台'),fix('south-landscape',-5.9,4.9,'飛機景觀','info','觀賞原創遊戲民航模型與遠景，看看飛機機翼、尾翼的外觀差異。'),foyer5],[{x:0,z:4.5,toX:0,toZ:-4.8}],{originX:100,originY:254,width:220,height:110})
 });
 function buildSurface(space,c,isOpen){
  for(const p of space.solids){

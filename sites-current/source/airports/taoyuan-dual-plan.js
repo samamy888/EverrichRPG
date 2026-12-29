@@ -95,6 +95,7 @@ export function drawTpeDualPlan(doc,{current,position,terminal=null}={}){
    const v=project(p.x,.25);
    if(p.belt){const b=p.belt,a=project(b.minX,b.minZ),c=project(b.maxX,b.maxZ);rect(Math.min(a.x,c.x),Math.min(a.y,c.y),Math.abs(a.x-c.x),Math.abs(a.y-c.y),'tpe3f-services',2);}
    if(p.seats.length){const s=project(p.seats[0].x,p.seats[0].z);rect(s.x-4,s.y-7,8,14,'tpe3f-seat',1);}
+   if(p.exhibit){const q=project(p.exhibit.point.x,p.exhibit.point.z);put('circle',{cx:q.x,cy:q.y,r:3.5,class:'tpe3f-exhibit-dot','data-exhibit':p.exhibit.point.fixtureId});}
    if(p.shop){
     const labelY=Math.max(prevLabelY+15,Math.min(y+h-10,v.y),y+26);
     prevLabelY=labelY;
