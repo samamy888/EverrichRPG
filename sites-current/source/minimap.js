@@ -109,7 +109,7 @@ export function createMinimap(doc){
    nodes.push(box(x,y,right-x,bottom-y,'mini-obstacle'));
   }
   for(const p of points){
-   if(storeName(p))continue;
+   if(storeName(p)||p.mapHidden)continue;
    const [x,y]=project.point(p.x,p.z);
    if(Number.isInteger(p.gate)){
     nodes.push(shape('rect',{x:x-6.1,y:y-4.3,width:12.2,height:8.6,rx:2.4},'mini-gate-dot'));

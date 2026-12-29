@@ -14,6 +14,7 @@ import {dressCorridorExpansion,t2CorridorEdges} from './airports/taoyuan-corrido
 import {t1DepartPoints} from './airports/tpe-t1-journey.js';
 import {buildT2WingWayfinding,t2WingBlocked,t2WingSpace} from './airports/taoyuan-t2-wing-space.js';
 import {buildT1WingPanels} from './airports/taoyuan-t1-wing-panels.js';
+import {gateInfoPoints} from './airports/taoyuan-gate-layout.js';
 import {t1HallBlocked,t1HallBlocks} from './airports/taoyuan-t1-hall.js';
 import {airportMapJump,mapResumeDestination} from './airport-map-jump.js';
 import {renderPlayerCardEditor} from './player-card-editor.js';
@@ -442,7 +443,7 @@ gateWalk:[...(beautyArt?[c5Street?c5BrowsePoint:beautyTryPoint]:[]),{x:-13.6,z:.
 forest:[{x:-5.1,z:3.25,h:'回免稅航廈',id:'return'}]};
 function activePoints(id){
  let base=customRoom(id)?.points??(id==='dPier'&&fullArt?[{x:8.86,z:-2.52,h:'到候機椅休息',id:'lounge'},...dPierLayout.seats.map(x=>({x,z:5.98,h:'在候機座位休息',id:'lounge'}))]:isNorth(id)?[...northGates.map(b=>({x:b.x,z:-8.05,id:'lounge',h:`在 ${b.label} 候機區休息`})),{x:359.8,z:1.3,id:'future',h:'北廊末端：查看第三航廈範圍'}]:isA(id)?[{x:15.08,z:8.89,h:'在 A1–A3 候機室休息',id:'lounge'}]:isB(id)?bPoints:points[id]??poiFor(id,previousArt));
- base=[...base,...extensionPoints(id)];
+ base=[...base,...extensionPoints(id),...gateInfoPoints(id)];
  if(id==='terminal'||id==='gateWalk'||id===centralZone)base=base.map(p=>tpeStorePoint(id,p));
  if(id==='observation')base=[...base,{id:'fixture-view',x:0,z:-4.55,h:'看南側機坪',viewText:'南側觀景台 · 遠端機坪'}];
  if(id==='tpe-observation-north-5f')base=[...base,{id:'fixture-view',x:0,z:-4.55,h:'看海岸與風機',viewText:'北側觀景台 · 海岸與風機'}];
@@ -1205,6 +1206,9 @@ function interact(){
   sitting={from:{...playerPos},seat:nearby.seat};playerPos.x=sitting.seat.x;playerPos.z=sitting.seat.z;
   player.rotation.y=sitting.seat.yaw;eyeLook=firstPersonFromFacing(sitting.seat.yaw);
   clearInput();nearby=null;state.hp=5;save();hud();return;
+ }
+ if(nearby.id==='fixture-tpe-gate'){
+  open('候機區',nearby.gateLabel+' 登機門',nearby.terminal+' · 3F。這是遊戲候機區，登機航班請以你的委託為準。',[['返回',close]]);return;
  }
  if(nearby.id==='fixture-hq-directory'){openHeadquartersMap();return;}
  if(nearby.id==='fixture-view'){

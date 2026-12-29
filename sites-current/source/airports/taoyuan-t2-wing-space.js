@@ -2,6 +2,7 @@ import {defineTerminalSpace,drawSpatialSolids,svgSpaceRect} from '../engine/term
 import {t2CorridorBounds,t2SeatBays} from './taoyuan-corridor-layout.js';
 import {dPierLayout} from './taoyuan-d-pier.js';
 import {dBelt} from '../airport-finish.js';
+import {verifiedGateLayout} from './taoyuan-gate-layout.js';
 
 // The official T2 3F wide reference shows long concourses and lateral bays,
 // not individual scale/positions from the clustered symbols. See also
@@ -11,7 +12,7 @@ import {dBelt} from '../airport-finish.js';
 export const t2WingEvidence=Object.freeze({
  official:'floors/T2-3F-wide.jpg',
  streetReview:'TPE-STREET-REVIEW.md',
- pending:'候機室門牌清單、各登機門間距、玻璃高度與候機區尺寸待確認；新增構件為原創遊戲配置'
+ pending:'C1–C10、D1–D10 門牌已核對；實際間距、候機室輪廓與玻璃高度待確認。原創遊戲引導構件。'
 });
 const solid=(id,x,z,width,depth,height,color,y=0,collision=true)=>({id,x,z,width,depth,height,color,y,collision});
 const path=(id,x0,z0,x1,z1)=>({id,x0,z0,x1,z1});
@@ -29,7 +30,7 @@ const C=defineTerminalSpace({
   ...[-15.9,-5.3,4.9,15.5].map((x,i)=>solid('C-overhead-light-'+i,x,-.88,3.1,.12,.07,0xf2d8a7,3.22,false))
  ],
  fixtures:[
-  fixture('t2-c5','C5',-10.67,-1.88,'gate-area',1.50),
+  ...verifiedGateLayout.gateWalk,
   fixture('t2-c-gate-approach','C 區候機',8.20,-1.03,'wayfinding',2.12),
   ...seats('c',t2SeatBays.gateWalk)
  ],
@@ -43,7 +44,7 @@ const D=defineTerminalSpace({
   ...[-6.45,0,6.45].map((x,i)=>solid('D-overhead-light-'+i,x,-.85,4.2,.17,.06,0xe3f0f2,3.23,false))
  ],
  fixtures:[
-  fixture('t2-d5','D5',-5.18,5.56,'gate-area',1.50),
+  ...verifiedGateLayout.dPier,
   ...seats('d',dPierLayout.seats.map(x=>[x,dPierLayout.seatZ]))
  ],
  paths:[path('main',dPierLayout.bounds.minX+.16,.25,dPierLayout.bounds.maxX-.16,.25),path('moving-walkway',dBelt.minX,dz,dBelt.maxX,dz),
@@ -74,10 +75,15 @@ export function buildT2WingWayfinding(zone,{g,T,box,sign}){
   }
  }
  for(const f of room.fixtures.filter(f=>f.kind!=='seats')){
-  const h=f.kind==='gate-area'?2.50:2.71;
+  const h=f.kind==='gate-area'?2.86:2.71;
   box(g,0x435d69,f.x,h,f.z,f.width+.21,.44,.14).name='T2 · '+f.id;
   sign(g,f.label,f.x,h,f.z+.083,f.width,'#284b63');
   // A short low-contrast threshold outline while leaving the aisle open.
-  box(g,0x7599a5,f.x,.018,f.z+.32,.75,.026,.07);
+  // Gate area marking is a small decorative floor threshold, not a blocked aisle.
+  box(g,0x7599a5,f.x,.044,f.z+.45,1.28,.018,.085);
+  if(f.kind==='gate-area'){
+   for(const dx of [-.65,.65])box(g,0x677e87,f.x+dx,3.19,f.z-.03,.055,.35,.055);
+   box(g,0xe1c77d,f.x,.048,f.z+.6,1.42,.018,.055);
+  }
  }
 }

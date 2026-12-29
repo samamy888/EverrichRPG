@@ -67,7 +67,7 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
  path('M330 376V388 M330 479V503 M170 430H194','tpe3f-path-under');path('M330 376V388 M330 479V503 M170 430H194','tpe3f-path');
  for(const [id,{d,tone}] of Object.entries(sections))tpeSpatialArea(put,id,d,tone,canonicalTpeZone(current)===id);
  text(330,19,'二航 3F · 左 D／右 C','tpe3f-band');
- text(83,63,'D 區候機','tpe3f-label');text(577,58,'C 區候機','tpe3f-label');
+ text(83,53,'D 區候機','tpe3f-label');text(577,53,'C 區候機','tpe3f-label');
  for(const id of ['dPier','gateWalk']){
   const room=t2WingSpace[id],project=(x,z)=>tpe3fPosition(id,{x,z});
   for(const p of room.paths){
@@ -78,11 +78,11 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
    const v=project(p.x,.25);
    if(p.belt){const b=p.belt,q=project(b.minX,b.minZ),r=project(b.maxX,b.maxZ);rect(Math.min(q.x,r.x),Math.min(q.y,r.y),Math.abs(q.x-r.x),Math.abs(q.y-r.y),'tpe3f-services',1);}
    for(const seat of p.seats){const q=project(seat.x,seat.z);rect(q.x-3,q.y-5,6,10,'tpe3f-seat',1);}
-   if(p.shop){const xx=id==='dPier'?83:577,y=Math.max(83,v.y);rect(xx-36,y-7,72,14,'tpe3f-retail',3);put('text',{x:xx,y,class:'tpe3f-store-name','text-anchor':'middle','dominant-baseline':'central','data-extension-store':id,'pointer-events':'none'},p.shop.mapStoreName);}
+   if(p.shop){const xx=id==='dPier'?100:555,y=Math.max(83,v.y);rect(xx-30,y-7,60,14,'tpe3f-retail',3);put('text',{x:xx,y,class:'tpe3f-store-name','text-anchor':'middle','dominant-baseline':'central','data-extension-store':id,'pointer-events':'none'},p.shop.mapStoreName);}
   }
   for(const f of room.fixtures){
    const p=project(f.x,f.z);
-   if(f.kind==='gate-area'){rect(p.x-13,p.y-7,26,14,'tpe3f-gate',3);text(p.x,p.y,f.label,'tpe3f-gate-text');}
+   if(f.kind==='gate-area'){const gx=id==='dPier'?54:606;rect(gx-13,p.y-7,26,14,'tpe3f-gate',3);text(gx,p.y,f.label,'tpe3f-gate-text');}
    else if(f.kind==='seats')rect(p.x-3,p.y-5,6,10,'tpe3f-seat',1);
   }
  }
@@ -97,7 +97,7 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
  }
  // C-shop label belongs to the right wing, not the central room.
  const cshop=tpe3fPosition('gateWalk',{x:-9.02,z:-2.72});
- rect(543,cshop.y+18,70,15,'tpe3f-retail',3);put('text',{x:578,y:cshop.y+25,class:'tpe3f-store-name','text-anchor':'middle','dominant-baseline':'central','data-store-zone':'gateWalk','pointer-events':'none'},'美妝選物');
+ rect(522,cshop.y+18,64,15,'tpe3f-retail',3);put('text',{x:554,y:cshop.y+25,class:'tpe3f-store-name','text-anchor':'middle','dominant-baseline':'central','data-store-zone':'gateWalk','pointer-events':'none'},'美妝選物');
  const stair=tpe3fPosition('atrium',{x:-9.95,z:-2.92});
  rect(stair.x-7,stair.y-7,14,14,'tpe3f-service-icon',3,{'aria-label':'手扶梯往 4F'});
  path('M'+(stair.x-4)+' '+(stair.y+3)+'h3v-3h3v-3h3','tpe3f-icon-line');

@@ -101,12 +101,12 @@ export function drawTpeDualPlan(doc,{current,position,terminal=null}={}){
    }
   }
   for(const f of original.filter(f=>f.kind==='gate-area'||(!f.kind&&/^[AB]\d+$/.test(f.id)))){
-   const v=project(f.x,f.z),gy=Math.max(y+31,Math.min(y+h-12,v.y)),gx=x+w/2;
+   const v=project(f.x,f.z),gy=Math.max(y+8,Math.min(y+h-8,v.y)),gx=x+w/2;
    rect(gx-11,gy-7,22,14,'tpe3f-gate',3);text(gx,gy,f.label??f.id,'tpe3f-gate-text');
   }
   if(id==='t1a'){const a=project(8.6,4.48);rect(x-13,a.y-7,10,10,'tpe3f-service-icon',2);text(x-53,a.y-2,'A1–A3 樓梯');}
   if(id==='gateWalk'){const a=project(-9.02,-2.72);rect(labelX,a.y-6,100,12,'tpe3f-retail',2);text(labelX+50,a.y,'美妝選物','tpe3f-store-name');}
-  rect(x+w/2-19,y+3,38,20,'tpe3f-paper',4);text(x+w/2,y+13,row.letter+' 區','tpe3f-label');
+  text(x+w/2,y-8,row.letter+' 區','tpe3f-label');
 
  }
  if(!t1){
@@ -116,10 +116,9 @@ export function drawTpeDualPlan(doc,{current,position,terminal=null}={}){
   text(MID,cy+ch/2,'安檢／證照查驗','tpe3f-control-text');
   text(MID,hy+hh/2,'報到大廳','tpe3f-label');
   path('M245 '+(ay+ah)+'V'+cy+' M245 '+(cy+ch)+'V'+hy,'tpe3f-split');
-  text(137,29,'往北廊');
 
  }
- if(t1){text(137,397,'往二航 D 區');text(353,397,'往二航 C 區');}
+ if(t1){text(68,399,'往二航 D 區');text(422,399,'往二航 C 區');}
  const [tx,ty,tw,th]=plots[t1Control];
  text(MID,ty+22,'出境通關','tpe3f-label');
  rect(tx+6,ty+35,tw-12,18,'tpe3f-retail',3);text(MID,ty+44,'一航旅行選物','tpe3f-store-name');

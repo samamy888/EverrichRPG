@@ -8,7 +8,7 @@ export function hudAction(point,{mirrorOpen=false,scripted=false}={}){
  if(point.id?.startsWith('tpe-t1-checkin-'))return '領登機證';
  if(personInteraction(point))return '互動';
  const short={
-  shop:'逛店','tpe-retail':'點餐',beauty:point.shop?'逛美妝':'看美妝',lounge:'休息','fixture-seat':'坐下','fixture-stand':'起身','fixture-view':'看景','fixture-hq-directory':'樓層導覽',train:'搭機捷','tpe-terminal-transfer':'航廈轉乘',cinema:'看展覽',stamp:'領紀念章',
+  shop:'逛店','tpe-retail':'點餐',beauty:point.shop?'逛美妝':'看美妝',lounge:'休息','fixture-seat':'坐下','fixture-stand':'起身','fixture-view':'看景','fixture-tpe-gate':'查看登機門','fixture-hq-directory':'樓層導覽',train:'搭機捷','tpe-terminal-transfer':'航廈轉乘',cinema:'看展覽',stamp:'領紀念章',
   service:'問路',future:'查看',board:'看航班',look:'看飛機','khh-lookout':'賞機集章',return:'返回',
   'khh-newcomer-guide':'和新人指導員交談','traveler-talk':'聊天','online-player-card':'查看名片','khh-help':'問路／委託','khh-checkin-desk':'辦理報到','khh-checkpoint-info':'詢問','khh-npc-traveler':'聊天','khh-boarding':'掃登機證','khh-retail':'逛店',
   'tpe-t1-checkin':'領登機證','tpe-game-checkin':'領登機證','tpe-game-screen':'安檢','tpe-game-passport':'證照查驗','tpe-game-board':'登機','tpe-game-admit':'辦理入境','tpe-game-bag':'領行李','tpe-game-meet':'回報',
