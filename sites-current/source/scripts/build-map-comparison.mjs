@@ -46,5 +46,7 @@ const maps=[
  tile('二航 · 4F 中庭上層、公共餐飲與空中花園',drawT2PublicLevel(doc,{level:'4F'})),
  tile('二航 · 5F 觀景台',other('5F','observation')),
 ].join('');
-const separate=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園一航與二航地圖</title><style>${style}</style><body><div class="review-wrap"><h1>桃園一航與二航地圖</h1><p>雙航廈 3F 與各樓層。比例暫估，供遊戲內辨認動線，不作現場導航</p><div class="review-grid">${maps}</div><p><a href="./airport.html">回機場探索 RPG</a></p></div></body></html>`;
+const baseline=await readFile(new URL('../docs/reference-v224-dual.svg',import.meta.url),'utf8');
+const phaseComparison=`<h2>v2.25 比例校正</h2><p><a href="https://map.taoyuan-airport.com/" target="_blank" rel="noopener">官方室內地圖（T1 / T2 → 3F → 轉正、縮小到 Z16）</a> · <a href="https://github.com/samamy888/EverrichRPG/tree/codex/taoyuan-map-handoff/sites-current/references/taoyuan/floors" target="_blank" rel="noopener">官圖原始參考檔</a>。官方地圖不嵌入遊戲。</p><div class="review-grid"><figure class="review-card"><figcaption>改前 v2.24 · 各區獨立比例</figcaption>${baseline}</figure>${tile('改後 v2.25 · A/B 80、C/D 100 遊戲單位',drawTpeDualPlan(doc))}</div><p>同一比例尺、原有遊戲座標與通路保留；實際門位及分岔細部仍待下一階段校正。</p>`;
+const separate=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園一航與二航地圖</title><style>${style}</style><body><div class="review-wrap"><h1>桃園一航與二航地圖</h1><p>雙航廈 3F 與各樓層。遊戲比例校正，供遊戲內辨認動線，不作現場導航</p>${phaseComparison}<h2>遊戲樓層圖</h2><div class="review-grid">${maps}</div><p><a href="./airport.html">回機場探索 RPG</a></p></div></body></html>`;
 await writeFile(new URL('../dist/taoyuan-terminal-maps.html',import.meta.url),separate);

@@ -94,10 +94,14 @@ export function createMinimap(doc){
    if(right<=left)continue;
    const [x,y]=project.point(left,strip.minZ),[r,bottom]=project.point(right,strip.maxZ);
    nodes.push(box(x,y,r-x,bottom-y,'mini-belt'));
-   for(let j=1;j<4;j++){
-    const u=x+(r-x)*j*.25,v=(y+bottom)*.5,d=strip.dir??1;
-    if(strip.vertical&&bottom-y>12){const cy=y+(bottom-y)*j*.25,cx=(x+r)*.5;nodes.push(shape('path',{d:`M${cx-1.25} ${cy-2*d}l1.25 ${3*d}l1.25 ${-3*d}`},'mini-belt-arrow'));}
-    else if(r-x>12)nodes.push(shape('path',{d:`M${u-2*d} ${v-1.25}l${3*d} 1.25l${-3*d} 1.25`},'mini-belt-arrow'));
+   // Short visible belt segments still need one directional affordance
+   // on longer concourses. Scale arrow count, not the underlying projection.
+   const axisLen=strip.vertical?bottom-y:r-x;
+   const arrowCount=axisLen>12?3:axisLen>=4?1:0;
+   for(let j=1;j<=arrowCount;j++){
+    const f=j/(arrowCount+1),u=x+(r-x)*f,v=(y+bottom)*.5,d=strip.dir??1;
+    if(strip.vertical){const cy=y+(bottom-y)*f,cx=(x+r)*.5;nodes.push(shape('path',{d:`M${cx-1.25} ${cy-2*d}l1.25 ${3*d}l1.25 ${-3*d}`},'mini-belt-arrow'));}
+    else nodes.push(shape('path',{d:`M${u-2*d} ${v-1.25}l${3*d} 1.25l${-3*d} 1.25`},'mini-belt-arrow'));
    }
   }
   for(const q of blocked){

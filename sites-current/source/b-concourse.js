@@ -1,7 +1,7 @@
 import {longWing} from './airports/taoyuan-long-wings.js';
 import {markSeat} from './engine/seat-interaction.js';
 // Condensed fictional Terminal 1 B concourse. Public photo cues only.
-export const bBounds=Object.freeze({minX:longWing.t1gates.range[0],maxX:13.6,minZ:-4.05,maxZ:4.95});
+export const bBounds=Object.freeze({minX:longWing.t1gates.range[0],maxX:longWing.t1gates.range[1],minZ:-4.05,maxZ:4.95});
 export const belt=Object.freeze({minX:-9.9,maxX:9.9,minZ:-.88,maxZ:.56,speed:2.1});
 export const bArrival={x:-18.5,z:3.71};
 export const bBlocks=Object.freeze([

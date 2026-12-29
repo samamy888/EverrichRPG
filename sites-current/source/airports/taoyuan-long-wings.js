@@ -5,12 +5,8 @@ import {markSeat} from '../engine/seat-interaction.js';
 import {markStaticFloor} from '../engine/static-floor-batch.js';
 import {insideRect,walkBelt} from '../engine/room-movement.js';
 
-export const longWing=Object.freeze({
- dPier:{base:[-10.2,10.2],range:[-26,26],z:[-5.35,8.25],sideDoor:null,letter:'D',transfer:'t1a'},
- gateWalk:{base:[-18,18],range:[-43,43],z:[-4.5,7.15],sideDoor:{x:31,z:6.99,dir:1},letter:'C',transfer:'t1gates'},
- t1a:{base:[-22.83,22.77],range:[-56,22.77],z:[-4.48,4.48],sideDoor:{x:-27.5,z:-4.32,dir:-1},letter:'A',transfer:'dPier'},
- t1gates:{base:[-13.6,13.6],range:[-43,13.6],z:[-4.05,4.95],sideDoor:{x:-18.5,z:4.79,dir:1},letter:'B',transfer:'gateWalk'},
-});
+import {calibratedWings} from './taoyuan-scale.js';
+export const longWing=calibratedWings;
 export const wingIds=Object.freeze(Object.keys(longWing));
 export const wingRange=id=>longWing[id]?.range;
 export const wingTransferPairs=Object.freeze([['dPier','t1a'],['gateWalk','t1gates']].map(Object.freeze));
@@ -21,15 +17,17 @@ const rect=(x,z,w,d)=>({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
 const split=(a,b)=>{if(b-a<.03)return [];const n=Math.ceil((b-a)/9);return Array.from({length:n},(_,i)=>[a+(b-a)*i/n,a+(b-a)*(i+1)/n]);};
 function create(id){
  const w=longWing[id], [lo,hi]=w.range,[a,b]=w.base,[z0,z1]=w.z;
- const pieces=[...split(lo,a),...split(b,hi)].map(([minX,maxX],i)=>{
+ // Preserve every existing chunk's coordinate, identity and furniture.
+ const [oldLo,oldHi]=w.previous;
+ const pieces=[...split(oldLo,a),...split(b,oldHi),...split(lo,oldLo),...split(oldHi,hi)].map(([minX,maxX],i)=>{
   const x=(minX+maxX)/2,width=maxX-minX,door=w.sideDoor;
   const avoid=door&&Math.abs(x-door.x)<width/2+2.4;
   const seatZ=z1-1.02,shopZ=z0+.98;
-  const seats=avoid&&door.dir>0?[]:[{x,z:seatZ,width:Math.min(3.5,width-.8)}];
+  const seats=width<3.2||avoid&&door.dir>0?[]:[{x,z:seatZ,width:Math.min(3.5,width-.8)}];
   // Generic in-game retail, not a claim about current real-world tenants.
   const type=[{label:'旅行選物',key:'tpe-t1-travel'},{label:'旅途補給',key:'tpe-4f-snacks'},{label:'伴手禮',key:'east-gifts'}][Math.floor(i/2)%3];
   const title=w.letter+' 區'+type.label;
-  const shop=i%2===0&&!avoid?{id:id+'-extension-shop-'+i,x,z:shopZ+1.1,h:'逛'+title,mapStoreName:title,
+  const shop=width>=4.5&&i%2===0&&!avoid?{id:id+'-extension-shop-'+i,x,z:shopZ+1.1,h:'逛'+title,mapStoreName:title,
    shop:{key:type.key,title,door:{x,z:shopZ+1.05,dir:-1,half:1.8}}}:null;
   const belt=width>=6.7&&!avoid?{minX:minX+.65,maxX:maxX-.65,minZ:1.58,maxZ:2.56,dir:i%2?1:-1,speed:1.85}:null;
   const blocks=[...seats.map(s=>rect(s.x,s.z,s.width,.87)),...(shop?[rect(x,shopZ-.38,3.8,.78)]:[]),
