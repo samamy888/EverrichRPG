@@ -29,7 +29,8 @@ const belts=[...Array.from({length:6},(_,i)=>({x:-6.75,z:.25-i*5.3,w:5.15,d:3.5,
 const meetingDesk={x:p.meet.x,z:-2.35,w:3.2,d:.88};
 const facadeXs=Array.from({length:17},(_,i)=>publicBounds.minX+1+1.55*i);
 const facadePanels=facadeXs.filter(x=>Math.abs(x)>=2.7);
-const seats=[[-10.75,-1.42],[-10.75,1.28],[10.88,-1.42],[10.88,1.28]];
+const seats=[[-10.75,-1.42],[-10.75,1.28],[10.88,-1.42],[10.88,1.28],[-8.4,2.8],[8.4,2.8]];
+export const t2MeetingPoints=Object.freeze([{id:'fixture-view',x:-11.2,z:3.5,h:'北會面點',viewText:'北會面點 · 與朋友集合'},{id:'fixture-view',x:11.2,z:3.5,h:'南會面點',viewText:'南會面點 · 與朋友集合'}].map(Object.freeze));
 const lift={id:'tpe-public-level',x:10.06,z:-3.51,h:'搭電梯回 3F 下車區',target:'plaza',radius:1.25};
 
 const solid=(id,x,z,width,depth,kind,collision=true)=>({id,x,z,width,depth,kind,collision});
@@ -41,7 +42,7 @@ export const t2ArrivalSpaces=Object.freeze({
  [tpeMeetingHall]:defineTerminalSpace({id:tpeMeetingHall,floor:'1F',bounds:publicBounds,map:{originX:30,originY:52,width:168,height:184},
   solids:[solid('meeting-desk',meetingDesk.x,meetingDesk.z,meetingDesk.w,meetingDesk.d,'desk'),
    ...seats.map(([x,z],i)=>solid('wait-seat-'+i,x,z,2.42,.63,'seat')),
-   ...facadePanels.map((x,i)=>solid('facade-'+i,x,4.6,1.5,.32,'glass'))],fixtures:[p.meet,lift]})
+   ...facadePanels.map((x,i)=>solid('facade-'+i,x,4.6,1.5,.32,'glass'))],fixtures:[p.meet,lift,...t2MeetingPoints.map((v,i)=>({...v,id:'meeting-'+i,label:v.h}))]})
 });
 
 function arrivalsArt({T,g,id,sign,disc,box,own,room}){
@@ -80,6 +81,13 @@ function arrivalsArt({T,g,id,sign,disc,box,own,room}){
    c(0x67757a,x,.57,z-.22,2.42,.43,.09);
   }
   for(const x of [-2.56,2.56])c(0x85a0a6,x,.014,0,.08,.016,8.11);
+  for(const p of t2MeetingPoints){
+   // Separate meeting points on the public concourse, low original floor
+   // plaques and slender wall signs. No extra collision in the public aisle.
+   c(0xc5d8cc,p.x,.016,p.z,.96,.024,.96);
+   sign(g,p.h,p.x,2.24,p.z-.60,2.4,'#245663',{plain:true,fontSize:76});
+   c(0x829ba2,p.x,1.15,p.z-.60,.10,2.12,.11);
+  }
   if(id===t1Meet){
    sign(g,'一航 1F　接機資訊',meetingDesk.x,2.46,-3.23,3.6,'#28517c');
    sign(g,'往一航室外路緣・計程車',0,2.45,3.87,4.75,'#28517c');
@@ -107,7 +115,7 @@ const t2Rooms=Object.freeze({
  [tpeBaggageHall]:flow('二航 1F 行李提領','T2 / BAGGAGE CLAIM','入境管制區・行李轉盤',baggageBounds,at(0,-3.76,0),[p.bag],
   t2ArrivalSpaces[tpeBaggageHall].blocks,
   [walk(1.76,-3.5,1.76,3.26,2),wait(3.54,-1.1,1.6,1),wait(-3.57,1.91,2.6,1),wait(8.6,.25,-1.7,2)]),
- [tpeMeetingHall]:flow('二航 1F 公共接機大廳','T2 / MEETING HALL','管制區外・接機資訊',publicBounds,at(0,-3.65,0),[p.meet,lift],
+ [tpeMeetingHall]:flow('二航 1F 公共接機大廳','T2 / MEETING HALL','管制區外・接機資訊',publicBounds,at(0,-3.65,0),[p.meet,lift,...t2MeetingPoints],
   t2ArrivalSpaces[tpeMeetingHall].blocks,
   [attendee(p.meet),wait(-9.11,-.09,.1,2),wait(9.20,1.66,2.8,1),walk(-8.1,2.35,8.2,2.35,2),walk(-1.8,-3.39,-1.8,2.67,1)]),
 });

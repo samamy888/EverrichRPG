@@ -14,7 +14,7 @@ export const verifiedGateLayout=Object.freeze(Object.fromEntries(Object.entries(
  return [id,Object.freeze(rows.map(([label,x])=>Object.freeze({
   id:label.toLowerCase(),label,x,z,kind:'gate-area',width:1.50,terminal:w.terminal,floor:'3F',
   // Gate info stays in the unobstructed aisle, not inside modelled furniture.
-  actionZ:.25,supportZ:w.z[1]-.18
+  actionZ:.25,supportZ:((id==='gateWalk'||id==='dPier')&&Math.abs(x)<2)?w.z[0]-.03:w.z[1]+.03
  })))];
 })));
 export const gateInfoPoints=id=>(verifiedGateLayout[id]??[])
@@ -31,6 +31,7 @@ export function buildVerifiedGateSign({g,box,sign,p,height=2.66}){
  if(front?.scale)front.scale.y=.92;
  if(Number.isFinite(supportZ)){
   box(g,0x8a9ba3,x,3.08,(z+supportZ)/2,.078,.085,Math.abs(supportZ-z));
+  box(g,0x9cabb0,x,1.54,supportZ,.10,3.08,.10);
   for(const dx of [-.52,.52]){
    box(g,0x8a9ba3,x+dx,2.99,z,.05,.19,.05);
   }

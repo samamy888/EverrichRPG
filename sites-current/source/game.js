@@ -93,7 +93,7 @@ import {beautyBlocked,beautyBlocks,beautyTryPoint} from './beauty-walk.js';
 import {hudAction,interactionButtonText,interactionFeedbackVisible} from './hud-actions.js';
 import {createNpcFocusRing,interactionRingAnchor} from './engine/npc-focus-ring.js';
 import {npcNameAnchor} from './engine/npc-nameplate.js';
-import {travelerTalkReach,travelerCanTalk,nearbyFixture,interactionTarget} from './engine/npc-interaction.js';
+import {travelerTalkReach,travelerCanTalk,nearbyFixture,nearbyQuestFixture,interactionTarget} from './engine/npc-interaction.js';
 import {northBounds,northArrival,northGates,northBelts,northRails,northBlocked,northBeltAt,moveNorthBelt,northWindow,northDistance} from './north-layout.js';
 import {buildNorth} from './north-concourse.js';
 import {aStudy,aStairEnd,aBounds,aArrival,aBlocked,aHeight,aRailBlocks,aSeatBlocks} from './a-layout.js';
@@ -2115,14 +2115,16 @@ function tick(dt){
   const blockedHere=(x,z)=>moveBlocked(mode,x,z);
   const escalator=atriumBoardingLane(mode,playerPos)?p.find(q=>q.id==='escalator'):null;
   const mrt=nearbyTpeBoarding(p,playerPos,blockedHere);
-  const fixture=nearbyFixture(p.filter(q=>q.id!=='escalator'&&!isTpeBoardingPoint(q)&&availableAction(q)),playerPos,blockedHere);
+  const usable=p.filter(q=>q.id!=='escalator'&&!isTpeBoardingPoint(q)&&availableAction(q));
+  const markedQuest=nearbyQuestFixture(usable,visibleQuests,playerPos,blockedHere);
+  const fixture=nearbyFixture(usable,playerPos,blockedHere);
   const traveler=crowd?.travelerNear(playerPos,{radius:travelerTalkReach,canTalk:visitor=>travelerCanTalk(playerPos,visitor,blockedHere)});
   const seat=trainingOnIsland()?null:nearestSeat(seatFixtures,playerPos,cameraFloorY(),blockedHere);
   const selected=fixture&&fixture.id!=='lounge'?fixture:seat??fixture;
   const local=interactionTarget(selected,traveler,playerPos);
   const yaw=eyeActive()?firstPersonFacing(eyeLook):player.rotation.y;
   const peer=liveAvatars.nearby(playerPos,blockedHere,cameraFloorY(),yaw);
-  nearby=escalator??mrt??preferOnlinePlayer(local,peer,playerPos,yaw)??p.find(q=>q.id==='passage'&&dist(q.x,q.z)<1.60);
+  nearby=escalator??mrt??markedQuest??preferOnlinePlayer(local,peer,playerPos,yaw)??p.find(q=>q.id==='passage'&&dist(q.x,q.z)<1.60);
  }
  const action=availableAction(nearby);
  ui.act.disabled=!action;

@@ -1,5 +1,6 @@
 // Interaction reach is independent of shop entrances, transport, and combat.
 const staff=new Set(['khh-newcomer-guide','tpe-newcomer-guide','khh-help','khh-checkin-desk','khh-checkpoint-info','khh-npc-traveler','expedition-redeem','tpe-game-checkin','tpe-game-screen','tpe-game-passport','tpe-game-board','tpe-game-admit','tpe-game-meet']);
+const isStaff=id=>staff.has(id)||/^tpe-t1-(?:checkin(?:-\d+)?|screen|passport|board-[ab])$/.test(id);
 const oldTravelerReach=1.28;
 export const travelerTalkReach=1.92;
 const distance=(from,to)=>Math.hypot(to.x-from.x,to.z-from.z);
@@ -31,7 +32,7 @@ export function nearbyFixture(points,from,blocked){
   if(d>=limit)continue;
   if(d>=old){
    const reach=Math.max(1.65,old+.60);
-   if(!staff.has(point.id)||d>=reach||!clearTalkPath(from,point,blocked,d,.40))continue;
+   if(!isStaff(point.id)||d>=reach||!clearTalkPath(from,point,blocked,d,.40))continue;
   }
   closest=point;limit=d;
  }
@@ -47,4 +48,20 @@ export function interactionTarget(fixture,traveler,position){
   return {id:'traveler-talk',h:traveler.name,traveler};
  }
  return fixture;
+}
+
+
+// The yellow task marker is a stronger choice than a passing non-quest NPC
+// when the character is within its reachable radius. Preserve moving quest
+// travelers (their actual actor, not the static fallback, owns the interaction).
+export function nearbyQuestFixture(points,markers,from,blocked){
+ let best=null,limit=Infinity;
+ for(const point of points){
+  if(point.id==='passage'||point.id==='khh-npc-traveler')continue;
+  if(!markers.some(m=>m.id===point.id&&Math.hypot(m.x-point.x,m.z-point.z)<.20))continue;
+  const d=distance(from,point),reach=fixtureReach(point)+(isStaff(point.id)?.55:0);
+  if(d>=reach||d>=limit||!clearTalkPath(from,point,blocked,d,.25))continue;
+  best=point;limit=d;
+ }
+ return best;
 }

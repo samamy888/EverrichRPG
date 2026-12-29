@@ -55,6 +55,7 @@ export function drawTpeOtherLevel(doc,{current,position,bounds,level,t1=false}={
    const a=svgSpaceRect(meet,f);rect(a.x,a.y,a.width,a.height,f.kind==='seat'?'tpe3f-seat':'tpe3f-services',2);
   }
   text(114,63,'公共接機大廳','tpe3f-label');text(303,63,'行李提領','tpe3f-label');
+  for(const f of meet.fixtures.filter(f=>f.id.startsWith('meeting-'))){const q=meet.project(f.x,f.z);circ(q.x,q.y,4,'tpe3f-service-icon');text(q.x,q.y-8,f.label,'tpe-plan-tiny');}
   text(114,226,'計程車・接機資訊');
   text(303,247,'1–6 轉盤及側邊區');text(210,152,'←','tpe3f-switch');text(114,247,'遊戲接機區');
  }else if(level==='2F'){

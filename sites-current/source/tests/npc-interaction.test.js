@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {travelerTalkReach,travelerCanTalk,nearbyFixture,interactionTarget} from '../engine/npc-interaction.js';
+import {travelerTalkReach,travelerCanTalk,nearbyFixture,nearbyQuestFixture,interactionTarget} from '../engine/npc-interaction.js';
 import {nearestTraveler} from '../airports/traveler-dialogue.js';
 import {newcomerGuide} from '../onboarding.js';
 import {journeyPoints} from '../airports/khh-journey.js';
@@ -30,4 +30,14 @@ test('nearby NPC competition respects distance and keeps the correct quest trave
  assert.equal(interactionTarget(quest,named,origin).traveler,named);
  assert.equal(interactionTarget({...quest,x:1.9},ordinary,origin).traveler,ordinary);
  assert.equal(interactionTarget(null,ordinary,origin).traveler,ordinary);
+});
+
+test('reachable yellow task point wins without letting unrelated fixtures or walls steal it',()=>{
+ const task={id:'tpe-t1-board-b',x:1.6,z:0,radius:1.63},visitor={id:'fixture-tpe-gate',x:.26,z:0,radius:1};
+ assert.equal(nearbyQuestFixture([visitor,task],[{...task,kind:'route'}],origin,open),task);
+ assert.equal(nearbyQuestFixture([visitor,task],[{...task,kind:'route'}],origin,wall),null);
+ assert.equal(nearbyQuestFixture([visitor,task],[{...task,x:9}],origin,open),null);
+ assert.equal(nearbyQuestFixture([visitor,task],[],origin,open),null);
+ const moved={id:'khh-npc-traveler',x:1.6,z:0,radius:2};
+ assert.equal(nearbyQuestFixture([moved],[moved],origin,open),null);
 });
