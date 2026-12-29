@@ -2,11 +2,12 @@
 // live doorway registry. This is not a travel/navigation map of the real airport.
 import {longWing,wingExtensions,wingTransferPairs} from './taoyuan-long-wings.js';
 import {terminalScale,calibratedLength} from './taoyuan-scale.js';
+import {galleryEntries,galleryShape} from './taoyuan-junction-gallery.js';
 import {taoyuanDoors} from './taoyuan-doors.js';
 import {centralBounds,centralRetailPoints} from './taoyuan-central-layout.js';
 import {tpeCheckpoint,tpeCheckpointBounds} from './taoyuan-checkpoint.js';
 import {tpeHallLayout} from '../tpe-hall-layout.js';
-import {t1Control,t1ControlSpace} from './taoyuan-t1-control-space.js';
+import {t1Control,t1ControlSpace,t1ControlOutline} from './taoyuan-t1-control-space.js';
 import {t1WingSpace} from './taoyuan-t1-wing-panels.js';
 import {t2WingSpace} from './taoyuan-t2-wing-space.js';
 import {tpeSpatialArea,insetPlanShape} from './taoyuan-spatial-map.js';
@@ -77,8 +78,10 @@ export function drawTpeDualPlan(doc,{current,position,terminal=null}={}){
  }
  for(const id of ids){
   const [x,y,w,h]=plots[id];
-  tpeSpatialArea(put,id,insetPlanShape(x,y,w,h,longWing[id]?5:8),longWing[id]?'tpe3f-dPier':id===atriumId?'tpe3f-atrium':id===tpeCheckpoint?'tpe3f-control':id==='t2hall'?'tpe3f-t2hall':'tpe-plan-security-room',current===id);
+  const shape=id===t1Control?t1ControlOutline.map((v,i)=>{const p=dualWingPosition(id,v);return (i?'L':'M')+p.x+' '+p.y;}).join(' ')+'Z':insetPlanShape(x,y,w,h,longWing[id]?5:8);
+  tpeSpatialArea(put,id,shape,longWing[id]?'tpe3f-dPier':id===atriumId?'tpe3f-atrium':id===tpeCheckpoint?'tpe3f-control':id==='t2hall'?'tpe3f-t2hall':'tpe-plan-security-room',current===id);
  }
+ for(const id of ids)for(const e of galleryEntries(id))path(galleryShape(e,(x,z)=>dualWingPosition(id,{x,z})),'tpe-plan-queue',{'pointer-events':'none','data-game-gallery':id});
  for(const id of ids.filter(id=>longWing[id])){
   const [x,y,w,h]=plots[id],row=longWing[id],project=(a,b)=>dualWingPosition(id,{x:a,z:b});
   const main0=project(row.range[0]+.5,.25),main1=project(row.range[1]-.5,.25);

@@ -14,9 +14,33 @@ export const verifiedGateLayout=Object.freeze(Object.fromEntries(Object.entries(
  return [id,Object.freeze(rows.map(([label,x])=>Object.freeze({
   id:label.toLowerCase(),label,x,z,kind:'gate-area',width:1.50,terminal:w.terminal,floor:'3F',
   // Gate info stays in the unobstructed aisle, not inside modelled furniture.
-  actionZ:.25
+  actionZ:.25,supportZ:w.z[1]-.18
  })))];
 })));
 export const gateInfoPoints=id=>(verifiedGateLayout[id]??[])
  .filter(p=>p.label!=='C5') // existing boarding quest agent serves this game gate
  .map(p=>({id:'fixture-tpe-gate',gateLabel:p.label,terminal:p.terminal,x:p.x,z:p.actionZ,radius:.95,h:'查看 '+p.label+' 候機區',mapHidden:true}));
+
+
+export function buildVerifiedGateSign({g,box,sign,p,height=2.66}){
+ const {x,z,label,supportZ}=p;
+ box(g,0x315969,x,height,z,1.68,.46,.14).name='WAYFINDING · '+label;
+ const front=sign(g,label,x,height,z+.09,1.46,'#24465b');
+ const back=sign(g,label,x,height,z-.09,1.46,'#24465b');
+ if(back?.rotation)back.rotation.y=Math.PI;
+ if(front?.scale)front.scale.y=.92;
+ if(Number.isFinite(supportZ)){
+  box(g,0x8a9ba3,x,3.08,(z+supportZ)/2,.078,.085,Math.abs(supportZ-z));
+  for(const dx of [-.52,.52]){
+   box(g,0x8a9ba3,x+dx,2.99,z,.05,.19,.05);
+  }
+  box(g,0x8a9ba3,x,3.07,z,1.22,.085,.095);
+ }
+ if(back?.scale)back.scale.y=.92;
+ // Low-contrast flat marker remains readable from the oblique camera without
+ // creating an invisible obstacle or protruding into the aisle.
+ const floor=sign(g,label,x,.079,z-.8,1.05,'#365761');
+ if(floor?.rotation)floor.rotation.x=-Math.PI/2;
+ box(g,0x9faeae,x,.04,z-.8,1.12,.022,.34);
+ box(g,0xd1b478,x,.035,z-.52,1.14,.018,.05);
+}

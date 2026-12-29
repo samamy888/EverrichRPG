@@ -4,6 +4,21 @@ export const t1ControlBounds=Object.freeze({minX:-14,maxX:14,minZ:-15,maxZ:15});
 const p=(id,x,z,footX,footZ,h)=>({id,x,z,npcFoot:{x:footX,z:footZ},h,radius:1.63});
 const f=(id,x,z,width,depth)=>({id,x,z,width,depth,height:.08,y:-.087,color:0xdadbd3,kind:'floor',collision:false});
 const shoulder=(x,z,width,depth)=>({x,z,width,depth,render:false,kind:'void'});
+// The game uses authored flared shoulders at the public-map junction,
+// retaining the existing branch centre, doorway and saved room bounds.
+export const t1StemSections=Object.freeze([-1,1].flatMap(dir=>Array.from({length:8},(_,i)=>{
+ const d=9+i*.75,w=6.2+(7-i)*.76;
+ return Object.freeze({dir,z:dir*(d+.375),depth:.75,left:5.8-w/2,right:5.8+w/2,width:w});
+})));
+export const t1ControlOutline=Object.freeze([
+ {x:-14,z:-9},{x:t1StemSections[0].left,z:-9},
+ ...t1StemSections.filter(s=>s.dir<0).flatMap(s=>[{x:s.left,z:s.z+.375},{x:s.left,z:s.z-.375}]),
+ ...t1StemSections.filter(s=>s.dir<0).reverse().flatMap(s=>[{x:s.right,z:s.z-.375},{x:s.right,z:s.z+.375}]),
+ {x:14,z:-9},{x:14,z:9},
+ ...t1StemSections.filter(s=>s.dir>0).flatMap(s=>[{x:s.right,z:s.z-.375},{x:s.right,z:s.z+.375}]),
+ ...t1StemSections.filter(s=>s.dir>0).reverse().flatMap(s=>[{x:s.left,z:s.z+.375},{x:s.left,z:s.z-.375}]),
+ {x:-14,z:9}
+].map(Object.freeze));
 const display=(id,x,z,width,depth,color)=>({id,x,z,width,depth,height:.92,color,kind:'fixture'});
 const b=t1ControlBounds;
 const branch=(id,to,dir)=>({id,to,axis:'z',dir,edge:dir<0?b.minZ+.16:b.maxZ-.16,center:5.8,kind:'door',width:1.3});
@@ -14,8 +29,12 @@ const toHall=(center,i)=>({id:'down-'+i,to:'t1hall',axis:'x',dir:-1,edge:b.minX+
 export const t1ControlSpace=defineTerminalSpace({
  id:t1Control,floor:'3F',bounds:b,map:{originX:130,originY:126,width:160,height:174},
  solids:[
-  f('central floor',0,0,28,18),f('north A stem',5.8,-12,6.2,6),f('south B stem',5.8,12,6.2,6),
-  ...[-12,12].flatMap(z=>[shoulder(-5.65,z,16.7,6),shoulder(11.45,z,5.1,6)]),
+  f('central floor',0,0,28,18),
+  ...t1StemSections.flatMap((s,i)=>[
+    f('flared stem '+i,5.8,s.z,s.width,s.depth),
+    shoulder((-14+s.left)/2,s.z,s.left+14,s.depth+.002),
+    shoulder((14+s.right)/2,s.z,14-s.right,s.depth+.002)
+  ]),
   display('game security desk',-7.4,-1.55,4.25,.9,0x829da1),
   display('game passport desk',2.65,-1.55,4.15,.9,0x9691a2),
   display('concourse shop counter',11.45,-3.65,2.55,1.08,0x728b81),

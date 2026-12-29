@@ -77,7 +77,8 @@ export function buildLongWing(id,{T,g,box,sign}){
   });
   c(0xc5d4d6,x,3.18,z0+.57,width,.12,.91);
   c(0xe9f4f3,x,3.09,z0+1.0,width-.26,.05,.11,true);
-  c(0xf4e8c9,x,3.31,.25,width-.35,.046,.10,true);
+  c(0x8298a4,x,3.12,z1-.17,width-.18,.15,.34);
+  c(0xe4e5d8,x,3.03,z1-.17,width-.35,.04,.17,true);
   for(const s of p.seats)for(let k=-1.5;k<=1.5;k++){
    const cx=s.x+k*.78;
    markSeat(c(0x617e89,cx,.43,s.z,.69,.15,.66),Math.PI);

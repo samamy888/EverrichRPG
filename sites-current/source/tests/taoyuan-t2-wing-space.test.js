@@ -33,7 +33,7 @@ test('same fixture drives map position and in-world sign; plans include distinct
   buildT2WingWayfinding(zone,{g:{},box:()=>({}),sign:(_g,label,x,_y,z)=>notes.push({label,x,z})});
   const tag=zone==='gateWalk'?'C5':'D5';
   const f=room.fixtures.find(f=>f.label===tag),m=features.fixtures.find(p=>p.label===tag);
-  assert.ok(f&&m&&notes.some(e=>e.label===tag&&e.x===f.x&&e.z===f.z+.083));
+  assert.ok(f&&m&&notes.some(e=>e.label===tag&&e.x===f.x&&Math.abs(e.z-f.z-.09)<1e-8));
   assert.deepEqual({x:m.x,y:m.y},room.project(f.x,f.z));
   assert.ok(features.fixtures.filter(p=>p.kind==='seats').length>=3);
   assert.ok(features.glazing.every(p=>p.width>0&&p.height>0));

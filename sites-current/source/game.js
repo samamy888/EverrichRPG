@@ -15,6 +15,7 @@ import {t1DepartPoints} from './airports/tpe-t1-journey.js';
 import {buildT2WingWayfinding,t2WingBlocked,t2WingSpace} from './airports/taoyuan-t2-wing-space.js';
 import {buildT1WingPanels} from './airports/taoyuan-t1-wing-panels.js';
 import {gateInfoPoints} from './airports/taoyuan-gate-layout.js';
+import {buildJunctionGallery} from './airports/taoyuan-junction-gallery.js';
 import {t1HallBlocked,t1HallBlocks} from './airports/taoyuan-t1-hall.js';
 import {airportMapJump,mapResumeDestination} from './airport-map-jump.js';
 import {renderPlayerCardEditor} from './player-card-editor.js';
@@ -819,6 +820,7 @@ function start(zone,portal=false,walkArrival=null){
   if(!room&&fullArt&&zone!=='t1hall'&&zone!=='t2hall'){finishGroup=new T.Group();stage.add(finishGroup);finish=finishAirportScene({id:zone,T,g:finishGroup,box,disc,sphere,sign});}
   boardingStepMotion=[];
   if(zone!==starterIslandId&&modernDoors(zone))drawPassages(zone);
+  buildJunctionGallery(zone,{g:stage,box,sign});
   if(zone===starterIslandId){
    const roster=starterIslandNpcMode(isIslandHome(state),!!guestIsland,hasIslandButler(state));
    if(roster==='driver'){

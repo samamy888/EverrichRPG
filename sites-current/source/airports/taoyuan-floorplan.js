@@ -1,3 +1,4 @@
+import {galleryEntries,galleryShape} from './taoyuan-junction-gallery.js';
 import {drawTpeDualPlan,dualPlanIds} from './taoyuan-dual-plan.js';
 import {wingExtensions} from './taoyuan-long-wings.js';
 import {attachMapViewport} from '../engine/map-viewport.js';
@@ -66,6 +67,7 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
  }
  path('M330 376V388 M330 479V503 M170 430H194','tpe3f-path-under');path('M330 376V388 M330 479V503 M170 430H194','tpe3f-path');
  for(const [id,{d,tone}] of Object.entries(sections))tpeSpatialArea(put,id,d,tone,canonicalTpeZone(current)===id);
+ for(const id of ['atrium','dPier','gateWalk'])for(const e of galleryEntries(id))path(galleryShape(e,(x,z)=>tpe3fPosition(id,{x,z})),'tpe-plan-queue',{'pointer-events':'none','data-game-gallery':id});
  text(330,19,'二航 3F · 左 D／右 C','tpe3f-band');
  text(83,53,'D 區候機','tpe3f-label');text(577,53,'C 區候機','tpe3f-label');
  for(const id of ['dPier','gateWalk']){

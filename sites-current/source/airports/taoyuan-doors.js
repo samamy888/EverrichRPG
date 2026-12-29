@@ -39,11 +39,11 @@ const securityDoors=(back=false)=>(back?tpeCheckpointEntries:tpeHallSecurityDoor
 const wingLink=(id,back=false)=>{
  const p=centralWingDoors[id];
  const edge=id==='dPier'?dPierLayout.bounds.maxZ-.16:t2CorridorEdges.gateWalk.front;
- return Object.freeze({...door(back?id:'atrium',back?'atrium':id,back?edge:p.edge,back?p.wingDir:p.dir,back?p.wingAxis:p.axis,back?p.wingCenter:p.center),label:back?'中央免稅中庭':p.label,pair:'t2-central-'+id});
+ return Object.freeze({...door(back?id:'atrium',back?'atrium':id,back?edge:p.edge,back?p.wingDir:p.dir,back?p.wingAxis:p.axis,back?p.wingCenter:p.center),label:back?'中央免稅中庭':p.label,pair:'t2-central-'+id,width:p.width});
 };
  // Authored game routes; not real airport navigation data.
 const transfer=id=>Object.freeze({...door(id,longWing[id].transfer,wingEnd(id,transferEnd(id)),transferEnd(id),'x',.25),pair:id==='dPier'||id==='t1a'?'game-wing-da':'game-wing-cb',label:(id==='dPier'?'一航 A 區':id==='gateWalk'?'一航 B 區':id==='t1a'?'二航 D 區':'二航 C 區')+'・航廈連通'});
-const t1WingDoor=id=>{const p=longWing[id].sideDoor;return door(id,t1Control,p.z,p.dir,'z',p.x);};
+const t1WingDoor=id=>{const p=longWing[id].sideDoor;return Object.freeze({...door(id,t1Control,p.z,p.dir,'z',p.x),width:1.3});};
 export const taoyuanDoors=Object.freeze({
  plaza:[door('plaza',tpeA13,-10.04,-1),door('plaza','t2hall',curb.facadeZ,-1,'z',curb.doorX)],
  t2hall:[door('t2hall','plaza',curb.hallDoorZ,1,'z',curb.doorX),...securityDoors(),door('t2hall',tpeA13,-tpeHallLayout.sideDoorX,-1),up('t2hall',tpePublicDining,curb.hallDoorZ,1,'z',-11.4,'3F','4F','4F 公共餐飲'),publicEscalator('t2hall',tpePublicDining,'3F','4F')],

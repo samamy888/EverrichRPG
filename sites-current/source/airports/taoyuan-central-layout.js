@@ -7,8 +7,8 @@ export const canonicalTpeZone=id=>id===legacyRetailZone?centralZone:id;
 export const retailOffset=11.5-t2CorridorBounds.terminal.minX;
 export const centralBounds=Object.freeze({minX:-11.5,maxX:retailOffset+t2CorridorBounds.terminal.maxX,minZ:-5.65,maxZ:8.2});
 export const centralWingDoors=Object.freeze({
- dPier:Object.freeze({axis:'x',edge:centralBounds.minX+.16,dir:-1,center:.25,wingAxis:'z',wingDir:1,wingCenter:.8,label:'D 區候機'}),
- gateWalk:Object.freeze({axis:'x',edge:centralBounds.maxX-.16,dir:1,center:.25,wingAxis:'z',wingDir:1,wingCenter:0,label:'C 區候機'})
+ dPier:Object.freeze({axis:'x',edge:centralBounds.minX+.16,dir:-1,center:.25,width:1.35,wingAxis:'z',wingDir:1,wingCenter:.8,label:'D 區候機'}),
+ gateWalk:Object.freeze({axis:'x',edge:centralBounds.maxX-.16,dir:1,center:.25,width:1.35,wingAxis:'z',wingDir:1,wingCenter:0,label:'C 區候機'})
 });
 export const centralRetailPoint=(p)=>({...p,x:p.x+retailOffset,
  ...(typeof p.npcLabelFoot==='object'?{npcLabelFoot:{...p.npcLabelFoot,x:p.npcLabelFoot.x+retailOffset}}:{}),

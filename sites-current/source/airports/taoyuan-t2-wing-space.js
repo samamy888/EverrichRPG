@@ -2,7 +2,7 @@ import {defineTerminalSpace,drawSpatialSolids,svgSpaceRect} from '../engine/term
 import {t2CorridorBounds,t2SeatBays} from './taoyuan-corridor-layout.js';
 import {dPierLayout} from './taoyuan-d-pier.js';
 import {dBelt} from '../airport-finish.js';
-import {verifiedGateLayout} from './taoyuan-gate-layout.js';
+import {verifiedGateLayout,buildVerifiedGateSign} from './taoyuan-gate-layout.js';
 
 // The official T2 3F wide reference shows long concourses and lateral bays,
 // not individual scale/positions from the clustered symbols. See also
@@ -75,15 +75,13 @@ export function buildT2WingWayfinding(zone,{g,T,box,sign}){
   }
  }
  for(const f of room.fixtures.filter(f=>f.kind!=='seats')){
-  const h=f.kind==='gate-area'?2.86:2.71;
+  if(f.kind==='gate-area'){buildVerifiedGateSign({g,box,sign,p:f});continue;}
+  const h=2.71;
   box(g,0x435d69,f.x,h,f.z,f.width+.21,.44,.14).name='T2 · '+f.id;
   sign(g,f.label,f.x,h,f.z+.083,f.width,'#284b63');
   // A short low-contrast threshold outline while leaving the aisle open.
   // Gate area marking is a small decorative floor threshold, not a blocked aisle.
   box(g,0x7599a5,f.x,.044,f.z+.45,1.28,.018,.085);
-  if(f.kind==='gate-area'){
-   for(const dx of [-.65,.65])box(g,0x677e87,f.x+dx,3.19,f.z-.03,.055,.35,.055);
-   box(g,0xe1c77d,f.x,.048,f.z+.6,1.42,.018,.055);
-  }
+
  }
 }
