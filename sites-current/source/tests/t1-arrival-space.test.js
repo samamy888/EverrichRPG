@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {t1ArrivalSpaces,t1BaggageSpace,t1MeetingSpace,t1ArrivalCorridorSpace} from '../airports/t1-arrival-space.js';
+import {t1ArrivalSpaces,t1BaggageSpace,t1MeetingSpace,t1ArrivalCorridorSpace,t1ArrivalGallery} from '../airports/t1-arrival-space.js';
 import {taoyuanArrivalRooms} from '../airports/taoyuan-arrivals.js';
 import {t1Arrival,t1Bag,t1Meet,tpePoints as p} from '../airports/taoyuan-journey.js';
 
@@ -15,7 +15,8 @@ test('T1 one-way arrival preserves useful spawn and inspectable quest locations'
  for(const [id,pt] of [[t1Arrival,p.admit],[t1Bag,p.bag],[t1Meet,p.meet]]){
   const room=taoyuanArrivalRooms[id],s=t1ArrivalSpaces[id];
   assert.equal(room.blocks,s.blocks);
-  lane(s,[room.spawn.x,room.spawn.z],[0,pt.z]);
+  if(id===t1Arrival){const route=t1ArrivalGallery.route;for(let i=1;i<route.length;i++)lane(s,[route[i-1].x,route[i-1].z],[route[i].x,route[i].z]);}
+  else lane(s,[room.spawn.x,room.spawn.z],[0,pt.z]);
   lane(s,[0,pt.z],[pt.x,pt.z]);
  }
  lane(t1ArrivalCorridorSpace,[0,2.18],[0,-10.43]);

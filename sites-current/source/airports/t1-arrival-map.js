@@ -24,9 +24,13 @@ export function drawT1ArrivalLevel(doc,{current,position,level}){
   for(const p of s.solids.filter(o=>['desk','seat','belt'].includes(o.kind))){
    put('rect',{...svgSpaceRect(s,p),rx:3,class:p.kind==='seat'?'tpe3f-seat':'tpe3f-services'});
   }
+  if(second){
+   for(const p of s.paths){const a=s.project(p.x,p.z),b=s.project(p.toX,p.toZ);put('path',{d:'M'+a.x+' '+a.y+'L'+b.x+' '+b.y,class:'tpe-plan-centreline'});}
+   const a=s.project(0,4.8);label(a.x,a.y,'遊戲連接');
+  }
   for(const p of s.fixtures){
    if(id===t1Bag&&p.id==='bag')continue;
-   const a=s.project(p.x,p.z);label(a.x,a.y,p.label);
+   const a=s.project(p.x,p.z);label(a.x,a.y,second&&p.id==='admit'?'遊戲查驗':second&&p.id==='down'?'往 1F':p.label);
   }
   if(id===current&&Number.isFinite(position?.x)&&Number.isFinite(position?.z)){
    const a=s.project(position.x,position.z);

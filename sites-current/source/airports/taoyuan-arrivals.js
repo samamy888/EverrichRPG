@@ -1,5 +1,6 @@
 import {defineTerminalSpace} from '../engine/terminal-space.js';
-import {t1ArrivalSpaces} from './t1-arrival-space.js';
+import {buildArrivalGallery,drawArrivalGallery} from './taoyuan-arrival-gallery.js';
+import {t1ArrivalSpaces,t1ArrivalGallery} from './t1-arrival-space.js';
 import {buildCurbSedan} from '../engine/curb-sedan.js';
 import {markSeat} from '../engine/seat-interaction.js';
 import {clerk,wait,walk} from '../engine/crowd-model.js';
@@ -9,8 +10,9 @@ export const tpeArrivalStreet=Object.freeze([
  'https://www.google.com/maps/@25.0771859,121.233208,28a,75y,96.2h,90t/data=!3m5!1e1!3m3!1sKey37wKdqV2WzjgkLE3eBg!2e0!7i16384',
 ]);
 // Authored gameplay dimensions only. Z bounds retain the existing one-way thresholds.
-const corridorBounds=Object.freeze({minX:-7.6,maxX:7.6,minZ:-10.6,maxZ:5.5});
-const baggageBounds=Object.freeze({minX:-14.4,maxX:14.4,minZ:-13.8,maxZ:5.2});
+export const t2ArrivalGallery=buildArrivalGallery(tpeArrivalLounge,'T2',p.admit);
+const corridorBounds=t2ArrivalGallery.space.bounds;
+const baggageBounds=Object.freeze({minX:-17.4,maxX:10.4,minZ:-32.2,maxZ:5.2});
 const publicBounds=Object.freeze({minX:-14,maxX:14,minZ:-5.1,maxZ:9.42});
 export const t2ArrivalTaxi=Object.freeze({x:4.4,z:8.88});
 const block=(x,z,w,d)=>({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2});
@@ -20,7 +22,10 @@ const at=(x,z,yaw=Math.PI)=>({x,z,yaw});
 const attendee=(p)=>clerk(p.x,p.z,'airport',Math.PI);
 
 const corridorDesk={x:3.96,z:-7.32,w:1.14,d:.48};
-const belts=[{x:-6.4,z:-.91,w:4.18,d:5.46},{x:6.4,z:-.91,w:4.18,d:5.46},{x:-7.8,z:-8.9,w:6.9,d:4.6},{x:7.8,z:-8.9,w:6.9,d:4.6}];
+// The official public 1F map shows six transverse carousel rows in one bay
+// and two longitudinal side belts (labels 8A and 7B visible). No precise spacing.
+const belts=[...Array.from({length:6},(_,i)=>({x:-6.75,z:.25-i*5.3,w:5.15,d:3.5,label:String(i+1)})),
+ {x:-13.8,z:-6.4,w:3.1,d:10.6,label:'8A 區'},{x:-13.8,z:-22.2,w:3.1,d:10.6,label:'7B 區'}];
 const meetingDesk={x:p.meet.x,z:-2.35,w:3.2,d:.88};
 const facadeXs=Array.from({length:17},(_,i)=>publicBounds.minX+1+1.55*i);
 const facadePanels=facadeXs.filter(x=>Math.abs(x)>=2.7);
@@ -28,20 +33,12 @@ const seats=[[-10.75,-1.42],[-10.75,1.28],[10.88,-1.42],[10.88,1.28]];
 const lift={id:'tpe-public-level',x:10.06,z:-3.51,h:'搭電梯回 3F 下車區',target:'plaza',radius:1.25};
 
 const solid=(id,x,z,width,depth,kind,collision=true)=>({id,x,z,width,depth,kind,collision});
-const t2ArrivalPaths=Object.freeze([
- {id:'arrive-main',x:0,z:4,toX:0,toZ:-9.7},
- {id:'arrive-east',x:6.2,z:1.6,toX:6.2,toZ:-2.7},
- {id:'arrive-west',x:-6.2,z:1.6,toX:-6.2,toZ:-2.7}
-]);
-const corridorShoulders=[[-6.6,-7.5,2,6.2],[6.6,-7.5,2,6.2],[-6.7,4.8,1.8,1.4],[6.7,4.8,1.8,1.4]];
 export const t2ArrivalSpaces=Object.freeze({
- [tpeArrivalLounge]:defineTerminalSpace({id:tpeArrivalLounge,floor:'2F',bounds:corridorBounds,map:{originX:67,originY:98,width:311,height:107,reverseZ:true},
-  solids:[...corridorShoulders.map(([x,z,w,d],n)=>solid('corridor-frame-'+n,x,z,w,d,'wall')),
-    solid('desk',corridorDesk.x,corridorDesk.z,corridorDesk.w,corridorDesk.d,'desk')],fixtures:[p.admit],paths:t2ArrivalPaths}),
- [tpeBaggageHall]:defineTerminalSpace({id:tpeBaggageHall,floor:'1F',bounds:baggageBounds,map:{originX:40,originY:108,width:127,height:80},
-  solids:belts.map(({x,z,w,d},n)=>solid('carousel-'+n,x,z,w,d,'belt')),fixtures:[p.bag],
+ [tpeArrivalLounge]:t2ArrivalGallery.space,
+ [tpeBaggageHall]:defineTerminalSpace({id:tpeBaggageHall,floor:'1F',bounds:baggageBounds,map:{originX:216,originY:52,width:174,height:184,reverseX:true,reverseZ:true},
+  solids:belts.map(({x,z,w,d,label},n)=>({...solid('carousel-'+n,x,z,w,d,'belt'),label})),fixtures:[p.bag],
   paths:[{id:'claim-main',x:0,z:-10,toX:0,toZ:4.6}]}),
- [tpeMeetingHall]:defineTerminalSpace({id:tpeMeetingHall,floor:'1F',bounds:publicBounds,map:{originX:268,originY:103,width:102,height:90},
+ [tpeMeetingHall]:defineTerminalSpace({id:tpeMeetingHall,floor:'1F',bounds:publicBounds,map:{originX:30,originY:52,width:168,height:184},
   solids:[solid('meeting-desk',meetingDesk.x,meetingDesk.z,meetingDesk.w,meetingDesk.d,'desk'),
    ...seats.map(([x,z],i)=>solid('wait-seat-'+i,x,z,2.42,.63,'seat')),
    ...facadePanels.map((x,i)=>solid('facade-'+i,x,4.6,1.5,.32,'glass'))],fixtures:[p.meet,lift]})
@@ -49,42 +46,20 @@ export const t2ArrivalSpaces=Object.freeze({
 
 function arrivalsArt({T,g,id,sign,disc,box,own,room}){
  const c=(...args)=>box(g,...args);
- if(id===tpeArrivalLounge||id===t1Arrival){
-  // Layout and fixtures in controlled areas are an original compressed route.
-  for(const side of [-1,1]){
-   const x=side*7.53;
-   c(0xdbded8,x,1.58,-2.48,.11,3.15,15.9);
-   for(let z=-3.2;z<4.5;z+=1.90){
-    c(0x9ab8c7,x+side*.08,1.52,z,.11,2.32,1.70);
-    c(0xbdcbcb,x-side*.072,1.5,z+.85,.18,2.92,.095);
-   }
-  }
-  for(const wall of t2ArrivalSpaces[id].solids.filter(q=>q.kind==='wall'))c(0xe8e4d9,wall.x,1.47,wall.z,wall.width,2.95,wall.depth);
-  for(const q of t2ArrivalPaths){
-   const dx=q.toX-q.x,dz=q.toZ-q.z;
-   const stripe=c(0x719ca7,(q.x+q.toX)*.5,.026,(q.z+q.toZ)*.5,.08,.018,Math.hypot(dx,dz));
-   stripe.rotation.y=Math.atan2(dx,dz);
-  }
-  for(let z=2.5;z>-10.4;z-=1.25){
-   for(const side of [-1,1]){
-    c(0xeee9d8,side*4.02,3.02,z,1.65,.10,.82);
-    c(0x718991,side*3.08,.025,z,.12,.012,.89);
-   }
-  }
-  sign(g,'入境  ↓  1F 行李提領',0,2.42,-9.26,3.6,'#28517c');
-  c(0x8aa6a4,corridorDesk.x,.49,corridorDesk.z,corridorDesk.w,.95,corridorDesk.d);
+ if(id===tpeArrivalLounge){drawArrivalGallery({g,box,sign,T,own,layout:t2ArrivalGallery});
  }else if(id===tpeBaggageHall||id===t1Bag){
   // Clear centre forecourt and separate waiting space on all sides of each belt.
   for(const {x,z,w,d} of belts){
    c(0xb1b8b5,x,.009,z,w+1.97,.012,d+.82);
-   for(const zz of [z-1.34,z+1.34])disc(g,0x4b5658,x,.166,zz,w,.31,d-2.68);
-   c(0x4b5658,x,.17,z,w,.31,2.68);
+   const longX=w>=d,diam=Math.min(w,d),a=(Math.max(w,d)-diam)/2;
+   for(const side of [-1,1])disc(g,0x4b5658,x+(longX?side*a:0),.166,z+(longX?0:side*a),diam,.31,diam);
+   c(0x4b5658,x,.17,z,longX?w-diam:diam,.31,longX?diam:d-diam);
    c(0x99a09b,x,.35,z,w-1.38,.11,d-1.17);
    for(const zz of [z-1,z,z+1])c(0x6b7374,x,.416,zz,w-1.18,.032,.068);
   }
   c(0xb39a78,belts[0].x+.40,.48,.52,.56,.41,.39);
   c(0x5f534a,belts[0].x+.40,.71,.52,.21,.035,.035);
-  for(const [i,{x,z,d}] of belts.entries())sign(g,'遊戲行李轉盤 '+(i+1),x,2.26,z-d*.45,3.6,'#28517c');
+  for(const {x,z,d,label} of belts)sign(g,'轉盤 '+label,x,2.26,z-d*.45,3.6,'#28517c');
   sign(g,id===t1Bag?'海關及接機大廳':'往公共接機大廳',0,2.48,3.55,3.55,'#28517c');
   for(const side of [-1,1])c(0x769598,side*2.72,.02,0,.085,.014,9.4);
  }else{
@@ -126,18 +101,19 @@ function arrivalsArt({T,g,id,sign,disc,box,own,room}){
  }
 }
 const t2Rooms=Object.freeze({
- [tpeArrivalLounge]:flow('二航 2F 入境走廊','T2 / ARRIVALS','下機後循指標步行',corridorBounds,at(0,2.18),[p.admit],
+ [tpeArrivalLounge]:Object.freeze({...flow('二航 2F 入境走廊','T2 / ARRIVALS','下機後沿長廊前往中央',corridorBounds,t2ArrivalGallery.spawn,[p.admit],
   t2ArrivalSpaces[tpeArrivalLounge].blocks,
-  [attendee(p.admit),walk(-2.36,1.4,-2.36,-8.34,2),walk(2.25,-8.37,2.25,1.66,1)]),
+  [attendee(p.admit),walk(-2.36,1.4,-2.36,-8.34,2),walk(t2ArrivalGallery.wing.cx,-20,t2ArrivalGallery.wing.cx,20,2),walk(-t2ArrivalGallery.wing.cx,20,-t2ArrivalGallery.wing.cx,-20,2)]),bareFloor:true,terminalSpace:t2ArrivalGallery.space}),
  [tpeBaggageHall]:flow('二航 1F 行李提領','T2 / BAGGAGE CLAIM','入境管制區・行李轉盤',baggageBounds,at(0,-3.76,0),[p.bag],
   t2ArrivalSpaces[tpeBaggageHall].blocks,
-  [walk(1.76,-3.5,1.76,3.26,2),wait(3.54,-1.1,1.6,1),wait(-3.57,1.91,2.6,1),wait(9.48,.25,-1.7,2)]),
+  [walk(1.76,-3.5,1.76,3.26,2),wait(3.54,-1.1,1.6,1),wait(-3.57,1.91,2.6,1),wait(8.6,.25,-1.7,2)]),
  [tpeMeetingHall]:flow('二航 1F 公共接機大廳','T2 / MEETING HALL','管制區外・接機資訊',publicBounds,at(0,-3.65,0),[p.meet,lift],
   t2ArrivalSpaces[tpeMeetingHall].blocks,
   [attendee(p.meet),wait(-9.11,-.09,.1,2),wait(9.20,1.66,2.8,1),walk(-8.1,2.35,8.2,2.35,2),walk(-1.8,-3.39,-1.8,2.67,1)]),
 });
 
-function t1ArrivalsArt({g,box,disc,sign,id}){
+function t1ArrivalsArt({g,box,disc,sign,id,T,own}){
+ if(id===t1Arrival)return drawArrivalGallery({g,box,sign,T,own,layout:t1ArrivalGallery});
  const s=t1ArrivalSpaces[id],c=(...args)=>box(g,...args);
  for(const {x,z,width:w,depth:d,kind,label} of s.solids){
   switch(kind){
@@ -195,8 +171,8 @@ const t1Room=(id,title,tag,subtitle,spawn,points,crowd)=>Object.freeze({
 });
 export const taoyuanArrivalRooms=Object.freeze({
  ...t2Rooms,
- [t1Arrival]:t1Room(t1Arrival,'一航 2F 入境走廊','T1 / ARRIVALS','遊戲動線・實際查驗位置待確認',at(0,2.18),[p.admit],
-  [attendee(p.admit),walk(-2.6,.9,-2.6,-8.84,2),walk(2.0,-4.87,2.0,1.86,1)]),
+ [t1Arrival]:t1Room(t1Arrival,'一航 2F 入境走廊','T1 / ARRIVALS','下機後沿長廊・中央位置待確認',t1ArrivalGallery.spawn,[p.admit],
+  [attendee(p.admit),walk(-2.6,.9,-2.6,-8.84,2),walk(t1ArrivalGallery.wing.cx,-18,t1ArrivalGallery.wing.cx,18,1),walk(-t1ArrivalGallery.wing.cx,18,-t1ArrivalGallery.wing.cx,-18,2)]),
  [t1Bag]:t1Room(t1Bag,'一航 1F 行李提領','T1 / BAGGAGE CLAIM','轉盤分組示意・往海關及接機大廳',at(0,-3.76,0),[p.bag],
   [walk(-1.5,-28,-1.5,2.2,2),wait(-3.35,-7.4,1.6,1),wait(-3.48,.92,2.6,1),wait(-3.57,-19.52,-1.7,2)]),
  [t1Meet]:t1Room(t1Meet,'一航 1F 接機大廳','T1 / MEETING HALL','管制區外・接機資訊',at(0,-3.65,0),[p.meet],

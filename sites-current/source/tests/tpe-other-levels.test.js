@@ -19,6 +19,6 @@ test('marker projects using world position and remains inside its mapped room',(
  const bounds={minX:-10,maxX:10,minZ:-5,maxZ:5};
  const a=tpeOtherLevelPosition('tpe-meet-1f',{x:-20,z:-10},bounds,'1F');
  const b=tpeOtherLevelPosition('tpe-meet-1f',{x:20,z:10},bounds,'1F');
- assert.ok(a.x>242&&b.x<392&&a.y>76&&b.y<222&&a.x<b.x&&a.y<b.y);
+ assert.ok(a.x>=30&&b.x<=198&&a.y>=52&&b.y<=236&&a.x<b.x&&a.y<b.y);
  assert.equal(tpeOtherLevelPosition('tpe-meet-1f',{},bounds,'2F'),null);
 });

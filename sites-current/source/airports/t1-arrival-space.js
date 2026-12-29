@@ -1,3 +1,4 @@
+import {buildArrivalGallery} from './taoyuan-arrival-gallery.js';
 import {defineTerminalSpace} from '../engine/terminal-space.js';
 import {t1Arrival,t1Bag,t1Meet,tpePoints as p} from './taoyuan-journey.js';
 
@@ -11,22 +12,8 @@ const baggageGroups=[
  ['4A／4B',-7.2,-16.75,5.6,4.16],['3A／3B',-7.04,-10.45,5.45,4.11],
  ['2',-7.27,-4.85,4.70,3.32],['1',-7.35,.50,5.22,3.86]
 ];
-export const t1ArrivalCorridorSpace=record(t1Arrival,'2F',{minX:-6.6,maxX:6.6,minZ:-10.6,maxZ:8.3},[
- R('arrival-link',0,4.37,10.4,7.85,'floor',false),
- R('arrival-hall',0,-2.25,13.2,5.4,'floor',false),
- R('inspection-landing',0,-7.77,11.2,5.66,'floor',false),
- R('east-approach',5.9,4.37,1.4,7.85,'wall'),
- R('west-approach',-5.9,4.37,1.4,7.85,'wall'),
- R('east-landing',6.1,-7.77,1,5.66,'wall'),
- R('west-landing',-6.1,-7.77,1,5.66,'wall'),
- R('east-mid-wall',6.5,-2.25,.2,5.4,'wall'),
- R('west-mid-wall',-6.5,-2.25,.2,5.4,'wall'),
- R('inspection-desk',3.96,-7.32,2.2,.65,'desk'),
- ...[-4.95,-1.65].map(z=>R('column-'+z,-4.8,z,.46,.46,'column'))
-],[
- fixture('entry',0,2.18,'下機'),fixture('admit',p.admit.x,p.admit.z,'入境查驗（遊戲）'),
- fixture('down',0,-9.7,'往 1F 行李提領')
-],{originX:29,originY:26,width:260,height:310,reverseZ:true});
+export const t1ArrivalGallery=buildArrivalGallery(t1Arrival,'T1',p.admit);
+export const t1ArrivalCorridorSpace=t1ArrivalGallery.space;
 
 export const t1BaggageSpace=record(t1Bag,'1F',{minX:-11.7,maxX:6.5,minZ:-32.2,maxZ:5.2},[
  R('baggage-floor',-2.6,-13.5,18.2,37.4,'floor',false),

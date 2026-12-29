@@ -25,8 +25,8 @@ export const gateInfoPoints=id=>(verifiedGateLayout[id]??[])
 export function buildVerifiedGateSign({g,box,sign,p,height=2.66}){
  const {x,z,label,supportZ}=p;
  box(g,0x315969,x,height,z,1.68,.46,.14).name='WAYFINDING · '+label;
- const front=sign(g,label,x,height,z+.09,1.46,'#24465b');
- const back=sign(g,label,x,height,z-.09,1.46,'#24465b');
+ const front=sign(g,label,x,height,z+.09,1.46,'#24465b',{plain:true,fontSize:92,aspect:4});
+ const back=sign(g,label,x,height,z-.09,1.46,'#24465b',{plain:true,fontSize:92,aspect:4});
  if(back?.rotation)back.rotation.y=Math.PI;
  if(front?.scale)front.scale.y=.92;
  if(Number.isFinite(supportZ)){
@@ -39,7 +39,7 @@ export function buildVerifiedGateSign({g,box,sign,p,height=2.66}){
  if(back?.scale)back.scale.y=.92;
  // Low-contrast flat marker remains readable from the oblique camera without
  // creating an invisible obstacle or protruding into the aisle.
- const floor=sign(g,label,x,.079,z-.8,1.05,'#365761');
+ const floor=sign(g,label,x,.079,z-.8,1.05,'#365761',{plain:true,fontSize:92,aspect:4});
  if(floor?.rotation)floor.rotation.x=-Math.PI/2;
  box(g,0x9faeae,x,.04,z-.8,1.12,.022,.34);
  box(g,0xd1b478,x,.035,z-.52,1.14,.018,.05);

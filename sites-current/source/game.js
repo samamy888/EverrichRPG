@@ -246,12 +246,12 @@ const box=(g,c,x,y,z,a,b,d,e)=>mesh(g,'box',c,x,y,z,a,b,d,e);
 const sphere=(g,c,x,y,z,a,b,d,e)=>mesh(g,'sphere',c,x,y,z,a,b,d,e);
 const disc=(g,c,x,y,z,a,b,d,e)=>mesh(g,'disc',c,x,y,z,a,b,d,e);
 const cone=(g,c,x,y,z,a,b,d,e)=>mesh(g,'cone',c,x,y,z,a,b,d,e);
-function sign(g,title,x,y,z,w=3,color='#062531',{ink='#fff3cb',plain=false,aspect=4,art=null}={}){
+function sign(g,title,x,y,z,w=3,color='#062531',{ink='#fff3cb',plain=false,aspect=4,art=null,fontSize=null}={}){
   const cv=document.createElement('canvas');cv.width=512;cv.height=Math.round(512/aspect);const c=cv.getContext('2d');
   if(color){c.fillStyle=color;c.fillRect(0,0,cv.width,cv.height);}
   if(!plain){c.fillStyle='#94edd9';c.fillRect(12,22,6,84);}
-  c.fillStyle=ink;c.font=plain?'900 57px sans-serif':'bold 47px sans-serif';c.textAlign='center';c.textBaseline='middle';
-  c.fillText(title,plain?256:265,plain?cv.height*.53:65,plain?504:454);
+  c.fillStyle=ink;c.font=(plain?'900 ':'bold ')+(fontSize??(plain?57:47))+'px sans-serif';c.textAlign='center';c.textBaseline='middle';
+  c.fillText(title,plain?256:265,fontSize?cv.height*.5:plain?cv.height*.53:65,plain?504:454);
   const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;
   if(art){
    const img=new Image();

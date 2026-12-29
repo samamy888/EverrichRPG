@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {taoyuanArrivalRooms as rooms} from '../airports/taoyuan-arrivals.js';
+import {taoyuanArrivalRooms as rooms,t2ArrivalGallery,t2ArrivalSpaces} from '../airports/taoyuan-arrivals.js';
 import {tpeArrivalLounge,tpeBaggageHall,tpeMeetingHall,tpePoints} from '../airports/taoyuan-journey.js';
 import {taoyuanDoors as doors} from '../airports/taoyuan-doors.js';
 import {insideRect,moveInRoom} from '../engine/room-movement.js';
@@ -9,11 +9,12 @@ import {limitAtPassageWalls,passageCrossing,passageLanding} from '../engine/pass
 const blocked=(room,x,z)=>room.blocks.some(r=>insideRect(r,x,z));
 const open=(room,x,z)=>insideRect(room.bounds,x,z)&&!blocked(room,x,z);
 test('three TPE arrivals widen independently, with a clear centre and every fixture/crowd point reachable',()=>{
- const expected=[[tpeArrivalLounge,15.2,3.1],[tpeBaggageHall,28.8,3.1],[tpeMeetingHall,28,2.5]];
+ const expected=[[tpeArrivalLounge,46,3.1],[tpeBaggageHall,27.8,3.1],[tpeMeetingHall,28,2.5]];
  for(const [id,width,clearHalf] of expected){
   const room=rooms[id],b=room.bounds;
-  assert.equal(b.maxX-b.minX,width,id);
-  for(let x=-clearHalf;x<=clearHalf;x+=.2)for(let z=b.minZ+.15;z<b.maxZ-.15;z+=.2)
+  assert.ok(Math.abs(b.maxX-b.minX-width)<.001,id);
+  const [n,s]=id===tpeArrivalLounge?[-10.6,8.3]:[b.minZ,b.maxZ];
+  for(let x=-clearHalf;x<=clearHalf;x+=.2)for(let z=n+.15;z<s-.15;z+=.2)
    assert.ok(open(room,x,z),`${id} clear path ${x} ${z}`);
   assert.ok(open(room,room.spawn.x,room.spawn.z),id);
   for(const p of [...room.points,...room.crowd]){
@@ -34,6 +35,15 @@ test('normal movement crosses original one-way thresholds, lands in clear space,
   assert.equal(door.edge,id===tpeArrivalLounge?-10.43:5.03);
   const p={...room.spawn};
   let crossed=null;
+  if(id===tpeArrivalLounge){
+   for(const goal of t2ArrivalGallery.route.slice(1,3)){
+    for(let frame=0;frame<600;frame++){
+     const dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz);if(d<.10)break;
+     moveInRoom(p,{x:dx/d,y:dz/d},Math.min(.032,d/4.35),room.bounds,4.35,q=>limitAtPassageWalls(doors[id],q),(x,z)=>blocked(room,x,z));
+    }
+    assert.ok(Math.hypot(goal.x-p.x,goal.z-p.z)<.12,'from actual wing spawn to '+JSON.stringify(goal));
+   }
+  }
   for(let frame=0;frame<500&&!crossed;frame++){
    const from={...p};
    moveInRoom(p,{x:0,y:door.dir},.032,room.bounds,4.35,q=>limitAtPassageWalls(doors[id],q),(x,z)=>blocked(room,x,z));
@@ -50,10 +60,11 @@ test('wider shell paints both furniture groups while keeping the terminal thresh
  const box=(g,color,x,y,z,w,h,d)=>{const o={color,x,y,z,w,h,d,rotation:{}};g.push(o);return o;};
  const mock=(id)=>{const g=[]; rooms[id].decorate({g,id,room:rooms[id],box,disc:box,sign(){}});return g;};
  const corridor=mock(tpeArrivalLounge);
- assert.ok(corridor.some(o=>o.x>7.45&&o.h>3));
- assert.ok(corridor.filter(o=>o.w>1&&o.h>2.8&&o.x!==0).length>=4);
+ assert.ok(corridor.some(o=>o.x>20&&o.h>=2.9));
+ assert.ok(corridor.some(o=>o.x< -20&&o.h>=2.9));
+ assert.equal(corridor.filter(o=>o.color===0x536b76).length,5);
  const baggage=mock(tpeBaggageHall);
- assert.equal(baggage.filter(o=>o.color===0x4b5658).length,12);
+ assert.equal(baggage.filter(o=>o.color===0x4b5658).length,t2ArrivalSpaces[tpeBaggageHall].solids.filter(s=>s.kind==='belt').length*3);
  const publicRoom=mock(tpeMeetingHall);
  const facade=publicRoom.filter(o=>o.color===0xd1d9d8);
  assert.ok(facade.length>10&&facade.every(o=>Math.abs(o.x)>2.5));

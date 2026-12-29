@@ -1,7 +1,8 @@
 import {t1ControlSpace,t1StemSections} from './taoyuan-t1-control-space.js';
 import {drawSpatialSolids} from '../engine/terminal-space.js';
 const gold=0xa98c63,steel=0x9daeb2,glass=0xbad8df,ink=0x364f5b;
-export function dressT1DepartureControl({g,box,sign}){
+export function dressT1DepartureControl({g,box,sign,T,own}){
+ const pane=T&&own?own(new T.MeshBasicMaterial({color:0x9dc7d4,transparent:true,opacity:.30,depthWrite:false,side:T.DoubleSide})):null;
  const c=(...args)=>box(g,...args);
  drawSpatialSolids(t1ControlSpace,{g,box});
  for(const s of t1ControlSpace.solids.filter(s=>s.kind==='floor')){
@@ -10,7 +11,8 @@ export function dressT1DepartureControl({g,box,sign}){
  }
  // Stepped outline and paired glass stems, rather than one rectangular hall.
  for(const s of t1StemSections)for(const x of [s.left,s.right]){
-  c(glass,x,1.43,s.z,.14,2.76,s.depth+.06);
+  c(steel,x,.16,s.z,.14,.32,s.depth+.06);
+  if(pane){const m=new T.Mesh(own(new T.PlaneGeometry(s.depth+.06,2.43)),pane);m.position.set(x,1.54,s.z);m.rotation.y=Math.PI/2;g.add(m);}
   c(steel,x,1.49,s.z-s.depth/2,.18,2.99,.13);
   c(steel,x,2.92,s.z,.22,.12,s.depth+.10);
   c(0xe7e2c9,x,2.85,s.z,.06,.04,s.depth+.04,true);
@@ -19,7 +21,8 @@ export function dressT1DepartureControl({g,box,sign}){
   const n=Math.ceil((b-a)/3.2),w=(b-a)/n;
   for(let i=0;i<n;i++){
    const x=a+(i+.5)*w;
-   c(glass,x,1.42,z,w-.08,2.8,.145);
+   c(steel,x,.16,z,w-.08,.32,.145);
+   if(pane){const m=new T.Mesh(own(new T.PlaneGeometry(w-.08,2.46)),pane);m.position.set(x,1.55,z);g.add(m);}
    c(steel,x+w/2,1.47,z,.12,2.94,.18);
    c(steel,x,3.05,z,w,.11,.19);
    c(0xefe6c6,x,3.034,z+.13,Math.max(.1,w-.2),.03,.079,true);
