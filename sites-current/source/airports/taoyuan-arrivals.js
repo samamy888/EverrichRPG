@@ -2,6 +2,7 @@ import {defineTerminalSpace} from '../engine/terminal-space.js';
 import {buildArrivalGallery,drawArrivalGallery} from './taoyuan-arrival-gallery.js';
 import {t1ArrivalSpaces,t1ArrivalGallery} from './t1-arrival-space.js';
 import {buildCurbSedan} from '../engine/curb-sedan.js';
+import {checkinRoofView} from '../engine/checkin-roof.js';
 import {markSeat} from '../engine/seat-interaction.js';
 import {clerk,wait,walk} from '../engine/crowd-model.js';
 import {t1Arrival,t1Bag,t1Meet,tpeArrivalLounge,tpeBaggageHall,tpeMeetingHall,tpePoints as p} from './taoyuan-journey.js';
@@ -66,9 +67,11 @@ function arrivalsArt({T,g,id,sign,disc,box,own,room}){
  }else{
   // Archived public 2019 Street View: pale floors, overhead white grid and
   // geometric ceiling at the blue-strip glazing. Exact stations unmeasured.
+  const ceiling=T?.Group?new T.Group():null;if(ceiling){ceiling.name='Public arrival ceiling cutaway';g.add(ceiling);}
+  const overhead=(...a)=>box(ceiling??g,...a);
   for(const x of facadeXs){
-   for(const z of [-3.4,-1.66])c(0xf9f4e8,x,3.31,z,1.44,.09,1.63);
-   c(0xcdc4ad,x,3.1,2.65,1.44,.12,1.1).rotation.z=x>0?.14:-.14;
+   for(const z of [-3.4,-1.66])overhead(0xf9f4e8,x,3.31,z,1.44,.09,1.63);
+   overhead(0xcdc4ad,x,3.1,2.65,1.44,.12,1.1).rotation.z=x>0?.14:-.14;
    if(Math.abs(x)<2.7)continue;
    c(0xd1d9d8,x,1.16,4.60,1.49,2.30,.13);
    c(0x45699e,x,1.13,4.69,1.49,.065,.034);
@@ -106,6 +109,7 @@ function arrivalsArt({T,g,id,sign,disc,box,own,room}){
   sign(g,'26 號門　往計程車',0,2.24,4.48,3.75,'#28517c');
   sign(g,'接機資訊',meetingDesk.x,2.46,-3.23,2.98,'#28517c');
   sign(g,'3F 出境下車區',lift.x,1.77,-3.76,2.38,'#28517c');
+  if(ceiling)return checkinRoofView(ceiling);
  }
 }
 const t2Rooms=Object.freeze({

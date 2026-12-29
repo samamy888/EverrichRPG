@@ -2,6 +2,7 @@ import {defineTerminalSpace} from '../engine/terminal-space.js';
 import {markSeat} from '../engine/seat-interaction.js';
 import {walk,wait} from '../engine/crowd-model.js';
 import {publicInfoPoints,drawPublicInfoBoard} from '../engine/public-terminal-fixtures.js';
+import {checkinRoofView} from '../engine/checkin-roof.js';
 
 export const t1PublicB1='tpe-t1-public-b1',t1PublicB2='tpe-t1-public-b2',t1Public4F='tpe-t1-public-4f';
 const boxData=(id,x,z,width,depth,kind='wall')=>({id,x,z,width,depth,kind});
@@ -64,16 +65,18 @@ const levels={
 };
 export const taoyuanT1PublicSpaces=Object.freeze(Object.fromEntries(Object.entries(levels).map(([id,level])=>[id,level.space])));
 const style=Object.freeze({floor:0xcdd4d2,sky:0xb4cad6,roof:false,rearWall:false,clearHeight:4.7});
-function decorate({id,g,box,sign}){
+function decorate({id,g,box,sign,T}){
  const level=levels[id],c=(...a)=>box(g,...a), upstairs=id===t1Public4F;
+ const high=new T.Group();high.name='Public floor upper wall and ceiling cutaway';g.add(high);
+ const upper=(...a)=>box(high,...a);
  for(const p of level.space.solids.filter(row=>row.kind==='floor')){
   c(0xc3cfcd,p.x,.018,p.z,p.width,.035,p.depth);
   const start=p.z-p.depth/2+.4,end=p.z+p.depth/2;
   for(let z=start;z<end;z+=2.65)c(0xb6c0bf,p.x,.038,z,p.width-.1,.006,.032);
   // Overhead frames are spaced along the same floor strips.
   for(let z=start+2;z<end-1;z+=6){
-   c(upstairs?0x8d9fa7:0xaab7b7,p.x,4.04,z,p.width,.16,.32);
-   c(0xfff4db,p.x,3.94,z,p.width*.53,.052,.24,true);
+   upper(upstairs?0x8d9fa7:0xaab7b7,p.x,4.04,z,p.width,.16,.32);
+   upper(0xfff4db,p.x,3.94,z,p.width*.53,.052,.24,true);
   }
  }
  for(const p of level.space.solids){
@@ -88,11 +91,13 @@ function decorate({id,g,box,sign}){
    c(0x7f999a,x,.57,z,w,1.15,d); c(0xe4dfce,x,1.17,z,w,.095,d);
    c(0x566d7c,x,1.24,z,.5,.065,.39);
   }else{
-   c(upstairs?0xb2c5cc:0xd0d6d3,x,2,z,w,4,d);
+   c(upstairs?0xb2c5cc:0xd0d6d3,x,.32,z,w,.64,d);
+   upper(upstairs?0xb2c5cc:0xd0d6d3,x,2.32,z,w,3.36,d);
    c(0x7d959b,x,.15,z,w+.04,.3,d+.04);
   }
  }
  for(const p of level.space.fixtures) sign(g,p.label,p.x,2.28,p.z,Math.min(4.1,p.label.length*.5+1),'#25465a');
+ return checkinRoofView(high);
 }
 const room=(id,title,tag,subtitle,spawn,crowd)=>Object.freeze({
  template:'terminal',title,tag,subtitle,spawn,crowd,points:publicInfoPoints(levels[id].space),style,decorate,bareFloor:true,
