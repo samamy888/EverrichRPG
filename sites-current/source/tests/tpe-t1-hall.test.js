@@ -6,7 +6,7 @@ import {extraBounds,poiFor} from '../airport-world.js';
 import {passagesFor,passageLanding,passageCrossing} from '../walk-passages.js';
 import {crowdFor} from '../airports/taoyuan-crowd.js';
 import {worldAt} from '../engine/passages.js';
-import {drawT1CurbPlan} from '../airports/taoyuan-t1-curb-map.js';
+import {drawT1CurbPlan,t1CurbPlanPosition} from '../airports/taoyuan-t1-curb-map.js';
 
 test('T1 hall is full size, banks occupy the queue side, and walk-through doors have clear landings',()=>{
  const {bounds:b,aisle}=t1Hall;
@@ -58,6 +58,6 @@ test('north-up T1 map projects desk footprints and both escalators from walking-
  assert.deepEqual(map.kids.filter(x=>x.attrs['data-boarding']).map(x=>x.attrs['data-boarding']),t1Boarding.map(f=>f.id));
  assert.ok(t1HallSpace.project(bank.x,bank.z).y<t1HallSpace.project(t1Banks[0].x,t1Banks[0].z).y);
  const mark=map.kids.find(x=>x.attrs['data-player-marker']).attrs;
- assert.deepEqual({x:mark.cx,y:mark.cy},t1HallSpace.project(bank.x,bank.checkinZ));
+ assert.deepEqual({x:mark.cx,y:mark.cy},t1CurbPlanPosition('t1hall',{x:bank.x,z:bank.checkinZ}));
  for(const m of map.kids.filter(x=>x.attrs['data-bank-solid']))assert.ok(m.attrs.width>m.attrs.height*3);
 });

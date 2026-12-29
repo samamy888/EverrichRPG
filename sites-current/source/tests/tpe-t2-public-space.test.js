@@ -4,7 +4,7 @@ import {taoyuanPublicUpperRooms,taoyuanT2PublicSpaces,t2PublicB1,t2PublicB2,tpeP
 import {insideRect} from '../engine/room-movement.js';
 import {passagesFor,passageCrossing,passageLanding,worldAt} from '../walk-passages.js';
 import {liveAirportRegistry} from '../airports/registry.js';
-import {terminalPlanFor} from '../airports/taoyuan-floorplan.js';
+import {terminalPlanFor,projectTpePosition} from '../airports/taoyuan-floorplan.js';
 import {drawT2PublicLevel,t2PublicMapAreas} from '../airports/taoyuan-t2-public-map.js';
 
 const walkable=(s,x,z)=>s.contains(x,z)&&!s.blocked(x,z)&&s.solids.some(p=>p.kind==='floor'&&Math.abs(x-p.x)<=p.width/2&&Math.abs(z-p.z)<=p.depth/2);
@@ -63,7 +63,7 @@ test('B1 and B2 portals connect public routes with clear landings',()=>{
 });
 
 test('the atrium deck is a distinct part of T2 4F, not another floor or the public dining room',()=>{
- const position={x:0,z:0},bounds={minX:-10,maxX:10,minZ:-6,maxZ:6};
+ const position={x:0,z:-4},bounds={minX:-2.02,maxX:9.62,minZ:-5.49,maxZ:-2.92};
  assert.deepEqual(terminalPlanFor('atriumDeck'),{terminal:'T2',floor:'4F'});
  assert.deepEqual(terminalPlanFor('atrium'),{terminal:'T2',floor:'3F'});
  assert.deepEqual(t2PublicMapAreas('4F'),[tpePublicDining,'atriumDeck','garden']);
@@ -71,7 +71,7 @@ test('the atrium deck is a distinct part of T2 4F, not another floor or the publ
  assert.deepEqual(new Set(map.children.filter(n=>n.attrs['data-area']).map(n=>n.attrs['data-area'])),new Set(t2PublicMapAreas('4F')));
  const marks=map.children.filter(n=>n.attrs['data-player-marker']);
  assert.equal(marks.length,1);
- assert.ok(marks[0].attrs.cx>417&&marks[0].attrs.cy<140,'marker belongs to the upper atrium inset');
+ const p=projectTpePosition('atriumDeck',position,bounds);assert.deepEqual({x:marks[0].attrs.cx,y:marks[0].attrs.cy},p);assert.ok(p.y<taoyuanT2PublicSpaces[tpePublicDining].project(0,0).y,'marker belongs to upper atrium, not the public dining area');
  assert.ok(!drawT2PublicLevel(doc,{level:'5F',current:'atriumDeck',position,bounds}).children.some(n=>n.attrs['data-player-marker']));
  assert.equal(drawT2PublicLevel(doc,{level:'deck',current:'atriumDeck',position,bounds}),null);
 });

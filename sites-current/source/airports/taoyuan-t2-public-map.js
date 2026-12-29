@@ -1,4 +1,5 @@
 import {svgSpaceRect} from '../engine/terminal-space.js';
+import {t2UpperMapLayout,t2SpecialUpperProject} from './taoyuan-public-stack.js';
 import {insetPlanShape,tpePlanGrid,tpeSpatialArea} from './taoyuan-spatial-map.js';
 import {t2PublicB1,t2PublicB2,tpePublicDining,tpeNorthDeck,tpeSouthDeck,taoyuanT2PublicSpaces} from './taoyuan-public-upper.js';
 
@@ -17,7 +18,7 @@ const normalize=(v,min,max)=>Number.isFinite(v)&&Number.isFinite(min)&&Number.is
 
 export function drawT2PublicLevel(doc,{current,position,bounds,level}={}){
  if(!Object.hasOwn(t2PublicByFloor,level))return null;
- const heading=titleByFloor[level],w=level==='4F'?568:420,h=level==='5F'?395:286;
+ const heading=titleByFloor[level],w=level==='4F'?660:420,h=level==='4F'?510:level==='5F'?395:286;
  const make=(tag,attrs={},copy)=>{
   const n=doc.createElementNS('http://www.w3.org/2000/svg',tag);
   for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
@@ -35,6 +36,13 @@ export function drawT2PublicLevel(doc,{current,position,bounds,level}={}){
  put('rect',{x:0,y:0,width:w,height:h,class:'tpe3f-paper'});
  tpePlanGrid(svg,make,'t2-public-grid-'+level,w,h);
  text({x:w/2,y:24},heading,'tpe3f-label');
+ if(level==='4F'){
+  // Relative outline of the underlying 3F game layout, not a walkable floor.
+  put('path',{d:'M42 56H106V149H142V109H510V149H550V56H628V215H550V181H510V218H519V469H141V218H142V181H106V215H42Z',class:'tpe-4f-context','aria-hidden':'true'});
+  text({x:330,y:99},'中央免稅中庭上層','tpe3f-band');
+  text({x:330,y:232},'公共餐飲（3F 報到大廳上方）','tpe3f-label');
+  text({x:330,y:474},'公共區與候機區分開 · 各自返回 3F','tpe3f-small');
+ }
  for(const id of t2PublicByFloor[level]){
   const s=taoyuanT2PublicSpaces[id];
   const d=s.solids.filter(o=>o.kind==='floor').map(o=>{
@@ -59,7 +67,7 @@ export function drawT2PublicLevel(doc,{current,position,bounds,level}={}){
      put('path',{d:`M${q.x-4} ${q.y+3}h3v-3h3v-3h3`,class:'tpe3f-icon-line'});
     }
     else put('circle',{cx:q.x,cy:q.y,r:4,class:'tpe3f-services'});
-    const shift=p.kind==='escalator'?-13:level==='5F'?-11:q.y>=198?-10:11;
+    const shift=p.kind==='escalator'?-13:level==='5F'?-11:level==='4F'?-11:q.y>=198?-10:11;
     text({x:q.x,y:q.y+shift},p.label);
    } else if(level==='B1'&&p.id==='b1-directory')text({x:q.x-22,y:q.y+16},'導覽');
    else if(level==='B1'&&p.id==='rest')text({x:q.x+32,y:q.y-9},p.label);
@@ -71,20 +79,12 @@ export function drawT2PublicLevel(doc,{current,position,bounds,level}={}){
   if(id===current&&Number.isFinite(position?.x)&&Number.isFinite(position?.z))marker(s.project(position.x,position.z));
  }
  if(level==='4F'){
-  // Same floor, separate game rooms. No same-floor pedestrian link is implied.
-  tpeSpatialArea(put,'atriumDeck',insetPlanShape(417,48,131,92),'tpe3f-atrium','atriumDeck'===current);
-  text({x:482,y:64},'4F 中庭','tpe3f-label');
-  text({x:482,y:85},'電扶梯回 3F 中庭');
-  put('path',{d:'M433 104H530',class:'tpe-plan-glass'});
-  if(current==='atriumDeck'&&Number.isFinite(position?.x)&&Number.isFinite(position?.z)){
-   marker({x:431+103*normalize(position.x,bounds?.minX,bounds?.maxX),y:112+15*normalize(position.z,bounds?.minZ,bounds?.maxZ)});
-  }
-  tpeSpatialArea(put,'garden',insetPlanShape(417,154,131,96),'tpe3f-atrium','garden'===current);
-  text({x:482,y:172},'空中花園','tpe3f-label');
-  text({x:482,y:193},'獨立遊戲區域');
-  text({x:482,y:210},'往 3F 候機區');
-  if(current==='garden'&&Number.isFinite(position?.x)&&Number.isFinite(position?.z)){
-   marker({x:429+107*normalize(position.x,bounds?.minX,bounds?.maxX),y:222+16*normalize(position.z,bounds?.minZ,bounds?.maxZ)});
+  for(const [id,m,label,sub] of [['atriumDeck',t2UpperMapLayout.deck,'中庭上層','下行手扶梯回中庭'],['garden',t2UpperMapLayout.garden,'空中花園','回 3F 候機區']]){
+   tpeSpatialArea(put,id,insetPlanShape(m.originX,m.originY,m.width,m.height,4),'tpe3f-atrium',id===current);
+   text({x:m.originX+m.width/2,y:m.originY+13},label,'tpe3f-label');
+   text({x:m.originX+m.width/2,y:m.originY+m.height-12},sub);
+   if(id==='atriumDeck')put('path',{d:`M${m.originX+6} ${m.originY+m.height-2}H${m.originX+m.width-6}`,class:'tpe-plan-glass'});
+   if(current===id&&Number.isFinite(position?.x)&&Number.isFinite(position?.z))marker(t2SpecialUpperProject(id,position));
   }
  }
  text({x:w/2,y:h-18},'遊戲空間示意・未量測現場比例','tpe3f-band');

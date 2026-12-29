@@ -14,7 +14,7 @@ test('T1 shows check-in only on 1F, control and gates on 3F, separate A12',()=>{
  const train=drawTpeT1Plan(doc,{level:'A12'});
  assert.equal(third.attrs.role,'img');
  assert.deepEqual(areas(third),['t1a','tpe-t1-departure-control','t1gates']);
- assert.deepEqual(areas(first),['t1hall','tpe-t1-curb']);
+ assert.deepEqual(areas(first),['t1hall','tpe-t1-curb','tpe-t1-meet','tpe-t1-baggage']);
  assert.deepEqual(areas(train),['tpe-mrt-a12']);
  assert.ok(taoyuanDoors['tpe-mrt-a12'].some(d=>d.to==='tpe-t1-public-b2'));
  assert.ok(first.kids.some(n=>n.textContent?.includes('手扶梯')));

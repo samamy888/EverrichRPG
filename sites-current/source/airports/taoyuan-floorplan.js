@@ -1,3 +1,4 @@
+import {t2SpecialUpperProject} from './taoyuan-public-stack.js';
 import {galleryEntries,galleryShape} from './taoyuan-junction-gallery.js';
 import {wingExtensions} from './taoyuan-long-wings.js';
 import {attachMapViewport} from '../engine/map-viewport.js';
@@ -120,6 +121,9 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
  const checkpointExit=tpe3fPosition(tpeCheckpoint,{x:.25,z:tpeCheckpointBounds.minZ});
  const centralEntry=tpe3fPosition('atrium',{x:.25,z:centralBounds.maxZ});
  path('M'+checkpointExit.x+' '+checkpointExit.y+'L'+centralEntry.x+' '+centralEntry.y,'tpe3f-split',{'data-central-security':'true'});
+ const publicStair=tpe3fPosition('t2hall',t2PublicEscalator.lower,{minX:-17,maxX:17,minZ:-14.9,maxZ:5.35});
+ rect(publicStair.x-5,publicStair.y-6,10,12,'tpe3f-service-icon',2,{'aria-label':'公共餐飲手扶梯往 4F'});
+ text(publicStair.x-14,publicStair.y,'4F');
  text(330,399,'報到大廳','tpe3f-label');text(330,419,'報到櫃台島','tpe-plan-tiny');
  for(const bank of hallBanks){
   const p=tpe3fPosition('t2hall',bank);
@@ -137,7 +141,7 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
  return svg;
 }
 const floorGroups=Object.freeze({
- T1:[['B2','B2 機捷連通'],['B1','B1 公共區'],['1F','1F 報到'],['claim','1F 接機'],['2F','2F 入境'],['3F','3F 出境'],['4F','4F 公共區'],['A12','A12 機捷']],
+ T1:[['B2','B2 機捷連通'],['B1','B1 公共區'],['1F','1F 報到'],['2F','2F 入境'],['3F','3F 出境'],['4F','4F 公共區'],['A12','A12 機捷']],
  T2:[['B2','B2'],['B1','B1'],['1F','1F'],['2F','2F'],['3F','3F'],['4F','4F'],['5F','5F']],
  T3:[['3F','3F 出發層']],
 });
@@ -145,7 +149,7 @@ export const terminalPlanFor=zone=>{
  const publicFloor=Object.keys(t1PublicByFloor).find(level=>t1PublicByFloor[level]===zone);
  if(publicFloor)return {terminal:'T1',floor:publicFloor};
  if(zone===t1Arrival)return {terminal:'T1',floor:'2F'};
- if(zone===t1Bag||zone===t1Meet)return {terminal:'T1',floor:'claim'};
+ if(zone===t1Bag||zone===t1Meet)return {terminal:'T1',floor:'1F'};
  if(zone===t1Curb||zone==='t1hall')return {terminal:'T1',floor:'1F'};
  if(zone===tpeA12)return {terminal:'T1',floor:'A12'};
  if([t1Control,'t1a','t1gates'].includes(zone))return {terminal:'T1',floor:'3F'};
@@ -172,7 +176,8 @@ export function drawTpeTerminalLevel(doc,terminal,floor,options={}){
  const opts={...options,level:floor};
  if(terminal==='T1'){
   if(t1PublicByFloor[floor])return drawT1PublicLevel(doc,opts);
-  if(floor==='claim'||floor==='2F')return drawT1ArrivalLevel(doc,{...opts,level:floor==='claim'?'1F':'2F'});
+  if(floor==='2F')return drawT1ArrivalLevel(doc,opts);
+  if(floor==='claim')return drawT1CurbPlan(doc,opts); // compatibility with former view key
   return floor==='1F'?drawT1CurbPlan(doc,opts):drawTpeT1Plan(doc,opts);
  }
  if(terminal==='T3')return drawNorth(doc,opts);
@@ -187,9 +192,10 @@ export function drawTpeTerminalLevel(doc,terminal,floor,options={}){
 
 const sharedSpaces={...t1ArrivalSpaces,...t2ArrivalSpaces,...taoyuanT1PublicSpaces,...taoyuanT2PublicSpaces};
 export function projectTpePosition(zone,position,bounds){
+ if(['t1hall',t1Curb,t1Bag,t1Meet].includes(zone))return t1CurbPlanPosition(zone,position);
+ if(zone==='atriumDeck'||zone==='garden')return t2SpecialUpperProject(zone,position);
  const space=sharedSpaces[zone];
  if(space)return space.project(position?.x,position?.z);
- if(zone==='t1hall'||zone===t1Curb)return t1CurbPlanPosition(zone,position);
  if(usesTpeT1PlanLocal(zone))return tpeT1Position(zone,position,bounds);
  return tpe3fPosition(zone,position,bounds);
 }
@@ -254,7 +260,7 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,yaw,onZoom
   chart.setAttribute('data-overview',String((activeTerminal==='T1'||activeTerminal==='T2')&&floor==='3F'));
   attachMapViewport(chart,drawing,doc);
   if(onTravel){
-   const ids=activeTerminal==='T1'?(t1PublicByFloor[floor]?[t1PublicByFloor[floor]]:floor==='claim'?[t1Bag,t1Meet]:floor==='2F'?[t1Arrival]:floor==='1F'?[t1Curb,'t1hall']:floor==='A12'?[tpeA12]:[t1Control,'t1a','t1gates']):activeTerminal==='T3'?['north']:
+   const ids=activeTerminal==='T1'?(t1PublicByFloor[floor]?[t1PublicByFloor[floor]]:floor==='claim'?[t1Bag,t1Meet]:floor==='2F'?[t1Arrival]:floor==='1F'?[t1Curb,'t1hall',t1Bag,t1Meet]:floor==='A12'?[tpeA12]:[t1Control,'t1a','t1gates']):activeTerminal==='T3'?['north']:
     (t2PublicByFloor[floor]?t2PublicMapAreas(floor):({'1F':['tpe-baggage-1f','tpe-meet-1f'],'2F':['tpe-arrival-2f'],'3F':Object.keys(sections)})[floor]??[]);
    if(ids.length)drawing.setAttribute('role','group');
    for(const id of ids){

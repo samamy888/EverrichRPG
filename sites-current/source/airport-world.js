@@ -1,3 +1,4 @@
+import {t2UpperMapLayout} from './airports/taoyuan-public-stack.js';
 import {bBounds} from './b-concourse.js';
 import {markStaticFloor} from './engine/static-floor-batch.js';
 import {tpeA12,tpeA13,tpeMrtBounds} from './airports/taoyuan-transport.js';
@@ -48,7 +49,8 @@ extraBounds[t1Control]=t1ControlBounds;
 extraBounds.dPier=dPierLayout.bounds;
 extraBounds.t1gates=bBounds;
 extraBounds.atrium=centralBounds;
-extraBounds.atriumDeck={minX:-2.02,maxX:9.62,minZ:-5.49,maxZ:-2.92};
+extraBounds.atriumDeck=t2UpperMapLayout.deck.bounds;
+extraBounds.garden=t2UpperMapLayout.garden.bounds;
 export const extraArrival=Object.freeze({x:0,z:3.0});
 const nameOf=id=>airportWorld[id]?.title||({terminal:'二航免稅街',gateWalk:'二航 C 區候機走廊'}[id]||id);
 export const linksFor=(id,previous=false)=>id==='terminal'?[]:id==='gateWalk'?['atrium','garden','t1gates']:airportWorld[id]?.links||[];

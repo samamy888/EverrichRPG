@@ -69,3 +69,25 @@ test('public 3F and 4F have distinct reciprocal escalator access as well as lift
   assert.equal(land.x,passagesFor(to).find(p=>p.escalator&&p.to===from).center);
  }
 });
+
+test('3F upper gallery and 4F lower view are generated from the paired game space and do not create new traversable doors',async()=>{
+ const {buildHallBelowVoid,buildUpperGalleryEcho,upperToLower,lowerToUpper,publicStack}=await import('../airports/taoyuan-public-stack.js');
+ const {t2PublicEscalator}=await import('../airports/taoyuan-public-vertical.js');
+ const {tpeHallLayout,hallBanks}=await import('../tpe-hall-layout.js');
+ const {taoyuanT2PublicSpaces}=await import('../airports/taoyuan-public-upper.js');
+ const {drawTpeTerminalLevel,projectTpePosition}=await import('../airports/taoyuan-floorplan.js');
+ const space=taoyuanT2PublicSpaces[tpePublicDining];
+ const aligned=upperToLower(t2PublicEscalator.upper.x,t2PublicEscalator.upper.z);assert.ok(Math.hypot(aligned.x-t2PublicEscalator.lower.x,aligned.z-t2PublicEscalator.lower.z)<1e-8);
+ const v=space.solids.find(v=>v.id==='atrium-void');assert.ok(space.blocked(v.x,v.z));
+ const shapes=[];const c=(color,x,y,z,w,h,d)=>{const n={x,y,z,w,h,d};shapes.push(n);return n;};
+ buildUpperGalleryEcho(c,space,tpeHallLayout.bounds);assert.ok(shapes.some(s=>s.name==='4F gallery slab above 3F'&&s.y>3));
+ const under=[];buildHallBelowVoid((...args)=>{const [color,x,y,z,w,h,d]=args,n={x,y,z,w,h,d};under.push(n);return n;},space,{...tpeHallLayout,banks:hallBanks});
+ assert.ok(under.some(s=>s.name==='3F check-in bank below 4F'));
+ assert.ok(under.every(s=>s.y+s.h/2<0&&s.x-s.w/2>=v.x-v.width/2-.001&&s.x+s.w/2<=v.x+v.width/2+.001));
+ assert.ok(!passagesFor(tpePublicDining).some(d=>d.to==='atriumDeck'||d.to==='garden'));
+ const doc={createElementNS(_,tag){return {tag,attrs:{},children:[],setAttribute(k,v){this.attrs[k]=v;},append(...kids){this.children.push(...kids)}};}};
+ const floor=drawTpeTerminalLevel(doc,'T2','4F',{current:'atriumDeck',position:{x:0,z:-4}});
+ const marker=floor.children.find(n=>n.attrs['data-player-marker']); const p=projectTpePosition('atriumDeck',{x:0,z:-4});
+ assert.deepEqual({x:marker.attrs.cx,y:marker.attrs.cy},p);
+ assert.ok(p.y<space.project(0,0).y,'deck appears above the public dining area');
+});

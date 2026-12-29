@@ -108,3 +108,15 @@ test('the map marker arrow is drawn only on the player floor and derives its bas
  assert.deepEqual(tpeMapAxes('t1hall',base),{xx:0,xz:1,zx:-1,zz:0});
  assert.equal(tpeMapAxes('khh-checkin',base),0);
 });
+
+test('one T1 1F map includes both departure and arrival with their real markers',()=>{
+ for(const current of ['t1hall','tpe-t1-curb','tpe-t1-meet','tpe-t1-baggage']){
+  assert.equal(terminalPlanFor(current).floor,'1F');
+  const map=renderTpeFloorplan(doc,{current,title:id=>id,position:{x:0,z:0}});
+  const floorTabs=map.children[2].children;
+  assert.ok(!floorTabs.some(n=>n.attrs['data-level']==='claim'));
+  assert.equal(all(map,n=>n.attrs['data-player-marker']).length,1);
+  const areas=all(map,n=>n.attrs['data-area']).map(n=>n.attrs['data-area']);
+  assert.deepEqual(areas,['t1hall','tpe-t1-curb','tpe-t1-meet','tpe-t1-baggage']);
+ }
+});

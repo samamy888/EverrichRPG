@@ -1,3 +1,5 @@
+import {buildHallBelowVoid,t2UpperMapLayout} from './taoyuan-public-stack.js';
+import {tpeHallLayout,hallBanks} from '../tpe-hall-layout.js';
 import {t2PublicEscalator} from './taoyuan-public-vertical.js';
 import {defineTerminalSpace} from '../engine/terminal-space.js';
 import {markSeat} from '../engine/seat-interaction.js';
@@ -65,7 +67,7 @@ export const taoyuanT2PublicSpaces=Object.freeze({
   ...diningRows.map(([x,z],i)=>solid('dining-table-'+i,x,z,3.28,1.72,'table')),
   ...diningCounters.map(s=>solid(s.id+'-counter',s.x,serviceZ,3.4,1.04,'counter')),solid('4f-directory',-12.18,5.15,.68,.66,'public-info')
  ],[...diningCounters.map(s=>fix(s.id,s.x,shopZ,s.title,'shop')),fix('4f-directory',-11.02,5.15,'公共樓層導覽','info','中央挑空周圍為公共餐飲區，兩側分別通往遊戲觀景台。'),fix('to-3f',0,5.17,'電梯往 3F','lift'),fix('to-3f-escalator',t2PublicEscalator.upper.x,t2PublicEscalator.upper.z+.35,'手扶梯往 3F','escalator'),fix('to-north',-11.7,.25,'北側觀景台','lift'),fix('to-south',11.7,.25,'南側觀景台','lift')],
- [{x:-10.6,z:-2,toX:-10.6,toZ:4.6},{x:-10.6,z:4.6,toX:10.6,toZ:4.6},{x:10.6,z:4.6,toX:10.6,toZ:-2},{x:-10.6,z:-5.48,toX:10.6,toZ:-5.48}]),
+ [{x:-10.6,z:-2,toX:-10.6,toZ:4.6},{x:-10.6,z:4.6,toX:10.6,toZ:4.6},{x:10.6,z:4.6,toX:10.6,toZ:-2},{x:-10.6,z:-5.48,toX:10.6,toZ:-5.48}],t2UpperMapLayout.dining),
  [tpeNorthDeck]:roomSpace(tpeNorthDeck,'5F',bounds,[
   floor('north-terrace',0,-3,26,8),floor('north-access',-1,3.5,20,5),
   solid('north-west-setback',-12,3.5,2,5,'void'),solid('north-east-setback',11,3.5,4,5,'void'),...deckSeatBlocks,solid('north-bench-left',-5.8,.0,2.7,.66,'seat'),solid('north-bench-right',5.8,.0,2.7,.66,'seat'),solid('north-info-board',-4.1,3.9,1.24,.52,'public-info')
@@ -132,6 +134,7 @@ function upperArt({id,g,box,disc,sign}){
  buildSurface(taoyuanT2PublicSpaces[id],c,id!==tpePublicDining);
  for(const p of taoyuanT2PublicSpaces[id].solids.filter(p=>p.kind==='public-info'))drawPublicInfoBoard(c,p);
  if(id===tpePublicDining){
+  buildHallBelowVoid(c,taoyuanT2PublicSpaces[id],{...tpeHallLayout,banks:hallBanks});
   c(0xc8d3d4,0,2.02,-8.62,26.3,4.05,.23);
   for(const s of diningCounters){
    const {x,color,kind}=s;

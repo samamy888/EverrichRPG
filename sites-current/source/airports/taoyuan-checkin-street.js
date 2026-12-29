@@ -1,3 +1,5 @@
+import {buildUpperGalleryEcho} from './taoyuan-public-stack.js';
+import {taoyuanT2PublicSpaces,tpePublicDining} from './taoyuan-public-upper.js';
 import {checkinRoofView} from '../engine/checkin-roof.js';
 import {drawSpatialSolids} from '../engine/terminal-space.js';
 import {curb} from '../curb-layout.js';
@@ -107,5 +109,7 @@ export function dressCheckinStreet({T,g,box,disc,sign,gray=false}){
   c(use(0x9e6a48,0x8b827b),doorX+side*1.82,1.56,hallDoorZ+.06,.19,3.12,.17);
  }
  c(use(0x9e6a48,0x8b827b),doorX,3.18,hallDoorZ+.06,3.82,.29,.18);
- return checkinRoofView(low);
+ const upperGallery=new T.Group();upperGallery.name='4F public gallery · 3F view';g.add(upperGallery);
+ buildUpperGalleryEcho((...args)=>box(upperGallery,...args),taoyuanT2PublicSpaces[tpePublicDining],b);
+ return checkinRoofView(low,upperGallery);
 }
