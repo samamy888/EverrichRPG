@@ -4,6 +4,7 @@ import {drawTpeT1Plan} from '../airports/taoyuan-t1-plan.js';
 import {drawT1ArrivalLevel} from '../airports/t1-arrival-map.js';
 import {drawTpeOtherLevel} from '../airports/taoyuan-other-levels.js';
 import {drawTpe3fPlan} from '../airports/taoyuan-floorplan.js';
+import {drawT1PublicLevel} from '../airports/taoyuan-t1-public-map.js';
 import {drawT2PublicLevel} from '../airports/taoyuan-t2-public-map.js';
 import {renderKhhFloorplan} from '../airports/kaohsiung-floorplan.js';
 
@@ -29,9 +30,12 @@ body{color:#ebf7f5;background:#102b3a;min-height:100dvh;margin:0;overflow:auto}
 .review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
 .review-card{min-width:0;margin:0;background:#edf4ec;color:#244653;border-radius:11px;overflow:hidden}
 .review-card figcaption{display:block;padding:.65rem .8rem;border-bottom:1px solid #98b7b4;font-size:1.1rem;font-weight:800;background:#ddeae5}
+.review-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.reference-link{display:flex;flex-direction:column;justify-content:center;gap:.9rem;padding:1.1rem;background:#e3eee6;color:#244653;min-height:160px}
+.reference-link a{color:#23657c;font-weight:800}
 .review-card svg{display:block;width:100%;height:auto;max-height:none}
 .review-wrap a{color:#c1f1ff}
-@media(max-width:630px){.review-grid{grid-template-columns:1fr}.review-wrap{padding:.72rem .6rem 1.5rem}}
+@media(max-width:630px){.review-grid,.review-grid.three{grid-template-columns:1fr}.review-wrap{padding:.72rem .6rem 1.5rem}}
 `;
 const html=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園與高雄航廈地圖對照</title><style>${style}</style><body><div class="review-wrap"><h1>兩座航廈的 3F 地圖</h1><p>同樣從下車區開始。黃點標示位置，兩張都是遊戲地圖，不供現場導航</p><div class="review-grid"><figure class="review-card"><figcaption>桃園 · 二航 3F</figcaption>${xml(tpe)}</figure><figure class="review-card khh-floor-map"><figcaption>高雄 · 國際航廈 3F</figcaption>${xml(khh)}</figure></div><p><a href="./airport.html">回機場探索 RPG</a></p></div></body></html>`;
 await writeFile(new URL('../dist/terminal-map-comparison.html',import.meta.url),html);
@@ -40,12 +44,14 @@ const tile=(label,drawing)=>`<figure class="review-card"><figcaption>${esc(label
 const other=(level,current)=>drawTpeOtherLevel(doc,{current,level});
 const maps=[
  tile('3F 雙航廈連通',drawTpeDualPlan(doc)),
+ ...['B2','B1','4F'].map(level=>tile('一航 · '+level,drawT1PublicLevel(doc,{level}))),
  tile('一航 · 3F 出境',drawTpeT1Plan(doc,{current:'t1hall'})),
  tile('一航 · 2F 入境走廊',drawT1ArrivalLevel(doc,{level:'2F'})),
  tile('一航 · 1F 行李與接機',drawT1ArrivalLevel(doc,{level:'1F'})),
  tile('二航 · 3F 出境',tpe),
  tile('二航 · 2F 入境走廊',other('2F','tpe-arrival-2f')),
  tile('二航 · 1F 行李與接機',other('1F','tpe-meet-1f')),
+ ...['B2','B1'].map(level=>tile('二航 · '+level,drawT2PublicLevel(doc,{level}))),
  tile('二航 · 4F 中庭上層、公共餐飲與空中花園',drawT2PublicLevel(doc,{level:'4F'})),
  tile('二航 · 5F 觀景台',other('5F','observation')),
 ].join('');
@@ -58,5 +64,11 @@ const arrivalComparisons=await Promise.all([
  ['t2-arrivals','二航 2F',other('2F','tpe-arrival-2f')],
  ['t2-baggage','二航 1F',other('1F','tpe-meet-1f')]
 ].map(async([id,label,drawing])=>{const prev=await readFile(new URL('../docs/reference-v227-'+id+'.svg',import.meta.url),'utf8');return '<h3>'+label+'</h3><div class="review-grid"><figure class="review-card"><figcaption>改前 v2.27</figcaption>'+prev+'</figure>'+tile('改後 v2.28',drawing)+'</div>';}));
-const separate=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園一航與二航地圖</title><style>${style}</style><body><div class="review-wrap"><h1>桃園一航與二航地圖</h1><p>雙航廈 3F 與各樓層。遊戲比例校正，供遊戲內辨認動線，不作現場導航</p>${phaseComparison}<h2>v2.28 入境廊道與行李廳</h2><p>參考官方 1F / 2F 兩側廊道與行李樓層；遊戲接續位置暫估。</p>${arrivalComparisons.join('')}<h2>遊戲樓層圖</h2><div class="review-grid">${maps}</div><p><a href="./airport.html">回機場探索 RPG</a></p></div></body></html>`;
+const refRoot='https://github.com/samamy888/EverrichRPG/blob/codex/taoyuan-map-handoff/sites-current/references/taoyuan/floors/';
+const publicComparisons=await Promise.all([['T1',['B2','B1','4F'],drawT1PublicLevel],['T2',['B2','B1','4F','5F'],drawT2PublicLevel]].flatMap(([terminal,levels,draw])=>levels.map(async level=>{
+ const prior=await readFile(new URL('../docs/reference-v229-'+terminal.toLowerCase()+'-'+level.toLowerCase()+'.svg',import.meta.url),'utf8');
+ const name=terminal==='T1'?'一航':'二航',ref=terminal+'-'+level;
+ return '<h3>'+name+' '+level+'</h3><div class="review-grid three"><figure class="review-card"><figcaption>官方來源</figcaption><div class="reference-link"><a href="'+refRoot+ref+'.jpg" target="_blank" rel="noopener">查看原始放大圖</a><a href="'+refRoot+ref+'-wide.jpg" target="_blank" rel="noopener">查看官方全景</a><small>不打包官圖；連結僅供對照。</small></div></figure><figure class="review-card"><figcaption>改前 v2.29</figcaption>'+prior+'</figure>'+tile('改後 v2.30',draw(doc,{level}))+'</div>';
+})));
+const separate=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園一航與二航地圖</title><style>${style}</style><body><div class="review-wrap"><h1>桃園一航與二航地圖</h1><p>雙航廈 3F 與各樓層。遊戲比例校正，供遊戲內辨認動線，不作現場導航</p>${phaseComparison}<h2>v2.28 入境廊道與行李廳</h2><p>參考官方 1F / 2F 兩側廊道與行李樓層；遊戲接續位置暫估。</p>${arrivalComparisons.join('')}<h2>v2.30 公共樓層與入境鏡頭</h2><p>一航 B2、B1、4F；二航 B2、B1、4F、5F。公共導覽點、座位、地下空白區碰撞、北／南觀景台與地圖同步；未知設施的準確位置仍待核對。</p>${publicComparisons.join('')}<h2>遊戲樓層圖</h2><div class="review-grid">${maps}</div><p><a href="./airport.html">回機場探索 RPG</a></p></div></body></html>`;
 await writeFile(new URL('../dist/taoyuan-terminal-maps.html',import.meta.url),separate);

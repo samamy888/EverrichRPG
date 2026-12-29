@@ -6,6 +6,7 @@ import {departureHub} from '../airports/kaohsiung-departure.js';
 import {khhTidelightRealm} from '../airports/khh-tidelight-realm.js';
 import {khhBaggage} from '../airports/kaohsiung-baggage.js';
 
+const tpeWidePublic=new Set(['tpe-t1-arrival','tpe-arrival-2f','tpe-t1-baggage','tpe-baggage-1f','tpe-t1-meet','tpe-meet-1f','tpe-t1-public-b1','tpe-t1-public-b2','tpe-t1-public-4f','tpe-t2-public-b1','tpe-t2-public-b2','tpe-public-dining-4f','tpe-observation-north-5f','observation']);
 export const avatarRenderY=(floorY,sitting)=>sitting?sitting.seat.y-.3412:floorY;
 
 export function thirdPersonHalfHeight(aspect,{north=false,mode}={}){
@@ -20,7 +21,7 @@ export function thirdPersonFrame({mode,position,renderY,shopCamera,aspect,touch=
  const cabinView=mode===expeditionCabin,corridorView=mode==='khh-arrival-corridor';
  const low=cabinView?1:arrivalStairWeight(landingLook);
  const zoom=viewing?1:1+low*(touch?.22:.62);
- const follow=viewing||mode===headquartersStreetId||north||uZone(mode)||isExpeditionZone(mode)||mode===khhTidelightRealm||mode===khhBaggage||corridorView||mode==='khh-checkin'||mode==='atrium'||mode==='dPier'||mode==='gateWalk'||a||b?1:mode===departureHub?.76:(mode==='t2hall'||mode==='t1hall'||mode==='tpe-departure-checkpoint'||mode==='tpe-t1-departure-control')?1:['terminal','gateWalk','dPier'].includes(mode)||b||a?.90:aspect<.92?.84:!legacyArt&&mode==='terminal'?.57:.43;
+ const follow=tpeWidePublic.has(mode)||viewing||mode===headquartersStreetId||north||uZone(mode)||isExpeditionZone(mode)||mode===khhTidelightRealm||mode===khhBaggage||corridorView||mode==='khh-checkin'||mode==='atrium'||mode==='dPier'||mode==='gateWalk'||a||b?1:mode===departureHub?.76:(mode==='t2hall'||mode==='t1hall'||mode==='tpe-departure-checkpoint'||mode==='tpe-t1-departure-control')?1:['terminal','gateWalk','dPier'].includes(mode)||b||a?.90:aspect<.92?.84:!legacyArt&&mode==='terminal'?.57:.43;
  const aim=(v,o)=>v+(o-v)*low;
  const target={x:viewing?position.x*follow:aim(position.x*follow,position.x),
   y:viewing?renderY+(front?.93:.67):a?renderY*.72:atriumMode?1.55+renderY*.46:corridorView?renderY:low*(renderY+.98),

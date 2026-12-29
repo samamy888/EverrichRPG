@@ -2,6 +2,7 @@ import {t2PublicEscalator} from './taoyuan-public-vertical.js';
 import {defineTerminalSpace} from '../engine/terminal-space.js';
 import {markSeat} from '../engine/seat-interaction.js';
 import {clerk,wait,walk} from '../engine/crowd-model.js';
+import {publicInfoPoints,drawPublicInfoBoard} from '../engine/public-terminal-fixtures.js';
 export const tpePublicDining='tpe-public-dining-4f',tpeNorthDeck='tpe-observation-north-5f',tpeSouthDeck='observation';
 export const tpePublicUpperIds=Object.freeze([tpePublicDining,tpeNorthDeck,tpeSouthDeck]);
 export const t2PublicB1='tpe-t2-public-b1',t2PublicB2='tpe-t2-public-b2';
@@ -26,7 +27,7 @@ export const tpeDiningShopPoint=tpeDiningShopPoints[0];
 const diningRows=[[-8,-2.4],[-8,1.75],[8,-2.4],[8,1.75]];
 const solid=(id,x,z,width,depth,kind)=>({id,x,z,width,depth,kind,collision:kind!=='floor'});
 const floor=(id,x,z,w,d)=>solid(id,x,z,w,d,'floor');
-const fix=(id,x,z,label,kind='landmark')=>({id,x,z,label,kind});
+const fix=(id,x,z,label,kind='landmark',info)=>({id,x,z,label,kind,info});
 const b=(x,z)=>({minX:-x,maxX:x,minZ:-z,maxZ:z});
 const baseMap={originX:22,originY:49,width:376,height:199};
 const foyer5=fix('to-4f',0,5.17,'往 4F','lift');
@@ -39,34 +40,39 @@ export const taoyuanT2PublicSpaces=Object.freeze({
   solid('east-cap-north',4.75,-10.5,1.5,15,'void'),
   solid('east-cap-south',4.75,13.5,1.5,9,'void'),
   solid('north-bench',-3.1,-6.1,1.02,3.1,'seat'),
-  solid('rest-bench',4.52,4.4,1.06,3.12,'seat')
- ],[fix('to-1f',0,-16.1,'往 1F','lift'),fix('rest',2.4,4,'休息區'),fix('to-b2',0,16.1,'往 B2','lift')],
- [{x:0,z:-14,toX:0,toZ:14}],{...baseMap,originX:154,width:112}),
+  solid('rest-bench',4.52,4.4,1.06,3.12,'seat'),solid('b1-info-board',-3.1,5.2,1.15,.52,'public-info'),solid('b1-bench-south',-3.1,11.6,1.02,3.1,'seat')
+ ],[fix('to-1f',0,-16.1,'往 1F','lift'),fix('rest',2.4,4,'休息區'),fix('b1-directory',-3.1,6.2,'公共通道導覽','info','B1 是遊戲中的地下公共連通區，可往 1F 或 B2。'),fix('to-b2',0,16.1,'往 B2','lift')],
+ [{x:0,z:-14,toX:0,toZ:14}],{...baseMap,originX:178,width:64}),
  [t2PublicB2]:roomSpace(t2PublicB2,'B2',b(20,12),[
-  floor('exhibition-west',-13.5,-.5,13,19),floor('dining-east',13.5,.5,13,19),
-  floor('public-central-link',0,0,14,24),
+  floor('exhibition-west',-13.5,-.5,13,19),floor('dining-east',13.5,-1,13,16),
+  // Public reference shows scattered rooms, not a continuous full-width basement hall.
+  // Preserve the authored public corridor and shop approaches, without opening blank spaces.
+  floor('public-central-spine',0,0,5.6,24),floor('cross-link',0,0,14,6.4),
+  solid('centre-north-west',-4.9,-7.6,4.2,8.8,'void'),solid('centre-north-east',4.9,-7.6,4.2,8.8,'void'),
+  solid('centre-south-west',-4.9,7.6,4.2,8.8,'void'),solid('centre-south-east',4.9,7.6,4.2,8.8,'void'),
   solid('west-north',-13.5,-11,13,2,'void'),solid('west-south',-13.5,10.5,13,3,'void'),
-  solid('east-north',13.5,-10.5,13,3,'void'),solid('east-south',13.5,11,13,2,'void'),
+  solid('east-north',13.5,-10.5,13,3,'void'),solid('east-south',13.5,9.5,13,5,'void'),
   ...[-14,-9,10,15].map((x,i)=>solid('dining-counter-'+i,x,-6,3.9,1.45,'counter')),
-  ...[-15,-10,10,15].map((x,i)=>solid('b2-seat-'+i,x,3.6,2.8,.76,'seat'))
- ],[fix('to-a13',0,-10.2,'A13 連通','transport'),fix('food-west',-13,-4.5,'公共餐飲'),fix('food-east',15,-4.5,'美味旅圖','shop'),fix('to-b1',0,10,'往 B1','lift')],
+  ...[-15,-10,10,15].map((x,i)=>solid('b2-seat-'+i,x,3.6,2.8,.76,'seat')),
+  solid('b2-directory',-17.7,5.8,1.2,.60,'public-info')
+ ],[fix('to-a13',0,-10.2,'A13 連通','transport'),fix('food-west',-13,-4.5,'公共服務','info','遊戲公共服務櫃台；商店以遊戲內營業標記為準。'),fix('b2-guide',-17.7,6.85,'樓層導覽','info','地下公共區連接 B1 及機捷 A13。空白地帶不開放探索。'),fix('food-east',15,-4.5,'美味旅圖','shop'),fix('to-b1',0,10,'往 B1','lift')],
  [{x:0,z:9,toX:0,toZ:-9},{x:-16,z:0,toX:16,toZ:0}]),
  [tpePublicDining]:roomSpace(tpePublicDining,'4F',diningBounds,[
   floor('west-gallery',-9.4,-.6,7.2,7.4),floor('east-gallery',9.5,-.6,7,7.4),
   floor('rear-service-gallery',0,-6.4,26,4.2),floor('front-bridge',0,4.55,26,2.9),
   solid('atrium-void',.1,-.6,11.8,7.4,'void'),
   ...diningRows.map(([x,z],i)=>solid('dining-table-'+i,x,z,3.28,1.72,'table')),
-  ...diningCounters.map(s=>solid(s.id+'-counter',s.x,serviceZ,3.4,1.04,'counter'))
- ],[...diningCounters.map(s=>fix(s.id,s.x,shopZ,s.title,'shop')),fix('to-3f',0,5.17,'電梯往 3F','lift'),fix('to-3f-escalator',t2PublicEscalator.upper.x,t2PublicEscalator.upper.z+.35,'手扶梯往 3F','escalator'),fix('to-north',-11.7,.25,'北側觀景台','lift'),fix('to-south',11.7,.25,'南側觀景台','lift')],
+  ...diningCounters.map(s=>solid(s.id+'-counter',s.x,serviceZ,3.4,1.04,'counter')),solid('4f-directory',-12.18,5.15,.68,.66,'public-info')
+ ],[...diningCounters.map(s=>fix(s.id,s.x,shopZ,s.title,'shop')),fix('4f-directory',-11.02,5.15,'公共樓層導覽','info','中央挑空周圍為公共餐飲區，兩側分別通往遊戲觀景台。'),fix('to-3f',0,5.17,'電梯往 3F','lift'),fix('to-3f-escalator',t2PublicEscalator.upper.x,t2PublicEscalator.upper.z+.35,'手扶梯往 3F','escalator'),fix('to-north',-11.7,.25,'北側觀景台','lift'),fix('to-south',11.7,.25,'南側觀景台','lift')],
  [{x:-10.6,z:-2,toX:-10.6,toZ:4.6},{x:-10.6,z:4.6,toX:10.6,toZ:4.6},{x:10.6,z:4.6,toX:10.6,toZ:-2},{x:-10.6,z:-5.48,toX:10.6,toZ:-5.48}]),
  [tpeNorthDeck]:roomSpace(tpeNorthDeck,'5F',bounds,[
   floor('north-terrace',0,-3,26,8),floor('north-access',-1,3.5,20,5),
-  solid('north-west-setback',-12,3.5,2,5,'void'),solid('north-east-setback',11,3.5,4,5,'void'),...deckSeatBlocks
- ],[fix('north-view',0,-5.65,'北側戶外觀景台'),foyer5],[{x:0,z:4.5,toX:0,toZ:-4.8}],{originX:35,originY:81,width:159,height:137}),
+  solid('north-west-setback',-12,3.5,2,5,'void'),solid('north-east-setback',11,3.5,4,5,'void'),...deckSeatBlocks,solid('north-bench-left',-5.8,.0,2.7,.66,'seat'),solid('north-bench-right',5.8,.0,2.7,.66,'seat'),solid('north-info-board',-4.1,3.9,1.24,.52,'public-info')
+ ],[fix('north-guide',-4.1,4.9,'觀景台導覽','info','這裡可休息或欣賞遊戲中的北側景觀。'),fix('north-view',0,-5.65,'北側戶外觀景台'),foyer5],[{x:0,z:4.5,toX:0,toZ:-4.8}],{originX:100,originY:49,width:220,height:110}),
  [tpeSouthDeck]:roomSpace(tpeSouthDeck,'5F',bounds,[
   floor('south-terrace',0,-3,26,8),floor('south-access',1.5,3.5,17,5),
-  solid('south-west-setback',-10,3.5,6,5,'void'),solid('south-east-setback',11.5,3.5,3,5,'void'),...deckSeatBlocks
- ],[fix('south-view',0,-5.65,'南側戶外觀景台'),foyer5],[{x:0,z:4.5,toX:0,toZ:-4.8}],{originX:224,originY:81,width:159,height:137})
+  solid('south-west-setback',-10,3.5,6,5,'void'),solid('south-east-setback',11.5,3.5,3,5,'void'),...deckSeatBlocks,solid('south-bench-left',-5.8,.0,2.7,.66,'seat'),solid('south-bench-right',5.8,.0,2.7,.66,'seat'),solid('south-info-board',4.1,3.9,1.24,.52,'public-info')
+ ],[fix('south-guide',4.1,4.9,'觀景台導覽','info','這裡可休息或欣賞遊戲中的南側機坪景觀。'),fix('south-view',0,-5.65,'南側戶外觀景台'),foyer5],[{x:0,z:4.5,toX:0,toZ:-4.8}],{originX:100,originY:254,width:220,height:110})
 });
 function buildSurface(space,c,isOpen){
  for(const p of space.solids){
@@ -96,6 +102,7 @@ function underground({id,g,box,sign}){
  buildSurface(s,c,false);
  for(const p of s.solids){
   const {x,z,width:w,depth:d,kind}=p;
+  if(kind==='public-info')drawPublicInfoBoard(c,p);
   if(kind==='seat'){
    markSeat(c(0x5a7480,x,.37,z,w,.16,d));c(0x45616e,x,.62,z-d*.37,w,.42,.18);
    c(0x45616e,x,.18,z,w*.55,.30,d*.48);
@@ -107,7 +114,7 @@ function underground({id,g,box,sign}){
  }
  const isB2=id===t2PublicB2;
  for(let z=-s.bounds.maxZ+1.8;z<s.bounds.maxZ-1;z+=4.8){
-  const side=isB2?6.72:3.86;
+  const side=isB2?2.58:3.86;
   for(const x of [-side,side])c(0xaababb,x,1.89,z,.25,3.78,.29);
   c(0xd4dedc,0,4.09,z,side*2.04,.19,2.95);
   c(0x788f98,0,3.77,z,side*2,.17,.31);
@@ -118,6 +125,7 @@ function underground({id,g,box,sign}){
 function upperArt({id,g,box,disc,sign}){
  const c=(...args)=>box(g,...args),plate=(label,x,y,z,w)=>sign(g,label,x,y,z,w,'#284d68');
  buildSurface(taoyuanT2PublicSpaces[id],c,id!==tpePublicDining);
+ for(const p of taoyuanT2PublicSpaces[id].solids.filter(p=>p.kind==='public-info'))drawPublicInfoBoard(c,p);
  if(id===tpePublicDining){
   c(0xc8d3d4,0,2.02,-8.62,26.3,4.05,.23);
   for(const s of diningCounters){
@@ -171,9 +179,9 @@ function upperArt({id,g,box,disc,sign}){
    c(0x779ba9,x+.66,1.19,-6.68,1.32,.067,.11);
    c(0xb9d5dc,x+.65,.15,-6.69,1.33,.25,.12);
   }
-  for(const [x,z] of [[-8.5,-2.3],[8.5,-2.3]]){
-   markSeat(c(0x536f79,x,.32,z,2.9,.15,.59));
-   c(0xa3b7b6,x,.57,z-.23,2.85,.44,.15);
+  for(const {x,z,width:w,depth:d} of taoyuanT2PublicSpaces[id].solids.filter(p=>p.kind==='seat')){
+   markSeat(c(0x536f79,x,.32,z,w,.15,d));
+   c(0xa3b7b6,x,.57,z-d*.38,w,.44,.15);
   }
   plate(north?'5F 北側戶外觀景台':'5F 南側戶外觀景台',0,2.34,-5.52,5.4);
   if(north){
@@ -202,7 +210,7 @@ export const tpeB2DiningShopPoint=Object.freeze({
 });
 const room=(id,title,tag,subtitle,spawn,crowd)=>Object.freeze({
  template:'terminal',title,tag,subtitle,bounds:taoyuanT2PublicSpaces[id].bounds,spawn:Object.freeze(spawn),
- points:id===tpePublicDining?tpeDiningShopPoints:id===t2PublicB2?[tpeB2DiningShopPoint]:[],
+ points:Object.freeze([...(id===tpePublicDining?tpeDiningShopPoints:id===t2PublicB2?[tpeB2DiningShopPoint]:[]),...publicInfoPoints(taoyuanT2PublicSpaces[id])]),
  fixtures:[],blocks:taoyuanT2PublicSpaces[id].blocks,crowd,style,bareFloor:true,
  terminalSpace:taoyuanT2PublicSpaces[id],decorate:[t2PublicB1,t2PublicB2].includes(id)?underground:upperArt
 });

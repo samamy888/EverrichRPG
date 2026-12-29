@@ -1213,6 +1213,7 @@ function interact(){
   open('候機區',nearby.gateLabel+' 登機門',nearby.terminal+' · 3F。這是遊戲候機區，登機航班請以你的委託為準。',[['返回',close]]);return;
  }
  if(nearby.id==='fixture-hq-directory'){openHeadquartersMap();return;}
+ if(nearby.id==='fixture-public-info'){open('公共設施',nearby.h,nearby.info,[['返回',close]]);return;}
  if(nearby.id==='fixture-view'){
   player.rotation.y=Math.PI;eyeLook=firstPersonFromFacing(Math.PI);shopCamera.yaw=0;
   report(nearby.viewText);return;

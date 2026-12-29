@@ -17,14 +17,14 @@ const normalize=(v,min,max)=>Number.isFinite(v)&&Number.isFinite(min)&&Number.is
 
 export function drawT2PublicLevel(doc,{current,position,bounds,level}={}){
  if(!Object.hasOwn(t2PublicByFloor,level))return null;
- const heading=titleByFloor[level],w=level==='4F'?568:420;
+ const heading=titleByFloor[level],w=level==='4F'?568:420,h=level==='5F'?395:286;
  const make=(tag,attrs={},copy)=>{
   const n=doc.createElementNS('http://www.w3.org/2000/svg',tag);
   for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
   if(copy)n.textContent=copy;
   return n;
  };
- const svg=make('svg',{viewBox:`0 0 ${w} 286`,class:'tpe3f-drawing',role:'img','aria-label':heading+'，遊戲動線示意'});
+ const svg=make('svg',{viewBox:`0 0 ${w} ${h}`,class:'tpe3f-drawing',role:'img','aria-label':heading+'，遊戲動線示意'});
  const put=(...a)=>svg.append(make(...a));
  const text=(p,copy,cls='tpe3f-small')=>put('text',{x:p.x,y:p.y,class:cls,'text-anchor':'middle','dominant-baseline':'central'},copy);
  const rect=(r,cls)=>put('rect',{...r,rx:2,class:cls});
@@ -32,8 +32,8 @@ export function drawT2PublicLevel(doc,{current,position,bounds,level}={}){
   put('circle',{cx:p.x,cy:p.y,r:7.5,class:'tpe3f-pin','data-player-marker':'true'});
   put('circle',{cx:p.x,cy:p.y,r:2.5,class:'tpe3f-pin-core'});
  };
- put('rect',{x:0,y:0,width:w,height:286,class:'tpe3f-paper'});
- tpePlanGrid(svg,make,'t2-public-grid-'+level,w,286);
+ put('rect',{x:0,y:0,width:w,height:h,class:'tpe3f-paper'});
+ tpePlanGrid(svg,make,'t2-public-grid-'+level,w,h);
  text({x:w/2,y:24},heading,'tpe3f-label');
  for(const id of t2PublicByFloor[level]){
   const s=taoyuanT2PublicSpaces[id];
@@ -47,7 +47,7 @@ export function drawT2PublicLevel(doc,{current,position,bounds,level}={}){
    put('path',{d:`M${a.x} ${a.y}L${b.x} ${b.y}`,class:'tpe-plan-centreline'});
   }
   for(const o of s.solids){
-   const kind={seat:'tpe3f-seat',table:'tpe3f-seat',counter:'tpe3f-services'}[o.kind];
+   const kind={seat:'tpe3f-seat',table:'tpe3f-seat',counter:'tpe3f-services','public-info':'tpe3f-services'}[o.kind];
    if(kind)rect(svgSpaceRect(s,o),kind);
   }
   if(level==='4F')text(s.project(.1,-.6),'中庭挑空');
@@ -59,9 +59,13 @@ export function drawT2PublicLevel(doc,{current,position,bounds,level}={}){
      put('path',{d:`M${q.x-4} ${q.y+3}h3v-3h3v-3h3`,class:'tpe3f-icon-line'});
     }
     else put('circle',{cx:q.x,cy:q.y,r:4,class:'tpe3f-services'});
-    const shift=p.kind==='escalator'?-13:q.y>=198?-10:11;
+    const shift=p.kind==='escalator'?-13:level==='5F'?-11:q.y>=198?-10:11;
     text({x:q.x,y:q.y+shift},p.label);
-   } else text(q,p.label);
+   } else if(level==='B1'&&p.id==='b1-directory')text({x:q.x-22,y:q.y+16},'導覽');
+   else if(level==='B1'&&p.id==='rest')text({x:q.x+32,y:q.y-9},p.label);
+   else if(level==='5F'&&p.kind==='info')text({x:q.x+(id===tpeNorthDeck?-35:35),y:q.y-12},'導覽');
+   else if(level==='4F'&&p.kind==='info')text({x:q.x+12,y:q.y-12},'導覽');
+   else text(q,p.label);
   }
   if(level==='5F')text(s.project(0,-.35),id===tpeNorthDeck?'北側':'南側','tpe3f-label');
   if(id===current&&Number.isFinite(position?.x)&&Number.isFinite(position?.z))marker(s.project(position.x,position.z));
@@ -83,6 +87,6 @@ export function drawT2PublicLevel(doc,{current,position,bounds,level}={}){
    marker({x:429+107*normalize(position.x,bounds?.minX,bounds?.maxX),y:222+16*normalize(position.z,bounds?.minZ,bounds?.maxZ)});
   }
  }
- text({x:w/2,y:268},'遊戲空間示意・未量測現場比例','tpe3f-band');
+ text({x:w/2,y:h-18},'遊戲空間示意・未量測現場比例','tpe3f-band');
  return svg;
 }

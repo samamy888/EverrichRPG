@@ -20,7 +20,7 @@ export function drawT1PublicLevel(doc,{current,position,level}){
   const {x,y,width:w,height:h}=svgSpaceRect(s,o);return 'M'+x+' '+y+'h'+w+'v'+h+'h-'+w+'Z';
  }).join(' ');
  tpeSpatialArea(put,id,d,'tpe3f-t2hall',id===current);
- for(const o of s.solids.filter(o=>['counter','seat'].includes(o.kind))){
+ for(const o of s.solids.filter(o=>['counter','seat','public-info'].includes(o.kind))){
   put('rect',{...svgSpaceRect(s,o),rx:3,class:o.kind==='seat'?'tpe3f-seat':'tpe3f-services'});
  }
  for(const point of s.fixtures)text(s.project(point.x,point.z),point.label);
