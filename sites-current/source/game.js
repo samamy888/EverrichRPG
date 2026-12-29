@@ -142,12 +142,18 @@ const livePlayers=createLivePresence({exchange:data=>social.presence(data),remov
  }});
 let presenceWalking=false,sitting=null,seatFixtures=[];
 let authenticatedSocial=false;
-const social=createSocialClient({onUnauthorized:()=>{if(authenticatedSocial){authenticatedSocial=false;syncAutomaticPresence();}}});
-async function refreshSocialAuth(){try{const profile=await social.refresh();authenticatedSocial=!!profile?.uid;}catch{authenticatedSocial=false;}syncAutomaticPresence();}
-function requireSocialLogin(back=openHudMenu){
+let socialRetryTimer=null,socialRetryDelay=4000;
+const social=createSocialClient({onUnauthorized:()=>{if(authenticatedSocial){authenticatedSocial=false;syncAutomaticPresence();scheduleSocialRetry();}}});
+function scheduleSocialRetry(){if(socialRetryTimer!==null)return;socialRetryTimer=setTimeout(()=>{socialRetryTimer=null;void refreshSocialAuth();},socialRetryDelay);socialRetryDelay=Math.min(30000,socialRetryDelay*2);}
+async function refreshSocialAuth(){
+ if(socialRetryTimer!==null){clearTimeout(socialRetryTimer);socialRetryTimer=null;}
+ try{const profile=await social.refresh();authenticatedSocial=!!profile?.uid;socialRetryDelay=4000;}catch{authenticatedSocial=false;scheduleSocialRetry();}
+ syncAutomaticPresence();
+}
+function requireSocialConnection(back=openHudMenu){
  if(authenticatedSocial)return true;
- open('多人遊戲','請先登入 Google','訪客可以單人探索。登入後才能使用好友、名片、訪島及多人連線。',[
-  ['回遊戲大廳登入',()=>{save();location.assign('./')}],['返回',back]]);
+ open('多人遊戲','暫時未連線','訪客也可以多人遊玩，請稍候或重新連線。',[
+  ['重新連線',()=>{void refreshSocialAuth().then(()=>{if(authenticatedSocial){close();back();}else report('還未連線，請稍後重試');});}],['返回',back]]);
  dialogBack=back;return false;
 }
 const worldPresence=createWorldPresence({fetchRoster:()=>social.onlineRoster(),locationFor:onlineLocation,onChange:roster=>{
@@ -1402,7 +1408,7 @@ function confirmGuestReturn(){
  ]);
 }
 function openPublicIsland(){
- if(!requireSocialLogin(openTaxiIslandChoice))return;
+ if(!requireSocialConnection(openTaxiIslandChoice))return;
  const from=mode;
  if(guestIsland||!canUseIslandHome(state)||!atTaxiStop(from,playerPos))return;
  open('計程車 · 公開訪島','要去誰的島？','輸入島主的 UID，不用先加好友。',[['回島嶼選擇',openTaxiIslandChoice],['取消',close]]);
@@ -1430,7 +1436,7 @@ function openPublicIsland(){
  });
 }
 function openFriends(back=openHudMenu){
- if(state.profilePhase==='new'||!requireSocialLogin(back))return;
+ if(state.profilePhase==='new'||!requireSocialConnection(back))return;
  open('社交 · UID','好友與訪島','用 UID 互加好友。要拜訪朋友，請走到計程車旁。',[['返回',back]]);
  let panel=null,busy=false,viewProfile=null,groups={friends:[],incoming:[],outgoing:[]};
  const paint=(status,active=!!viewProfile)=>{
@@ -1509,7 +1515,7 @@ function editIslandText(kind){
  form.append(label,input,error);ui.actions.before(form);input.focus();
 }
 function openTaxiIslandChoice(){
- if(!canVisitFriends()||!requireSocialLogin(openIslandTaxi))return;
+ if(!canVisitFriends()||!requireSocialConnection(openIslandTaxi))return;
  open('計程車','要拜訪哪一座島？','可選好友，也可用 UID 找公開島嶼。',[['好友島嶼',()=>openFriends(openTaxiIslandChoice)],['輸入島主 UID',openPublicIsland],['回台灣地圖',openIslandTaxi]]);
 }
 function openIslandTaxi(){
@@ -1610,7 +1616,7 @@ function openStarterWizard(){
    if(!prepareStarterProfile(state,draft))return;
    save();close();playerRig.appearance(state.appearance,false);hud();focusPlay();syncAutomaticPresence();
   };
-  open('初始之島 · 2 / 2','旅人叫什麼名字？','請用遊戲暱稱。訪客可單人遊玩；已登入的玩家會自動連線，其他玩家可看到你的遊戲暱稱和角色。',[['開始練習',next],['返回選造型',chooseLook]]);
+  open('初始之島 · 2 / 2','旅人叫什麼名字？','請用遊戲暱稱。遊玩時會自動連線，其他玩家可看到你的暱稱和角色。',[['開始練習',next],['返回選造型',chooseLook]]);
   const panel=document.createElement('div');panel.className='starter-content starter-name';
   const label=document.createElement('label');label.htmlFor='starterPlayerName';label.textContent='旅人姓名';
   input=document.createElement('input');input.id='starterPlayerName';input.type='text';input.value=draft.name;input.maxLength=24;input.autocomplete='off';
@@ -1669,7 +1675,7 @@ function openOnlinePlayerCard(peer){
  });
 }
 function openOwnPlayerCard(){
- if(!requireSocialLogin())return;
+ if(!requireSocialConnection())return;
  open('選單','玩家名片','',[['回選單',openHudMenu]]);
  ui.dialog.classList.add('player-card-editor-open');
  const editor=renderPlayerCardEditor(document,{name:state.playerName,portrait:portraitSource(state.appearance),

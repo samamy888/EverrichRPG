@@ -50,6 +50,13 @@
    "when": 1798019200000,
    "tag": "0006_flight_leaderboard",
    "breakpoints": true
+  },
+  {
+   "idx": 7,
+   "version": "6",
+   "when": 1798515600000,
+   "tag": "0007_airport_guest",
+   "breakpoints": true
   }
  ]
 }

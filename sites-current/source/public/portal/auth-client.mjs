@@ -28,13 +28,13 @@ export async function mountLobbyAuth(root,games){
  const clearButton=()=>{googleBox.hidden=true;googleBox.replaceChildren();nonceExpires=0;};
  function render(user){
   current=user;clearButton();skip.hidden=true;logout.hidden=!user;
-  login.hidden=!!user;login.disabled=!configured;guest.hidden=!!user;
+  login.hidden=!!user||!configured;login.disabled=!configured;guest.hidden=!!user;
   const legacyAvailable=/^[a-f0-9]{64}$/.test(getStored(legacyKey,localStorage)||'');if(!user&&legacyAvailable&&configured){skip.hidden=false;skip.textContent='登入並使用新 UID';login.textContent='Google 登入（沿用舊 UID）'}else login.textContent='Google 登入';
   uid.hidden=!user;copy.hidden=!user;
   uid.textContent=user?'UID '+user.uid:'';
   if(user){showGames(true);setStatus('已登入 · '+user.nickname);return;}
   const chosen=getStored(guestKey,sessionStorage)==='yes';
-  showGames(true);setStatus(!configured?'Google 尚未設定':chosen?'訪客模式':'未登入');
+  showGames(true);setStatus(!configured?'訪客可多人探索':chosen?'訪客模式':'未登入');
  }
  async function beginLogin(){
   if(loading||!configured)return;
@@ -62,6 +62,6 @@ export async function mountLobbyAuth(root,games){
  copy.addEventListener('click',async()=>{if(!current)return;try{await navigator.clipboard.writeText(current.uid);setStatus('已複製 UID')}catch{setStatus('UID：'+current.uid)}});
  logout.addEventListener('click',async()=>{logout.disabled=true;try{await authApi('logout',{});window.google?.accounts?.id?.disableAutoSelect();putStored(guestKey,null,sessionStorage);render(null)}catch{setStatus('登出失敗，請稍後重試')}finally{logout.disabled=false}});
  try{currentConfig=await authStatus();configured=currentConfig.configured;render(currentConfig.user);}
- catch{configured=false;render(null);setStatus('目前連不上登入服務，仍可訪客遊玩');}
+ catch{configured=false;render(null);setStatus('登入暫不可用，仍可訪客遊玩');}
  actions.hidden=false;
 }

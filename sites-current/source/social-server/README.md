@@ -1,8 +1,6 @@
-# EverrichRPG account, social and flight API (v2.16)
+# EverrichRPG account, social and flight API (v2.17)
 
-The public Site allows guest single-player play. Google Identity Services is the
-optional account provider; all multiplayer API routes require a server-verified
-account session. Weather and health remain public. Character, inventory,
+The public Site allows device-local guest multiplayer in Airport RPG. Google Identity Services is an optional account provider, and remains mandatory for Knowledge races and leaderboard submissions. All multiplayer APIs require a server-verified identity. Weather and health remain public. Character, inventory,
 currency and quest saves remain browser-local; account UID is shared across
 devices. The server does not store Google email, name, OAuth access tokens, or
 refresh tokens.
@@ -21,7 +19,7 @@ refresh tokens.
    the Client Secret, password, or access token.
 4. Redeploy the current release after changing runtime variables. Verify
    `GET /api/auth/status` gives configured:true, then test a real Google login
-   with two distinct accounts. Without configuration, only guest play works.
+   with two distinct accounts. Without configuration, airport guest multiplayer and knowledge solo play work.
 
 Official integration:
 https://developers.google.com/identity/gsi/web/guides/verify-google-id-token
@@ -36,17 +34,16 @@ https://developers.google.com/identity/gsi/web/guides/verify-google-id-token
   if the verified legacy bearer matches an unclaimed record; the user may opt out.
 - POST /api/auth/logout: invalidates the opaque session and clears its cookie.
 - Cookie: HttpOnly, Secure, SameSite=Lax; only hashed session tokens are stored.
-- No old anonymous token can authenticate multiplayer. Public player identities
-  show game names and issued UID, not personal Google data.
+- POST /api/social/guest creates or restores an airport-only identity using a Secure, HttpOnly cookie and a hashed secret. A proven old unbound device token can re-enable its original UID; a Google-bound UID can never be accessed via the guest cookie. Public player identities expose game data, not Google personal data.
 
 ## Airport multiplayer
 
 - GET/POST /api/social/me reads/updates the authenticated player's profile.
 - /api/social/friends, invite, respond, remove and visit/:uid are authenticated.
 - /api/social/public-island/:uid exposes island title (not greeting) for known UID.
-- /api/social/presence, online, chat and signature require signed-in UID.
+- /api/social/presence, online, chat and signature require an active guest or Google UID.
 - Presence uses D1-backed HTTPS polling rather than WebSocket frame sync, with
-  idle backoff and rate limits. Guests never join presence or chat.
+  idle backoff and rate limits. Guests join automatically once their character is created. Guest ownership is browser-local; clearing cookies may lose access. Anonymous account creation and chat sending retain rate limits.
 
 ## Knowledge race
 
@@ -74,7 +71,7 @@ npm run build
 node scripts/build-sites-worker.mjs
 node --test social-server/site-integration.test.mjs
 ```
-Hosted Worker binds D1 as DB. Preserve migrations 0000 to 0005; do not edit or
+Hosted Worker binds D1 as DB. Preserve migrations 0000 to 0007; do not edit or
 delete already-applied migrations. The SQL fixture tests verify auth and two
 independent players, but do not substitute for a live Google-account check.
 

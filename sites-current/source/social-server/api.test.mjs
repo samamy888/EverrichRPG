@@ -6,7 +6,7 @@ import {handleSocial,presencePayload} from './api.mjs';
 import {seedAccount,testGoogleClientId,testSessionCookie} from './test-accounts.mjs';
 import {presenceRoomIds} from './presence-catalog.mjs';
 
-const schema=['0000_social','0001_presence','0002_player_signature','0003_chat','0004_google_auth'].map(id=>readFileSync(new URL('./drizzle/'+id+'.sql',import.meta.url),'utf8')).join('\n');
+const schema=['0000_social','0001_presence','0002_player_signature','0003_chat','0004_google_auth','0007_airport_guest'].map(id=>readFileSync(new URL('./drizzle/'+id+'.sql',import.meta.url),'utf8')).join('\n');
 const app='https://airport-rpg.example.test',backend='https://game-social.example.test';
 function setup(){
  const database=new DatabaseSync(':memory:');database.exec(schema);
@@ -306,4 +306,58 @@ test('chat separates same-scene and world history, validates authorship, and lim
  assert.deepEqual((await read(bob,'world','')).messages,[]);
  await say(alice,'world','','新訊息');
  assert.equal(database.prepare('SELECT count(*) AS n FROM social_chat').get().n,1);
+});
+
+test('airport guest identity restores old unbound UID and never authenticates a Google-bound UID',async()=>{
+ const {call,database,env}=setup();
+ const noGoogle={DB:env.DB,SOCIAL_ALLOWED_ORIGIN:app};
+ const legacy='c'.repeat(64),guestUid='ABCD2345EFGH';
+ const {createHash}=await import('node:crypto');
+ database.prepare('INSERT INTO social_players(uid,credential_hash,nickname,island_name) VALUES (?,?,?,?)')
+  .run(guestUid,createHash('sha256').update(legacy).digest('hex'),'原旅客','原島');
+ const provision=(data,headers={})=>call('/api/social/guest',{data,headers,configuration:noGoogle});
+ const restored=await provision({legacyToken:legacy});
+ assert.equal(restored.status,200);
+ const cookie=restored.headers.get('set-cookie');
+ assert.match(cookie,/^__Host-everrich_guest=[a-f0-9]{64}; Path=\/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax$/);
+ assert.equal((await restored.json()).player.uid,guestUid);
+ const requestHeaders={cookie:cookie.split(';')[0]};
+ assert.deepEqual((await (await call(me,{headers:requestHeaders,configuration:noGoogle})).json()).player,{uid:guestUid,nickname:'原旅客',islandName:'原島',greeting:''});
+ const first=await provision({},requestHeaders);
+ assert.equal((await first.json()).player.uid,guestUid);
+ assert.equal((await call('/api/social/guest',{data:{},origin:'https://untrusted.example',configuration:noGoogle})).status,403);
+ assert.equal((await call(me,{headers:{authorization:'Bearer '+legacy},configuration:noGoogle})).status,401);
+ // Google-bound accounts cannot be read or impersonated by legacy tokens.
+ database.prepare('INSERT INTO auth_accounts(google_sub,uid,created_at) VALUES (?,?,?)').run('google-linked',guestUid,Date.now());
+ assert.equal((await call(me,{headers:requestHeaders,configuration:noGoogle})).status,401);
+ const fresh=await provision({legacyToken:legacy});
+ assert.equal(fresh.status,201);assert.notEqual((await fresh.json()).player.uid,guestUid);
+ assert.equal(database.prepare('SELECT nickname FROM social_players WHERE uid=?').get(guestUid).nickname,'原旅客');
+});
+
+test('two guest browsers with Google unconfigured can see, chat, and befriend each other',async()=>{
+ const {call,database,env}=setup();
+ const config={DB:env.DB,SOCIAL_ALLOWED_ORIGIN:app};
+ const make=async nickname=>{
+  const provision=await call('/api/social/guest',{data:{},configuration:config});
+  assert.equal(provision.status,201);
+  const cookie=provision.headers.get('set-cookie').split(';')[0],{player}=await provision.json();
+  const send=(path,data,method)=>call(path,{data,method,headers:{cookie},configuration:config});
+  await send(me,{nickname});
+  return {player,cookie,send};
+ };
+ const A=await make('旅客甲'),B=await make('旅客乙');
+ assert.notEqual(A.player.uid,B.player.uid);
+ const room='t2hall',a=await (await A.send(presencePath,at(room,1))).json(),b=await (await B.send(presencePath,at(room,2))).json();
+ assert.ok(b.players.find(x=>x.id===a.self&&x.name==='旅客甲'));
+ const roster=await (await A.send('/api/social/online')).json();assert.equal(roster.total,2);
+ assert.equal((await A.send('/api/social/chat',{scope:'world',message:'全區你好'})).status,201);
+ assert.equal((await (await B.send('/api/social/chat?scope=world')).json()).messages.at(-1).text,'全區你好');
+ assert.equal((await B.send('/api/social/chat',{scope:'scene',room,message:'同區你好'})).status,201);
+ assert.equal((await (await A.send('/api/social/chat?scope=scene&room='+room)).json()).messages.at(-1).text,'同區你好');
+ assert.equal((await A.send('/api/social/invite',{uid:B.player.uid})).status,200);
+ assert.equal((await B.send('/api/social/respond',{uid:A.player.uid,accept:true})).status,200);
+ assert.equal((await A.send('/api/social/visit/'+B.player.uid)).status,200);
+ assert.equal(database.prepare('SELECT count(*) AS n FROM auth_accounts').get().n,0);
+ assert.equal((await A.send(presencePath,undefined,'DELETE')).status,200);
 });

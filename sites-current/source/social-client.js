@@ -3,7 +3,7 @@ export const validFriendUid=value=>/^[A-HJ-NP-Z2-9]{12}$/.test(value);
 const safeText=(value,max,fallback='')=>[...String(value??'').replace(/\p{C}/gu,'').trim()].slice(0,max).join('')||fallback;
 const profile=input=>({nickname:safeText(input.nickname,12,'旅人'),islandName:safeText(input.islandName,12,'初始之島'),greeting:safeText(input.greeting,40)});
 
-export function createSocialClient({request=(...args)=>fetch(...args),onUnauthorized=()=>{}}={}){
+export function createSocialClient({request=(...args)=>fetch(...args),onUnauthorized=()=>{},storage=()=>globalThis.localStorage}={}){
  let cached=null,operation=null,lastProfile=null;
  function reset(){cached=null;lastProfile=null;}
  async function api(path,payload,options={}){
@@ -29,10 +29,23 @@ export function createSocialClient({request=(...args)=>fetch(...args),onUnauthor
   if(!validFriendUid(data.player?.uid))throw new Error('storage_unavailable');
   cached=data.player;return cached;
  };
+ async function resolve(){
+  try{const next=await api('me');if(next.player?.uid!==cached?.uid)lastProfile=null;return adopt(next);}
+  catch(error){
+   if(error.status!==401)throw error;
+   let legacyToken=null;try{legacyToken=storage()?.getItem('everrich-rpg-social-token-v1');}catch{}
+   const data=await api('guest',/^[a-f0-9]{64}$/.test(legacyToken||'')?{legacyToken}:{});
+   return adopt(data);
+  }
+ }
+ async function refresh(){
+  if(operation)return operation;
+  operation=resolve().finally(()=>{operation=null;});return operation;
+ }
  async function provision(){
   if(cached)return cached;
   if(operation)return operation;
-  operation=api('me').then(adopt).finally(()=>{operation=null;});
+  operation=resolve().finally(()=>{operation=null;});
   return operation;
  }
  async function sync(input){
@@ -48,7 +61,7 @@ export function createSocialClient({request=(...args)=>fetch(...args),onUnauthor
   if(path==='visit')return api('visit/'+normalized);
   return api(path,accept===undefined?{uid:normalized}:{uid:normalized,accept});
  }
- return {provision,sync,reset,async refresh(){const next=await api('me');if(next.player?.uid!==cached?.uid)lastProfile=null;return adopt(next);},onlineRoster:()=>api('online',undefined,{signal:AbortSignal.timeout(6500)}),presence:data=>api('presence',data,{signal:AbortSignal.timeout(6500),keepalive:data.background===true}),
+ return {provision,sync,reset,refresh,onlineRoster:()=>api('online',undefined,{signal:AbortSignal.timeout(6500)}),presence:data=>api('presence',data,{signal:AbortSignal.timeout(6500),keepalive:data.background===true}),
   chatHistory:(scope,room)=>api('chat?'+new URLSearchParams({scope,...(scope==='scene'?{room}:{})}),undefined,{signal:AbortSignal.timeout(6500)}),
   postChat:(scope,room,message)=>api('chat',{scope,room,message},{signal:AbortSignal.timeout(6500)}),
   playerCard:avatar=>api('presence/profile/'+encodeURIComponent(avatar),undefined,{signal:AbortSignal.timeout(6500)}),

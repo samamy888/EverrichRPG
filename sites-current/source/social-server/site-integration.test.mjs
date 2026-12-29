@@ -13,7 +13,7 @@ const app='https://airport-rpg.wenhui.chatgpt.site';
 test('built release serves the game and only approved browser identities can visit each other', {skip:!workerSource},async()=>{
  const {default:worker}=await import('data:text/javascript;base64,'+workerSource.toString('base64'));
  const db=new DatabaseSync(':memory:');
- for(const migration of ['0000_social.sql','0001_presence.sql','0002_player_signature.sql','0003_chat.sql','0004_google_auth.sql','0005_flight_rooms.sql','0006_flight_leaderboard.sql'])db.exec(readFileSync(new URL('./drizzle/'+migration,import.meta.url),'utf8'));
+ for(const migration of ['0000_social.sql','0001_presence.sql','0002_player_signature.sql','0003_chat.sql','0004_google_auth.sql','0005_flight_rooms.sql','0006_flight_leaderboard.sql','0007_airport_guest.sql'])db.exec(readFileSync(new URL('./drizzle/'+migration,import.meta.url),'utf8'));
  const DB={prepare(sql){return {bind(...args){const q=db.prepare(sql);return {
   async first(){return q.get(...args)??null;},
   async all(){return {results:q.all(...args)};},
@@ -25,23 +25,23 @@ test('built release serves the game and only approved browser identities can vis
   return worker.fetch(new Request(app+route,{...opts,headers:h}),{DB,GOOGLE_CLIENT_ID:testGoogleClientId});
  };
  const home=await (await from('/')).text();
- assert.match(home,/知識庫 RPG/);assert.match(home,/airport.html/);assert.match(home,/canvas id="runwayCover"/);assert.equal((await from('/portal/lobby-cover.mjs?v=216')).status,200);assert.match((await from('/portal/airport-cover.webp')).headers.get('content-type'),/image\/webp/);assert.equal((await from('/knowledge.html')).status,200);
- const knowledgeHtml=await (await from('/knowledge.html')).text();assert.match(knowledgeHtml,/flight\.mjs\?v=216/);
- const script=await from('/portal/flight.mjs?v=216');assert.equal(script.status,200);assert.match(script.headers.get('cache-control'),/immutable/);assert.match(await script.text(),/movementKey/);
+ assert.match(home,/知識庫 RPG/);assert.match(home,/airport.html/);assert.match(home,/canvas id="runwayCover"/);assert.equal((await from('/portal/lobby-cover.mjs?v=217')).status,200);assert.match((await from('/portal/airport-cover.webp')).headers.get('content-type'),/image\/webp/);assert.equal((await from('/knowledge.html')).status,200);
+ const knowledgeHtml=await (await from('/knowledge.html')).text();assert.match(knowledgeHtml,/flight\.mjs\?v=217/);
+ const script=await from('/portal/flight.mjs?v=217');assert.equal(script.status,200);assert.match(script.headers.get('cache-control'),/immutable/);assert.match(await script.text(),/movementKey/);
  assert.match((await from('/portal/flight.mjs')).headers.get('cache-control'),/no-cache/);
  assert.match((await from('/portal/flight.mjs?v=213')).headers.get('cache-control'),/no-cache/);
- assert.match((await from('/portal/flight.mjs?v=216&other=1')).headers.get('cache-control'),/no-cache/);
+ assert.match((await from('/portal/flight.mjs?v=217&other=1')).headers.get('cache-control'),/no-cache/);
  assert.match((await from('/')).headers.get('cache-control'),/no-cache/);
  assert.match((await from('/api/auth/status')).headers.get('cache-control'),/no-store/);
- const warmup=await from('/portal/warmup-manifest.json?v=216');
+ const warmup=await from('/portal/warmup-manifest.json?v=217');
  assert.equal(warmup.status,200);assert.match(warmup.headers.get('cache-control'),/immutable/);
- const preload=await warmup.json();assert.equal(preload.revision,'216');assert.equal(preload.airportCore.length,2);assert.equal(preload.knowledgeCore.length,11);
+ const preload=await warmup.json();assert.equal(preload.revision,'217');assert.equal(preload.airportCore.length,2);assert.equal(preload.knowledgeCore.length,11);
  for(const path of [...preload.airportCore,...preload.knowledgeCore]){const asset=await from(path);assert.equal(asset.status,200,path);assert.match(asset.headers.get('cache-control'),/immutable/);}
 
  assert.ok(!preload.knowledgeCore.some(p=>p.includes('flight-gpu')));
- const gpu=await from('/portal/flight-gpu.mjs?v=216');assert.equal(gpu.status,200);assert.match(gpu.headers.get('content-type'),/javascript/);assert.match(gpu.headers.get('cache-control'),/immutable/);
- const motion=await from('/portal/runway-motion.mjs?v=216');assert.equal(motion.status,200);assert.match(await motion.text(),/KeyW/);
- const scene=await from('/portal/runway-scene.mjs?v=216');assert.equal(scene.status,200);assert.match(await scene.text(),/drawRunway3D/);
+ const gpu=await from('/portal/flight-gpu.mjs?v=217');assert.equal(gpu.status,200);assert.match(gpu.headers.get('content-type'),/javascript/);assert.match(gpu.headers.get('cache-control'),/immutable/);
+ const motion=await from('/portal/runway-motion.mjs?v=217');assert.equal(motion.status,200);assert.match(await motion.text(),/KeyW/);
+ const scene=await from('/portal/runway-scene.mjs?v=217');assert.equal(scene.status,200);assert.match(await scene.text(),/drawRunway3D/);
  const html=await (await from('/airport.html')).text();
  assert.ok(html.includes(readFileSync(new URL('../airport.html',import.meta.url),'utf8').match(/v[0-9]+\.[0-9]+/)[0]));assert.match(html,/weatherLabel/);
  const path=html.match(/src="\.\/(assets\/[^"]+\.js)"/)[1];
@@ -131,4 +131,39 @@ test('built release serves the game and only approved browser identities can vis
  await new Promise(resolve=>setTimeout(resolve,Math.max(0,started.room.startAt-Date.now())+30));
  for(let index=0;index<questions.length;index++)await Promise.all([flightApi(aStore,'answer',{roomId,index,choice:questions[index].answer}),flightApi(bStore,'answer',{roomId,index,choice:questions[index].answer})]);
  const finished=await flightApi(bStore,'room/'+roomId);assert.equal(finished.room.phase,'finished');assert.equal(finished.room.self.speed,356);assert.equal(finished.room.peer.correct,8);
+});
+
+test('built Worker creates two isolated airport guest clients without Google; knowledge multiplayer is still protected',{skip:!workerSource},async()=>{
+ const {default:worker}=await import('data:text/javascript;base64,'+workerSource.toString('base64'));
+ const db=new DatabaseSync(':memory:');
+ for(const migration of ['0000_social.sql','0001_presence.sql','0002_player_signature.sql','0003_chat.sql','0004_google_auth.sql','0005_flight_rooms.sql','0006_flight_leaderboard.sql','0007_airport_guest.sql'])db.exec(readFileSync(new URL('./drizzle/'+migration,import.meta.url),'utf8'));
+ const DB={prepare(sql){return {bind(...args){const q=db.prepare(sql);return {async first(){return q.get(...args)??null;},async all(){return {results:q.all(...args)};},async run(){return {meta:q.run(...args)};}};}};}};
+ const make=()=>{
+  let cookie=null,creates=0;
+  const request=async(route,opts={})=>{
+   const h=new Headers(opts.headers);
+   if(['POST','DELETE'].includes(opts.method))h.set('origin',app);
+   if(cookie)h.set('cookie',cookie);
+   const r=await worker.fetch(new Request(app+route,{...opts,headers:h}),{DB});
+   if(r.headers.has('set-cookie')){cookie=r.headers.get('set-cookie').split(';')[0];creates++;}
+   return r;
+  };
+  return {request,client:createSocialClient({request}),count:()=>creates};
+ };
+ const A=make(),B=make();
+ const [a,aAgain]=await Promise.all([A.client.refresh(),A.client.refresh()]);
+ assert.equal(a.uid,aAgain.uid);assert.equal(A.count(),1);
+ const b=await B.client.refresh();assert.notEqual(a.uid,b.uid);
+ assert.equal((await A.client.refresh()).uid,a.uid);assert.equal(A.count(),1);
+ await A.client.sync({nickname:'訪客甲',islandName:'甲島'});await B.client.sync({nickname:'訪客乙'});
+ const frame={room:'t2hall',x:1,y:0,z:1,yaw:0,moving:false,look:'male',wear:[]};
+ const aFrame=await A.client.presence(frame),bFrame=await B.client.presence({...frame,x:2});
+ assert.equal(bFrame.players[0].id,aFrame.self);
+ assert.equal((await A.client.onlineRoster()).total,2);
+ await B.client.postChat('world',frame.room,'測試訪客聊天');
+ assert.equal((await A.client.chatHistory('world',frame.room)).messages.at(-1).text,'測試訪客聊天');
+ assert.equal((await A.request('/api/flight/rooms')).status,401);
+ assert.equal((await A.request('/api/flight/leaderboard/start',{method:'POST',headers:{'content-type':'application/json'},body:'{"topic":"security"}'})).status,401);
+ assert.deepEqual(await (await A.request('/api/auth/status')).json(),{configured:false,clientId:null,user:null});
+ assert.ok(db.prepare('SELECT count(*) AS n FROM auth_accounts').get().n===0);
 });
