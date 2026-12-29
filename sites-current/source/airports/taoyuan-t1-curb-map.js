@@ -3,6 +3,8 @@ import {t1Curb,t1CurbBounds,t1CurbTaxi} from './taoyuan-t1-curb.js';
 import {svgSpaceRect} from '../engine/terminal-space.js';
 import {t1Banks,t1Boarding,t1Hall,t1HallSpace} from './taoyuan-t1-hall.js';
 const unit=(value,min,max)=>Number.isFinite(value)?Math.min(1,Math.max(0,(value-min)/(max-min))):.5;
+const curbProject=(x,z)=>({x:335+unit(z,t1CurbBounds.minZ,t1CurbBounds.maxZ)*42,y:250-unit(x,t1CurbBounds.minX,t1CurbBounds.maxX)*102});
+export const t1CurbPlanPosition=(zone,position)=>zone===t1HallSpace.id?t1HallSpace.project(position?.x,position?.z):curbProject(position?.x,position?.z);
 export function drawT1CurbPlan(doc,{current,position}={}){
  const el=(tag,attrs,copy)=>{
   const n=doc.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -17,7 +19,6 @@ export function drawT1CurbPlan(doc,{current,position}={}){
  const proj=t1HallSpace.project;
  const a=proj(t1Hall.bounds.minX,t1Hall.bounds.minZ),b=proj(t1Hall.bounds.maxX,t1Hall.bounds.maxZ);
  const outline=(l,t,r,d)=>'M'+(l+10)+' '+t+'H'+(r-10)+'L'+r+' '+(t+10)+'V'+(d-10)+'L'+(r-10)+' '+d+'H'+(l+10)+'L'+l+' '+(d-10)+'V'+(t+10)+'Z';
- const curbProject=(x,z)=>({x:335+unit(z,t1CurbBounds.minZ,t1CurbBounds.maxZ)*42,y:250-unit(x,t1CurbBounds.minX,t1CurbBounds.maxX)*102});
  rect(0,0,420,395,'tpe3f-paper',0);
  txt(210,22,'第一航廈 1F · 北 ↑','tpe3f-band');
  tpePlanGrid(svg,el,'tpe-t1-curb-grid',420,395);

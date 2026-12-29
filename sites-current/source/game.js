@@ -105,7 +105,7 @@ import {islandBounds,t2Islands} from './t2-photo-architecture.js';
 import { atriumUpper, atriumFurnishings, photoAtriumFurnishings, buildAtrium, isAtrium } from './atrium.js';
 import {publicEscalatorRide,publicEscalatorPose} from './engine/escalator-motion.js';
 import {upLane,riderPose,escalatorBlocked,escalatorFootprint,atriumBoardingLane,crossesAtriumBoarding,atriumBoardingSteer} from './escalators.js';
-import {renderTpeFloorplan} from './airports/taoyuan-floorplan.js';
+import {renderTpeFloorplan,tpeMapAxes} from './airports/taoyuan-floorplan.js';
 import {renderKhhFloorplan} from './airports/kaohsiung-floorplan.js';
 import { dressTerminal } from './terminal-dress.js';
 import { installArt } from './art-direction.js';
@@ -887,8 +887,8 @@ function start(zone,portal=false,walkArrival=null){
   nearby=null;npcFocusRing.update(null,t);mrtFocusRing.update(null,t);ui.prompt.hidden=true;ui.act.disabled=true;cd=0;hud();
   northMapStart=null;
   if(isNorth(zone)) updateNorthMap();
-  else if(room)mini.setZone(room.bounds,activePoints(zone),room.blocks??[],placeTitle(zone),room.belts);
-  else mini.setZone(region(zone),activePoints(zone),[...extensionBlocks(zone),...(isA(zone)?[...aRailBlocks,...aSeatBlocks]:isB(zone)?bBlocks:zone==='t2hall'?tpeHallBlocks:zone==='t1hall'?t1HallBlocks:zone==='atrium'?[...blockedAreas(zone),escalatorFootprint,...(refined?atriumObjects:[]),...(photoT2?[centralRetailIsland]:[])]:zone==='terminal'&&photoT2?[...blockedAreas(zone),t2RetailIsland]:zone==='gateWalk'&&beautyArt?[...blockedAreas(zone),...(t2WingSpace[zone]?.blocks??[]),...(c5Street?c5StreetBlocks:beautyBlocks)]:zone==='dPier'&&fullArt?[...dFurniture,...t2WingSpace.dPier.blocks]:blockedAreas(zone))],placeTitle(zone),[...(isB(zone)?[belt]:zone==='dPier'&&fullArt?[dBelt]:[]),...extensionBelts(zone)],zone==='dPier'?1:wingIds.includes(zone)?-1:0);
+  else if(room)mini.setZone(room.bounds,activePoints(zone),room.blocks??[],placeTitle(zone),room.belts,tpeMapAxes(zone,room.bounds));
+  else mini.setZone(region(zone),activePoints(zone),[...extensionBlocks(zone),...(isA(zone)?[...aRailBlocks,...aSeatBlocks]:isB(zone)?bBlocks:zone==='t2hall'?tpeHallBlocks:zone==='t1hall'?t1HallBlocks:zone==='atrium'?[...blockedAreas(zone),escalatorFootprint,...(refined?atriumObjects:[]),...(photoT2?[centralRetailIsland]:[])]:zone==='terminal'&&photoT2?[...blockedAreas(zone),t2RetailIsland]:zone==='gateWalk'&&beautyArt?[...blockedAreas(zone),...(t2WingSpace[zone]?.blocks??[]),...(c5Street?c5StreetBlocks:beautyBlocks)]:zone==='dPier'&&fullArt?[...dFurniture,...t2WingSpace.dPier.blocks]:blockedAreas(zone))],placeTitle(zone),[...(isB(zone)?[belt]:zone==='dPier'&&fullArt?[dBelt]:[]),...extensionBelts(zone)],tpeMapAxes(zone,region(zone)));
   const northSeats=isNorth(zone)?northGates.flatMap(b=>[-13.2,-9.30,10.4,14.4].flatMap(dx=>[-11.8,-8.9].flatMap(z=>Array.from({length:4},(_,i)=>({x:b.x+dx+i*.63,z,y:.535,yaw:0}))))):[];
   seatFixtures=buildSeatFixtures(T,stage,region(zone),(x,z)=>moveBlocked(zone,x,z),northSeats);
   batchStaticFloors(T,stage);
@@ -1346,7 +1346,7 @@ function openMap(){
   ui.dialog.setAttribute('aria-labelledby','khhMapHeading');
   ui.dialog.setAttribute('aria-describedby','khhMapLocation');
  }else{
-  ui.actions.before(renderTpeFloorplan(document,{current:mode,title:placeTitle,position:playerPos,bounds:region(mode),onZoomOut:openAirportNetwork,onTravel:jumpWithinMap,travelStatus:mapJumpStatus,overview:{forestKnown:state.visited||state.earned}}));
+  ui.actions.before(renderTpeFloorplan(document,{current:mode,title:placeTitle,position:playerPos,bounds:region(mode),yaw:player.rotation.y,onZoomOut:openAirportNetwork,onTravel:jumpWithinMap,travelStatus:mapJumpStatus,overview:{forestKnown:state.visited||state.earned}}));
   ui.dialog.setAttribute('aria-labelledby','terminalMapHeading');
   ui.dialog.setAttribute('aria-describedby','terminalMapLocation');
  }

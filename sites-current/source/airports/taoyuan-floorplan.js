@@ -1,5 +1,4 @@
 import {galleryEntries,galleryShape} from './taoyuan-junction-gallery.js';
-import {drawTpeDualPlan,dualPlanIds} from './taoyuan-dual-plan.js';
 import {wingExtensions} from './taoyuan-long-wings.js';
 import {attachMapViewport} from '../engine/map-viewport.js';
 import {centralBounds,centralRetailPoints,centralWingDoors,canonicalTpeZone,retailOffset} from './taoyuan-central-layout.js';
@@ -10,7 +9,11 @@ import {drawT1PublicLevel,t1PublicByFloor} from './taoyuan-t1-public-map.js';
 import {tpeSpatialArea,tpePlanGrid} from './taoyuan-spatial-map.js';
 import {tpeA12,tpeA13} from './taoyuan-transport.js';
 import {t1Curb} from './taoyuan-t1-curb.js';
-import {drawT1CurbPlan} from './taoyuan-t1-curb-map.js';
+import {drawT1CurbPlan,t1CurbPlanPosition} from './taoyuan-t1-curb-map.js';
+import {t1ArrivalSpaces} from './t1-arrival-space.js';
+import {t2ArrivalSpaces} from './taoyuan-arrivals.js';
+import {taoyuanT1PublicSpaces} from './taoyuan-t1-public-levels.js';
+import {taoyuanT2PublicSpaces} from './taoyuan-public-upper.js';
 import {t1Arrival,t1Bag,t1Meet} from './taoyuan-journey.js';
 import {t1Control} from './tpe-t1-journey.js';
 import {tpeCheckpoint} from './taoyuan-journey.js';
@@ -19,7 +22,7 @@ import {tpePublicDining,tpeNorthDeck,tpeSouthDeck} from './taoyuan-public-upper.
 import {hallBanks,tpeHallSecurityDoors} from '../tpe-hall-layout.js';
 import {tpeCheckpointBounds,tpeCheckpointEntries,tpeCheckpointRows} from './taoyuan-checkpoint-layout.js';
 import {curb,curbPlanPosition} from '../curb-layout.js';
-import {drawTpeT1Plan} from './taoyuan-t1-plan.js';
+import {drawTpeT1Plan,tpeT1Position} from './taoyuan-t1-plan.js';
 import {drawTpeOtherLevel} from './taoyuan-other-levels.js';
 const NS='http://www.w3.org/2000/svg';
 const sections=Object.freeze({
@@ -163,7 +166,62 @@ function drawNorth(doc,{current,position,bounds}){
  }
  return svg;
 }
-export function renderTpeFloorplan(doc,{current,title,position,bounds,onZoomOut,onTravel,travelStatus,overview={}}){
+// The live terminal dialog and generated review page use the same floor dispatcher.
+// Historical combined diagrams remain review-only; no fourth tab or duplicate rendering path.
+export function drawTpeTerminalLevel(doc,terminal,floor,options={}){
+ const opts={...options,level:floor};
+ if(terminal==='T1'){
+  if(t1PublicByFloor[floor])return drawT1PublicLevel(doc,opts);
+  if(floor==='claim'||floor==='2F')return drawT1ArrivalLevel(doc,{...opts,level:floor==='claim'?'1F':'2F'});
+  return floor==='1F'?drawT1CurbPlan(doc,opts):drawTpeT1Plan(doc,opts);
+ }
+ if(terminal==='T3')return drawNorth(doc,opts);
+ if(t2PublicByFloor[floor])return drawT2PublicLevel(doc,opts);
+ if(floor==='3F')return drawTpe3fPlan(doc,opts);
+ if(floor==='secret'){
+  const node=doc.createElement('p');node.className='tpe-secret-note';
+  node.textContent=options.current==='forest'?'你在霧林秘境。返程請走入口的拱門。':'霧林秘境從二航免稅街的鏡子進入。';return node;
+ }
+ return drawTpeOtherLevel(doc,opts);
+}
+
+const sharedSpaces={...t1ArrivalSpaces,...t2ArrivalSpaces,...taoyuanT1PublicSpaces,...taoyuanT2PublicSpaces};
+export function projectTpePosition(zone,position,bounds){
+ const space=sharedSpaces[zone];
+ if(space)return space.project(position?.x,position?.z);
+ if(zone==='t1hall'||zone===t1Curb)return t1CurbPlanPosition(zone,position);
+ if(usesTpeT1PlanLocal(zone))return tpeT1Position(zone,position,bounds);
+ return tpe3fPosition(zone,position,bounds);
+}
+const usesTpeT1PlanLocal=zone=>[t1Control,'t1a','t1gates',tpeA12].includes(zone);
+// Derive the actual arrow from the exact projection rather than hand-coded wing rotation.
+export function tpeHeadingVector(zone,position,yaw,bounds){
+ if(!Number.isFinite(yaw)||!position||!Number.isFinite(position.x)||!Number.isFinite(position.z))return null;
+ const a=projectTpePosition(zone,{x:position.x-Math.sin(yaw)*.15,z:position.z-Math.cos(yaw)*.15},bounds);
+ const b=projectTpePosition(zone,{x:position.x+Math.sin(yaw)*.15,z:position.z+Math.cos(yaw)*.15},bounds);
+ if(!a||!b)return null;
+ const dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy);return n>.00001?{x:dx/n,y:dy/n}:null;
+}
+// Signed axis basis (including reflected maps) for the compact minimap.
+export function tpeMapAxes(zone,bounds){
+ if(!bounds)return 0;
+ const p={x:(bounds.minX+bounds.maxX)/2,z:(bounds.minZ+bounds.maxZ)/2};
+ const x=tpeHeadingVector(zone,p,Math.PI/2,bounds),z=tpeHeadingVector(zone,p,0,bounds);
+ if(!x||!z)return 0;
+ const axes={xx:Math.round(x.x),xz:Math.round(z.x),zx:Math.round(x.y),zz:Math.round(z.y)};
+ if(Math.abs(axes.xx*axes.zz-axes.xz*axes.zx)!==1)return 0;
+ return axes.xx===1&&axes.zz===1?0:axes;
+}
+function addHeading(doc,drawing,current,position,bounds,yaw){
+ const marker=drawing.querySelector?.('[data-player-marker="true"]'),v=tpeHeadingVector(current,position,yaw,bounds);
+ if(!marker||!v)return;
+ const x=Number(marker.getAttribute('cx')),y=Number(marker.getAttribute('cy'));
+ if(!Number.isFinite(x)||!Number.isFinite(y))return;
+ const arrow=doc.createElementNS(NS,'path');
+ arrow.setAttribute('d',`M${x+v.x*13} ${y+v.y*13}L${x-v.y*4+v.x*7} ${y+v.x*4+v.y*7}L${x+v.y*4+v.x*7} ${y-v.x*4+v.y*7}Z`);
+ arrow.setAttribute('class','tpe3f-heading-arrow');arrow.setAttribute('aria-hidden','true');arrow.setAttribute('pointer-events','none');drawing.append(arrow);
+}
+export function renderTpeFloorplan(doc,{current,title,position,bounds,yaw,onZoomOut,onTravel,travelStatus,overview={}}){
  const el=(tag,cls,txt)=>{const n=doc.createElement(tag);n.className=cls;if(txt)n.textContent=txt;return n;};
  const shell=el('div','airport-map compact-terminal-map tpe-floor-map');
  const level=el('div','wm-level khhm-compact-header'),identity=el('div','terminal-map-identity');
@@ -177,11 +235,11 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,onZoomOut,
  const floors=el('div','tpe-level-tabs');floors.setAttribute('role','group');floors.setAttribute('aria-label','選擇樓層');
  const chart=el('div','tpe3f-chart');
  const locations=terminalPlanFor(current),remembered={T1:'1F',T2:'3F',T3:'3F',[locations.terminal]:locations.floor},terminalButtons=new Map();
- let activeTerminal=['dPier','gateWalk','t1a','t1gates'].includes(current)?'dual':locations.terminal;
+ let activeTerminal=locations.terminal;
  const browse=(focusFloor=false)=>{
   for(const [key,b] of terminalButtons)b.setAttribute('aria-pressed',String(key===activeTerminal));
-  const floor=activeTerminal==='dual'?'3F':remembered[activeTerminal];
-  const levels=activeTerminal==='dual'?[['3F','3F 雙航廈']]:activeTerminal==='T2'&&(overview.forestKnown||current==='forest')?[...floorGroups.T2,['secret','秘境']]:floorGroups[activeTerminal];
+  const floor=remembered[activeTerminal];
+  const levels=activeTerminal==='T2'&&(overview.forestKnown||current==='forest')?[...floorGroups.T2,['secret','秘境']]:floorGroups[activeTerminal];
   floors.replaceChildren(...levels.map(([key,label])=>{
    const b=el('button','khhm-tab',label); b.type='button';
    b.setAttribute('data-level',key);b.setAttribute('aria-pressed',String(key===floor));
@@ -189,22 +247,14 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,onZoomOut,
    return b;
   }));
   const opts={current,position,bounds,forestKnown:overview.forestKnown,level:floor};
-  let drawing;
-  if(activeTerminal==='dual')drawing=drawTpeDualPlan(doc,opts);
-  else if(activeTerminal==='T1'&&t1PublicByFloor[floor])drawing=drawT1PublicLevel(doc,opts);
-  else if(activeTerminal==='T1'&&(floor==='claim'||floor==='2F'))drawing=drawT1ArrivalLevel(doc,{...opts,level:floor==='claim'?'1F':'2F'});
-  else if(activeTerminal==='T1')drawing=floor==='1F'?drawT1CurbPlan(doc,opts):drawTpeT1Plan(doc,opts);
-  else if(activeTerminal==='T3')drawing=drawNorth(doc,opts);
-  else if(t2PublicByFloor[floor])drawing=drawT2PublicLevel(doc,opts);
-  else if(floor==='3F')drawing=drawTpe3fPlan(doc,opts);
-  else if(floor==='secret')drawing=el('p','tpe-secret-note',current==='forest'?'你在霧林秘境。返程請走入口的拱門。':'霧林秘境從二航免稅街的鏡子進入。');
-  else drawing=drawTpeOtherLevel(doc,opts);
+  const drawing=drawTpeTerminalLevel(doc,activeTerminal,floor,opts);
+  if(activeTerminal===locations.terminal&&floor===locations.floor)addHeading(doc,drawing,current,position,bounds,yaw);
   chart.mapViewportCleanup?.();
   chart.replaceChildren(drawing);
-  chart.setAttribute('data-overview',String((activeTerminal==='T1'||activeTerminal==='T2'||activeTerminal==='dual')&&floor==='3F'));
+  chart.setAttribute('data-overview',String((activeTerminal==='T1'||activeTerminal==='T2')&&floor==='3F'));
   attachMapViewport(chart,drawing,doc);
   if(onTravel){
-   const ids=activeTerminal==='dual'?dualPlanIds:activeTerminal==='T1'?(t1PublicByFloor[floor]?[t1PublicByFloor[floor]]:floor==='claim'?[t1Bag,t1Meet]:floor==='2F'?[t1Arrival]:floor==='1F'?[t1Curb,'t1hall']:floor==='A12'?[tpeA12]:[t1Control,'t1a','t1gates']):activeTerminal==='T3'?['north']:
+   const ids=activeTerminal==='T1'?(t1PublicByFloor[floor]?[t1PublicByFloor[floor]]:floor==='claim'?[t1Bag,t1Meet]:floor==='2F'?[t1Arrival]:floor==='1F'?[t1Curb,'t1hall']:floor==='A12'?[tpeA12]:[t1Control,'t1a','t1gates']):activeTerminal==='T3'?['north']:
     (t2PublicByFloor[floor]?t2PublicMapAreas(floor):({'1F':['tpe-baggage-1f','tpe-meet-1f'],'2F':['tpe-arrival-2f'],'3F':Object.keys(sections)})[floor]??[]);
    if(ids.length)drawing.setAttribute('role','group');
    for(const id of ids){
@@ -219,7 +269,7 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,onZoomOut,
   }
   if(focusFloor)floors.querySelector?.('[aria-pressed="true"]')?.focus?.({preventScroll:true});
  };
- for(const [id,label] of [['T1','一航'],['T2','二航'],['T3','三航北廊'],['dual','雙航廈']]){
+ for(const [id,label] of [['T1','一航'],['T2','二航'],['T3','三航北廊']]){
   const b=el('button','khhm-tab',label);b.type='button';
   b.setAttribute('data-terminal',id);b.addEventListener('click',()=>{activeTerminal=id;browse();});terminals.append(b);terminalButtons.set(id,b);
  }

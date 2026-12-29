@@ -102,3 +102,13 @@ test('merged Taoyuan central shops and rotated local wings retain labels and cor
  mini.setZone(centralBounds,centralRetailPoints,[],'中央免稅中庭');
  assert.deepEqual(names(),['二航精品櫃','香氛・雨後森林']);
 });
+
+test('reflected terminal floor axes align compact map position, heading and walkway arrows',()=>{
+ const layout=el('g'),player=el('g'),svg=el('svg'),button=el('button');button.classList={toggle(){}};button.querySelector=()=>svg;
+ const mini=createMinimap({querySelector:id=>({'#miniMap':button,'#miniLayout':layout,'#miniPlayer':player})[id],createElementNS:(_,tag)=>el(tag)});
+ const b={minX:-8,maxX:8,minZ:-12,maxZ:12};
+ mini.setZone(b,[],[],'入境走廊',null,{xx:1,xz:0,zx:0,zz:-1});
+ mini.move({x:0,z:4},0);
+ const [x,y]=mapProjection(b).point(0,-4);
+ assert.match(player.attrs.transform,new RegExp(`translate\\(${x} ${y}\\) rotate\\(0\\)`));
+});

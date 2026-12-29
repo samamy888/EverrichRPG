@@ -3,7 +3,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {drawTpeT1Plan} from '../airports/taoyuan-t1-plan.js';
 import {drawT1ArrivalLevel} from '../airports/t1-arrival-map.js';
 import {drawTpeOtherLevel} from '../airports/taoyuan-other-levels.js';
-import {drawTpe3fPlan} from '../airports/taoyuan-floorplan.js';
+import {drawTpeTerminalLevel} from '../airports/taoyuan-floorplan.js';
 import {drawT1PublicLevel} from '../airports/taoyuan-t1-public-map.js';
 import {drawT2PublicLevel} from '../airports/taoyuan-t2-public-map.js';
 import {renderKhhFloorplan} from '../airports/kaohsiung-floorplan.js';
@@ -19,7 +19,7 @@ function xml(n){
  return '<'+n.tag+Object.entries(attrs).map(([k,v])=>' '+k+'="'+esc(v)+'"').join('')+'>'+esc(n.textContent??'')+n.children.map(xml).join('')+'</'+n.tag+'>';
 }
 function find(n,p){return p(n)?n:n.children.map(c=>find(c,p)).find(Boolean);}
-const tpe=drawTpe3fPlan(doc,{current:'plaza'});
+const tpe=drawTpeTerminalLevel(doc,'T2','3F',{current:'plaza'});
 const khh=find(renderKhhFloorplan(doc,{current:'khh-curb',airsideReady:true}),n=>n.tag==='svg');
 const css=await readFile(new URL('../style.css',import.meta.url),'utf8');
 const style=css+`
@@ -43,17 +43,7 @@ await writeFile(new URL('../dist/terminal-map-comparison.html',import.meta.url),
 const tile=(label,drawing)=>`<figure class="review-card"><figcaption>${esc(label)}</figcaption>${xml(drawing)}</figure>`;
 const other=(level,current)=>drawTpeOtherLevel(doc,{current,level});
 const maps=[
- tile('3F 雙航廈連通',drawTpeDualPlan(doc)),
- ...['B2','B1','4F'].map(level=>tile('一航 · '+level,drawT1PublicLevel(doc,{level}))),
- tile('一航 · 3F 出境',drawTpeT1Plan(doc,{current:'t1hall'})),
- tile('一航 · 2F 入境走廊',drawT1ArrivalLevel(doc,{level:'2F'})),
- tile('一航 · 1F 行李與接機',drawT1ArrivalLevel(doc,{level:'1F'})),
- tile('二航 · 3F 出境',tpe),
- tile('二航 · 2F 入境走廊',other('2F','tpe-arrival-2f')),
- tile('二航 · 1F 行李與接機',other('1F','tpe-meet-1f')),
- ...['B2','B1'].map(level=>tile('二航 · '+level,drawT2PublicLevel(doc,{level}))),
- tile('二航 · 4F 中庭上層、公共餐飲與空中花園',drawT2PublicLevel(doc,{level:'4F'})),
- tile('二航 · 5F 觀景台',other('5F','observation')),
+ ...[['T1','一航',['B2','B1','1F','claim','2F','3F','4F']],['T2','二航',['B2','B1','1F','2F','3F','4F','5F']]].flatMap(([terminal,name,floors])=>floors.map(floor=>tile(name+' · '+(floor==='claim'?'1F 行李與接機':floor),drawTpeTerminalLevel(doc,terminal,floor)))),
 ].join('');
 const baseline=await readFile(new URL('../docs/reference-v224-dual.svg',import.meta.url),'utf8');
 const gateBaseline=await readFile(new URL('../docs/reference-v225-dual.svg',import.meta.url),'utf8');
@@ -68,7 +58,7 @@ const refRoot='https://github.com/samamy888/EverrichRPG/blob/codex/taoyuan-map-h
 const publicComparisons=await Promise.all([['T1',['B2','B1','4F'],drawT1PublicLevel],['T2',['B2','B1','4F','5F'],drawT2PublicLevel]].flatMap(([terminal,levels,draw])=>levels.map(async level=>{
  const prior=await readFile(new URL('../docs/reference-v229-'+terminal.toLowerCase()+'-'+level.toLowerCase()+'.svg',import.meta.url),'utf8');
  const name=terminal==='T1'?'一航':'二航',ref=terminal+'-'+level;
- return '<h3>'+name+' '+level+'</h3><div class="review-grid three"><figure class="review-card"><figcaption>官方來源</figcaption><div class="reference-link"><a href="'+refRoot+ref+'.jpg" target="_blank" rel="noopener">查看原始放大圖</a><a href="'+refRoot+ref+'-wide.jpg" target="_blank" rel="noopener">查看官方全景</a><small>不打包官圖；連結僅供對照。</small></div></figure><figure class="review-card"><figcaption>改前 v2.29</figcaption>'+prior+'</figure>'+tile('改後 v2.30',draw(doc,{level}))+'</div>';
+ return '<h3>'+name+' '+level+'</h3><div class="review-grid three"><figure class="review-card"><figcaption>官方來源</figcaption><div class="reference-link"><a href="'+refRoot+ref+'.jpg" target="_blank" rel="noopener">查看原始放大圖</a><a href="'+refRoot+ref+'-wide.jpg" target="_blank" rel="noopener">查看官方全景</a><small>不打包官圖；連結僅供對照。</small></div></figure><figure class="review-card"><figcaption>改前 v2.29</figcaption>'+prior+'</figure>'+tile('改後 v2.30',drawTpeTerminalLevel(doc,terminal,level))+'</div>';
 })));
-const separate=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園一航與二航地圖</title><style>${style}</style><body><div class="review-wrap"><h1>桃園一航與二航地圖</h1><p>雙航廈 3F 與各樓層。遊戲比例校正，供遊戲內辨認動線，不作現場導航</p>${phaseComparison}<h2>v2.28 入境廊道與行李廳</h2><p>參考官方 1F / 2F 兩側廊道與行李樓層；遊戲接續位置暫估。</p>${arrivalComparisons.join('')}<h2>v2.30 公共樓層與入境鏡頭</h2><p>一航 B2、B1、4F；二航 B2、B1、4F、5F。公共導覽點、座位、地下空白區碰撞、北／南觀景台與地圖同步；未知設施的準確位置仍待核對。</p>${publicComparisons.join('')}<h2>遊戲樓層圖</h2><div class="review-grid">${maps}</div><p><a href="./airport.html">回機場探索 RPG</a></p></div></body></html>`;
+const separate=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園一航與二航地圖</title><style>${style}</style><body><div class="review-wrap"><h1>桃園一航與二航地圖</h1><p>一航、二航各樓層。遊戲比例校正，供遊戲內辨認動線，不作現場導航</p>${phaseComparison}<h2>v2.28 入境廊道與行李廳</h2><p>參考官方 1F / 2F 兩側廊道與行李樓層；遊戲接續位置暫估。</p>${arrivalComparisons.join('')}<h2>v2.30 公共樓層與入境鏡頭</h2><p>一航 B2、B1、4F；二航 B2、B1、4F、5F。公共導覽點、座位、地下空白區碰撞、北／南觀景台與地圖同步；未知設施的準確位置仍待核對。</p>${publicComparisons.join('')}<h2>遊戲樓層圖</h2><div class="review-grid">${maps}</div><p><a href="./airport.html">回機場探索 RPG</a></p></div></body></html>`;
 await writeFile(new URL('../dist/taoyuan-terminal-maps.html',import.meta.url),separate);

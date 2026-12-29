@@ -50,7 +50,7 @@ export function createMinimap(doc){
   return {node,glyph,pin};
  });
  let project,limits,last='',tasks=[],questDraw='',mapName='',named='',orient=0;
- const turn=(p)=>orient===1?{...p,x:p.z,z:-p.x}:orient===-1?{...p,x:-p.z,z:p.x}:p;
+ const turn=(p)=>typeof orient==='object'?{...p,x:orient.xx*p.x+orient.xz*p.z,z:orient.zx*p.x+orient.zz*p.z}:orient===1?{...p,x:p.z,z:-p.x}:orient===-1?{...p,x:-p.z,z:p.x}:p;
  const turnBox=(q,b)=>{if(!orient)return q;const a=turn({x:q.minX,z:q.minZ??b.minZ}),c=turn({x:q.maxX,z:q.maxZ??b.maxZ});return {...q,minX:Math.min(a.x,c.x),maxX:Math.max(a.x,c.x),minZ:Math.min(a.z,c.z),maxZ:Math.max(a.z,c.z)};};
  const drawQuest=()=>{
   const shown=project?tasks.map(turn).filter(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.z)
@@ -74,7 +74,7 @@ export function createMinimap(doc){
   orient=rotation;
   if(orient){
    const original=b;blocked=blocked.map(q=>turnBox(q,original));
-   walkway=(Array.isArray(walkway)?walkway:walkway?[walkway]:[]).map(q=>({...turnBox(q,original),vertical:true,dir:-(q.dir??1)*orient}));
+   walkway=(Array.isArray(walkway)?walkway:walkway?[walkway]:[]).map(q=>{const v=turn(q.vertical?{x:0,z:1}:{x:1,z:0});return {...turnBox(q,original),vertical:!!v.z,dir:(q.dir??1)*(v.z||v.x)};});
    points=points.map(p=>{const q=turn(p);return p.shop?{...q,shop:{...p.shop,x:q.x,z:q.z,dir:0}}:q;});
    b=turnBox(b,original);
   }
@@ -137,7 +137,7 @@ export function createMinimap(doc){
   tasks=Array.isArray(point)?point:point?[point]:[];drawQuest();
  },move(pos,yaw){
   if(!project)return;
-  pos=turn(pos);yaw+=orient*Math.PI/2;
+  pos=turn(pos);const facing=turn({x:Math.sin(yaw),z:Math.cos(yaw)});yaw=Math.atan2(facing.x,facing.z);
   const [x,y]=project.point(Math.max(limits.minX,Math.min(limits.maxX,pos.x)),Math.max(limits.minZ,Math.min(limits.maxZ,pos.z))), next=`translate(${x} ${y}) rotate(${headingDeg(yaw)})`;
   if(next!==last){player.setAttribute('transform',next);last=next;}
  }};

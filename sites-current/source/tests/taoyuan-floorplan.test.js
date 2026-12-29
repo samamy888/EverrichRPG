@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {drawTpe3fPlan,renderTpeFloorplan,terminalPlanFor,tpe3fPosition,usesTpe3fPlan} from '../airports/taoyuan-floorplan.js';
+import {drawTpe3fPlan,drawTpeTerminalLevel,tpeHeadingVector,tpeMapAxes,renderTpeFloorplan,terminalPlanFor,tpe3fPosition,usesTpe3fPlan} from '../airports/taoyuan-floorplan.js';
 const doc={createElement(tag){return this.createElementNS('',tag)},createElementNS(_ns,tag){
- return {tag,children:[],attrs:{},handlers:{},append(...nodes){this.children.push(...nodes);},replaceChildren(...nodes){this.children=nodes;},
-  setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,v){this.handlers[k]=v;}};
+ return {tag,children:[],attrs:{},handlers:{},classList:{add(){}},append(...nodes){this.children.push(...nodes);},replaceChildren(...nodes){this.children=nodes;},
+  getAttribute(k){return this.attrs[k];},querySelector(sel){const m=sel.match(/^\[([^=]+)="([^"]+)"\]$/);return m?all(this,n=>n.attrs[m[1]]===m[2])[0]:null;},setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,v){this.handlers[k]=v;}};
 }};
 const all=(n,p)=>[...(p(n)?[n]:[]),...n.children.flatMap(c=>all(c,p))];
 test('3F depicts the road, check-in and separate gate wings, without false roof or arrivals areas',()=>{
@@ -61,11 +61,50 @@ test('T2 departure plan names existing storefronts in their own sections',()=>{
 test('Taoyuan map does not render a traffic tab or duplicate buttons below the diagram',()=>{
  const map=renderTpeFloorplan(doc,{current:'terminal',title:id=>id,onTravel:()=>{}});
  const [,terminals,floors,chart]=map.children;
- assert.deepEqual(terminals.children.map(n=>n.attrs['data-terminal']),['T1','T2','T3','dual']);
+ assert.deepEqual(terminals.children.map(n=>n.attrs['data-terminal']),['T1','T2','T3']);
  assert.ok(floors.children.some(n=>n.attrs['data-level']==='3F'));
  assert.equal(all(chart,n=>n.attrs['data-store-zone']).length,3);
  assert.equal(all(map,n=>n.attrs['data-jump']).length,0);
  assert.equal(map.children.some(n=>n.className==='tpe-travel-shortcuts'),false);
  assert.equal(map.children.length,4,'only header, terminal tabs, floor tabs and drawing');
  assert.equal(all(map,n=>n.className==='tpe3f-note').length,0);
+});
+
+
+test('each gate wing opens its own terminal instead of the former combined tab',()=>{
+ for(const [current,terminal] of [['t1a','T1'],['t1gates','T1'],['dPier','T2'],['gateWalk','T2']]){
+  const map=renderTpeFloorplan(doc,{current,title:id=>id,position:{x:0,z:0}});
+  const [,terminals,floors,chart]=map.children;
+  assert.equal(terminals.children.find(n=>n.attrs['aria-pressed']==='true').attrs['data-terminal'],terminal);
+  assert.equal(floors.children.find(n=>n.attrs['aria-pressed']==='true').attrs['data-level'],'3F');
+  assert.equal(all(chart,n=>n.attrs['data-player-marker']).length,1);
+  assert.equal(all(map,n=>n.attrs['data-terminal']==='dual').length,0);
+ }
+});
+test('the live and review 5F draw the same vertically separated observation areas',()=>{
+ const review=drawTpeTerminalLevel(doc,'T2','5F');
+ const live=renderTpeFloorplan(doc,{current:'observation',title:id=>id}).children[3].children[0];
+ const paths=svg=>all(svg,n=>n.attrs['data-area']).map(n=>[n.attrs['data-area'],n.attrs.d]);
+ assert.deepEqual(paths(live),paths(review));
+ const [north,south]=paths(review);assert.equal(north[0],'tpe-observation-north-5f');assert.equal(south[0],'observation');
+ const y=shape=>Number(shape[1].match(/^M[^ ]+ ([^h]+)/)[1]);assert.ok(y(north)<y(south));
+});
+test('3D yaw is projected through the actual floor orientation for both wings and arrivals',()=>{
+ for(const [id,sign] of [['dPier',-1],['gateWalk',1],['t1a',1],['t1gates',1]]){
+  const heading=tpeHeadingVector(id,{x:0,z:.25},Math.PI/2);
+  assert.ok(Math.abs(heading.x)<.001&&heading.y*sign>.999,id);
+ }
+ const arrival=tpeHeadingVector('tpe-arrival-2f',{x:0,z:0},0);
+ assert.ok(arrival.y<-.99,'arrival diagrams reverse Z');
+});
+
+test('the map marker arrow is drawn only on the player floor and derives its basis for the local map',()=>{
+ const base={minX:-25,maxX:25,minZ:-18,maxZ:18};
+ const map=renderTpeFloorplan(doc,{current:'tpe-arrival-2f',title:id=>id,position:{x:0,z:0},bounds:base,yaw:0});
+ assert.ok(all(map,n=>n.attrs.class==='tpe3f-heading-arrow').length===1);
+ map.children[1].children[0].handlers.click();
+ assert.equal(all(map,n=>n.attrs.class==='tpe3f-heading-arrow').length,0);
+ assert.deepEqual(tpeMapAxes('tpe-arrival-2f',base),{xx:1,xz:0,zx:0,zz:-1});
+ assert.deepEqual(tpeMapAxes('t1hall',base),{xx:0,xz:1,zx:-1,zz:0});
+ assert.equal(tpeMapAxes('khh-checkin',base),0);
 });
