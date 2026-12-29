@@ -14,3 +14,7 @@
 - 知識起飛所有靜態檔案加上版本參數，Worker 對 /portal/ 資產禁止免驗證快取，避免 HTML 與舊版 CSS/模組混搭。
 - 移動以實體按鍵 code 為優先，避免中文輸入法引發 Process/Unidentified；開場與解除暫停將焦點給遊戲區，短按也有回饋。
 - 知識起飛限制於目前可視區域；短桌面與窄手機有獨立緊湊布局、長文字面板可捲動。
+
+### v2.18 — speed perception without changing the quiz
+
+The foreground runway now scrolls at `visualSpeed × (0.17 + 0.012 × roundProgress)` world units/s (17 at 100 km/h on round 1; 64.8 at 356 on round 8), independently of the gates. Terminals retain the former smooth half-rate parallax. CPU and WebGL2 share a world-space light mark generator: longer cyan edge-light cores, soft halos, and pale shoulder trails as speed increases. These are low-cost flat polygons / existing-size instanced meshes, not a fullscreen blur or camera shake. The fixed camera, player steering, swept collision, question duration, scores and race server rules are unchanged. Reduced-motion preference disables scrolling and additional trails. Gate frames remain unchanged and fade before nose contact. Hardware GPU performance and motion comfort still require actual device validation.

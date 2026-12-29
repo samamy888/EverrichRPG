@@ -1,7 +1,8 @@
 // Real polygonal 3D world, rendered with a small CPU perspective pipeline.
 // This avoids requiring GPU/WebGL support (including on older phones). Model
 // coordinates, gate hit positions and camera are all in the same world space.
-import {laneCenter,runway} from './runway-motion.mjs?v=217';
+import {laneCenter,runway} from './runway-motion.mjs?v=218';
+import {flightVisualProfile,runwayVisualMarks,markColors} from './flight-speed-visuals.mjs?v=218';
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
@@ -158,7 +159,7 @@ function sceneObjects(scroll){
  }
  return fs.concat(controlTower);
 }
-export function drawRunway3D(ctx,width,height,{motion,phase,flight,selected,roadOffset,bank=0,outcomeTime=0}){
+export function drawRunway3D(ctx,width,height,{motion,phase,flight,selected,roadOffset,sceneryOffset=roadOffset,visualSpeed=0,reduced=false,bank=0,outcomeTime=0}){
  if(width<=0||height<=0)return;
  const sky=ctx.createLinearGradient(0,0,0,height*.55);sky.addColorStop(0,'#5f9fc9');sky.addColorStop(.7,'#bbe1eb');sky.addColorStop(1,'#f2e7c7');ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
  // Fixed runway camera: aircraft translation never changes the projection
@@ -175,12 +176,14 @@ export function drawRunway3D(ctx,width,height,{motion,phase,flight,selected,road
  flat(-9.7,9.7,-160,10,'#667b84',.025);
  flat(-9.45,9.45,-160,10,'#475c68',.04);
  for(const x of [-9.2,9.2])flat(x-.08,x+.08,-155,10,'#e8ebdb',.05);
- for(let k=-4;k<23;k++){
-  const z=-136+k*7+(roadOffset%7);
-  const a=Math.max(-155,z),stripeEnd=Math.min(10,z+3.2),lightEnd=Math.min(10,z+.32);
-  if(stripeEnd>a)for(const x of [-3,3])flat(x-.055,x+.055,a,stripeEnd,'#ccddd7',.06);
-  if(lightEnd>a)for(const s of [-1,1])flat(s*9.55-.16,s*9.55+.16,a,lightEnd,'#8de2e8',.07);
+ const profile=flightVisualProfile(visualSpeed,flight?.index??0,phase,reduced);
+ const marks=runwayVisualMarks(roadOffset,profile);
+ // Paint the diffuse halo first, then the crisp emissive core.
+ for(const kind of ['halo','shoulder','stripe','light']){
+  ctx.globalAlpha=kind==='halo'?profile.haloOpacity:kind==='shoulder'?profile.shoulderOpacity:1;
+  for(const m of marks)if(m.kind===kind)flat(m.x-m.width/2,m.x+m.width/2,m.z1,m.z2,markColors[kind],m.y);
  }
+ ctx.globalAlpha=1;
  const pos=worldPosition(motion),lift=(phase==='takeoff'||phase==='result')&&flight?.outcome==='success'?Math.min(26,outcomeTime*outcomeTime*5.0):0;
  const shadow=[];for(let i=0;i<32;i++){const a=i/32*Math.PI*2;shadow.push([pos.x+2.05*Math.cos(a),.075,pos.z+2.1*Math.sin(a)])}polygon(shadow,'#233b4d55');
  let gate={fs:[],signs:[]};
@@ -194,7 +197,7 @@ export function drawRunway3D(ctx,width,height,{motion,phase,flight,selected,road
   }
  }
  const pitch=lift>0?.19:0;
- const faces=[...sceneObjects(roadOffset),...gate.fs,...transformPlane(pos,lift,bank,pitch)];
+ const faces=[...sceneObjects(sceneryOffset),...gate.fs,...transformPlane(pos,lift,bank,pitch)];
  const visible=[];
  for(const f of faces){
   const clipped=clipRunwayNear(f.points);if(clipped.length<3)continue;

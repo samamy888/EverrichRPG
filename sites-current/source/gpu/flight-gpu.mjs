@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {flightVisualProfile,runwayVisualMarks,markColors} from '../public/portal/flight-speed-visuals.mjs';
 import {runwayModelAssets as assets,worldPosition,sceneryTiles,gatePassOpacity,gateGeometry,projectWorld} from '../public/portal/runway-scene.mjs';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function convexTriangles(points){
@@ -94,8 +95,9 @@ export function createFlightGPU(canvas,context){
   const label=new THREE.Sprite(mat);label.visible=false;label.renderOrder=100;scene.add(label);return label;
  });
  const stepGeo=ownGeometry(new THREE.PlaneGeometry(1,1));stepGeo.rotateX(-Math.PI/2);
- const steps=(color)=>{const m=new THREE.InstancedMesh(stepGeo,ownMaterial(new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide})),60);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;scene.add(m);return m};
- const stripes=steps('#ccddd7'),lights=steps('#8de2e8'),dummy=new THREE.Object3D();
+ const steps=(color,transparent=false)=>{const m=new THREE.InstancedMesh(stepGeo,ownMaterial(new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,transparent,depthWrite:!transparent})),60);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;scene.add(m);return m};
+ const strips=Object.fromEntries(Object.entries(markColors).map(([kind,color])=>[kind,steps(color,kind==='halo'||kind==='shoulder')]));
+ const dummy=new THREE.Object3D();
  const qx=new THREE.Quaternion(),qz=new THREE.Quaternion(),axisX=v(1,0,0),axisZ=v(0,0,1);
  let width=0,height=0,ratio=0,background=null;
  function resize(w,h,nextRatio){
@@ -114,24 +116,30 @@ export function createFlightGPU(canvas,context){
    background.colorSpace=THREE.SRGBColorSpace;scene.background=background;
   }
  }
- function updateStrips(offset){
-  let ns=0,nl=0;
-  for(let k=-4;k<23;k++){
-   const z=-136+k*7+offset%7,a=Math.max(-155,z),b=Math.min(10,z+3.2),c=Math.min(10,z+.32);
-   if(b>a)for(const x of [-3,3]){dummy.position.set(x,.06,(a+b)/2);dummy.scale.set(.11,1,b-a);dummy.updateMatrix();stripes.setMatrixAt(ns++,dummy.matrix)}
-   if(c>a)for(const x of [-9.55,9.55]){dummy.position.set(x,.07,(a+c)/2);dummy.scale.set(.32,1,c-a);dummy.updateMatrix();lights.setMatrixAt(nl++,dummy.matrix)}
+ function updateStrips(offset,profile){
+  const counts={stripe:0,light:0,halo:0,shoulder:0};
+  for(const m of runwayVisualMarks(offset,profile)){
+   dummy.position.set(m.x,m.y,(m.z1+m.z2)/2);dummy.scale.set(m.width,1,m.z2-m.z1);dummy.updateMatrix();
+   strips[m.kind].setMatrixAt(counts[m.kind]++,dummy.matrix);
   }
-  stripes.count=ns;lights.count=nl;stripes.instanceMatrix.needsUpdate=true;lights.instanceMatrix.needsUpdate=true;
+  for(const [kind,m] of Object.entries(strips)){
+   m.count=counts[kind];m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;
+  }
+  strips.halo.material.opacity=profile.haloOpacity;strips.shoulder.material.opacity=profile.shoulderOpacity;
  }
- let lastOffset=NaN;
+ let lastOffset=NaN,lastScenery=NaN,lastIntensity=NaN;
  function render(w,h,nextRatio,state){
   if(w<=0||h<=0)return;
   if(context.isContextLost?.())throw new Error('WebGL2 context lost');
   resize(w,h,nextRatio);
-  const {motion,phase,flight,roadOffset,bank=0,outcomeTime=0}=state;
-  if(roadOffset!==lastOffset){
-   lastOffset=roadOffset; updateStrips(roadOffset);
-   const active=sceneryTiles(roadOffset);
+  const {motion,phase,flight,roadOffset,sceneryOffset=roadOffset,visualSpeed=0,reduced=false,bank=0,outcomeTime=0}=state;
+  const profile=flightVisualProfile(visualSpeed,flight?.index??0,phase,reduced);
+  if(roadOffset!==lastOffset||profile.intensity!==lastIntensity){
+   lastOffset=roadOffset;lastIntensity=profile.intensity;updateStrips(roadOffset,profile);
+  }
+  if(sceneryOffset!==lastScenery){
+   lastScenery=sceneryOffset;
+   const active=sceneryTiles(sceneryOffset);
    tiles.forEach((tile,i)=>{const f=active[i];tile.visible=!!f;if(f){tile.geometry=sideGeo[f.kind];tile.position.z=f.z;changeOpacity(tile,f.opacity)}});
   }
   const pos=worldPosition(motion),lift=(phase==='takeoff'||phase==='result')&&flight?.outcome==='success'?Math.min(26,outcomeTime*outcomeTime*5):0;

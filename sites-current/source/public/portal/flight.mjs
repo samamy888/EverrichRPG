@@ -1,11 +1,12 @@
-import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=217';
-import {securityBank,securityGuide} from './security-bank.mjs?v=217';
-import {runway,laneCenter,gateSelection,nextGate,freshRunway,prepareNextGate,recenterRunway,advancePassedGate,gateCleared,movementKey,tapMotion,gateRate} from './runway-motion.mjs?v=217';
-import {authStatus} from './auth-client.mjs?v=217';
-import {raceApi,createRaceClient} from './race-client.mjs?v=217';
-import {importExcelBank,downloadExcelTemplate,excelMaxBytes} from './excel-bank.mjs?v=217';
-import {roadScrollCycle} from './runway-scene.mjs?v=217';
-import {createFlightRenderer} from './flight-renderer.mjs?v=217';
+import {rules,sampleBank,validateBank,makeFlight,answerFlight} from './flight-rules.mjs?v=218';
+import {securityBank,securityGuide} from './security-bank.mjs?v=218';
+import {runway,laneCenter,gateSelection,nextGate,freshRunway,prepareNextGate,recenterRunway,advancePassedGate,gateCleared,movementKey,tapMotion,gateRate} from './runway-motion.mjs?v=218';
+import {authStatus} from './auth-client.mjs?v=218';
+import {raceApi,createRaceClient} from './race-client.mjs?v=218';
+import {importExcelBank,downloadExcelTemplate,excelMaxBytes} from './excel-bank.mjs?v=218';
+import {roadScrollCycle} from './runway-scene.mjs?v=218';
+import {flightVisualProfile} from './flight-speed-visuals.mjs?v=218';
+import {createFlightRenderer} from './flight-renderer.mjs?v=218';
 const $=id=>document.getElementById(id),canvas=$('runway'),ctx=canvas.getContext('2d');
 const sceneRenderer=createFlightRenderer(canvas);
 const show=(id,on)=>{$(id).hidden=!on};
@@ -15,7 +16,7 @@ const letters=['A','B','C'],recordKey='everrich-knowledge-flight-record-v1';
 let motion=freshRunway(), stick={id:null,x:0,y:0};
 const keys=new Set(), coarse=matchMedia('(pointer:coarse), (max-width:680px)');
 if(coarse.matches)$('controlHelp').textContent='拖曳搖桿 · 穿越答案門';
-let bank=securityBank,topicId='security',bankLabel=securityBank.length+' 題 · 每局 8 題',flight=null,phase='intro',paused=false,feedbackTime=0,outcomeTime=0,selected=-1,visualSpeed=0,roadOffset=0,lastTime=performance.now(),w=0,h=0,ratio=1,bankAngle=0;
+let bank=securityBank,topicId='security',bankLabel=securityBank.length+' 題 · 每局 8 題',flight=null,phase='intro',paused=false,feedbackTime=0,outcomeTime=0,selected=-1,visualSpeed=0,roadOffset=0,sceneryOffset=0,lastTime=performance.now(),w=0,h=0,ratio=1,bankAngle=0;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function resize(){const r=canvas.getBoundingClientRect();w=r.width;h=r.height;ratio=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);ctx.setTransform(ratio,0,0,ratio,0,0)}
 new ResizeObserver(resize).observe(canvas);resize();
@@ -34,7 +35,7 @@ function setup(raceRoom=null,rankedQuestions=null){
  const shared=raceRoom&&Array.isArray(raceRoom.questions)?raceRoom:null;
  flight=shared?{questions:shared.questions,index:0,speed:rules.start,answers:[],outcome:null}:rankedQuestions?{questions:rankedQuestions,index:0,speed:rules.start,answers:[],outcome:null}:makeFlight(bank);
  if(shared)for(const choice of shared.self?.choices||[])flight=answerFlight(flight,choice);
- phase='question';paused=false;motion=freshRunway();clearControls();selected=-1;visualSpeed=rules.start;show('intro',false);show('results',false);show('hud',true);show('resume',false);show('keyHint',true);show('flightStick',true);if(flight.outcome){review();return}drawQuestion();renderHUD();$('flightStage').focus({preventScroll:true})}
+ phase='question';paused=false;motion=freshRunway();clearControls();selected=-1;visualSpeed=flight.speed;show('intro',false);show('results',false);show('hud',true);show('resume',false);show('keyHint',true);show('flightStick',true);if(flight.outcome){review();return}drawQuestion();renderHUD();$('flightStage').focus({preventScroll:true})}
 function renderHUD(){
  $('speed').textContent=flight.speed;$('speedFill').style.width=(flight.speed/rules.max*100)+'%';
  $('round').textContent=String(Math.min(flight.index+(phase==='feedback'?0:1),flight.questions.length)).padStart(2,'0')+' / '+String(flight.questions.length).padStart(2,'0');
@@ -148,7 +149,7 @@ const race=createRaceClient({
  onCancelled:message=>{void backToBriefing().then(()=>{$('importStatus').textContent=message})},
 });
 function draw(){
- sceneRenderer.render(w,h,ratio,{motion,phase,flight,selected,roadOffset,bank:bankAngle,outcomeTime});
+ sceneRenderer.render(w,h,ratio,{motion,phase,flight,selected,roadOffset,sceneryOffset,visualSpeed,reduced,bank:bankAngle,outcomeTime});
 }
 function frame(now){
  const dt=Math.min(.08,(now-lastTime)/1000);lastTime=now;
@@ -165,7 +166,14 @@ function frame(now){
   } else if(phase==='takeoff'){outcomeTime+=dt;if(outcomeTime>=2.2)review()}
   const target=phase==='intro'?45:phase==='result'||(phase==='takeoff'&&flight.outcome!=='success')?0:flight?.speed||45;
   visualSpeed+=(target-visualSpeed)*Math.min(1,dt*3);
-  if(!reduced)roadOffset=(roadOffset+dt*(phase==='question' ? gateRate(flight.speed,flight.index)*45 : phase==='feedback' ? gateRate(flight.speed,Math.max(0,flight.index-1))*45 : visualSpeed/22))%roadScrollCycle;
+  if(!reduced){
+   const index=phase==='feedback'?Math.max(0,(flight?.index??1)-1):flight?.index??0;
+   const profile=flightVisualProfile(visualSpeed,index,phase);
+   roadOffset=(roadOffset+dt*profile.roadRate)%roadScrollCycle;
+   // Do not accelerate large buildings with the foreground. Their original
+   // calmer parallax and wrap continuity were tuned to prevent dizziness.
+   sceneryOffset=(sceneryOffset+dt*(phase==='question'||phase==='feedback'?gateRate(flight.speed,index)*45:visualSpeed/22))%roadScrollCycle;
+  }
  }
  draw();requestAnimationFrame(frame)
 }
