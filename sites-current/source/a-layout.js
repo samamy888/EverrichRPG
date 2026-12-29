@@ -1,3 +1,4 @@
+import {longWing} from './airports/taoyuan-long-wings.js';
 // A-wing photo study; units are metres throughout. This is NOT a surveyed
 // plan. Two documented views are composed together, gate spacing unknown.
 export const aStudy=Object.freeze({
@@ -6,9 +7,9 @@ export const aStudy=Object.freeze({
  stairX:8.6, stairHalf:1.21, stairZ:4.56,
 });
 const a=aStudy;
-export const aBounds=Object.freeze({minX:-a.length/2+.17,maxX:a.length/2-.23,minZ:-a.width/2+.12,maxZ:a.loungeRear-.24});
-export const aArrival=Object.freeze({x:-20.85,z:.25});
-export const aGateX=aBounds.minX+.14;
+export const aBounds=Object.freeze({minX:longWing.t1a.range[0],maxX:a.length/2-.23,minZ:-a.width/2+.12,maxZ:a.loungeRear-.24});
+export const aArrival=Object.freeze({x:-27.5,z:-3.24});
+export const aGateX=longWing.t1a.sideDoor.z;
 export const aStairEnd=a.stairZ+a.stairRun;
 export const aSeatBlocks=Object.freeze([
  ...[0,1].flatMap(row=>[12.75,16.65,19.29].map(cx=>({minX:cx-1.03,maxX:cx+1.03,minZ:8.92+row*2.13-.38,maxZ:8.92+row*2.13+.36}))),

@@ -1,3 +1,5 @@
+import {drawTpeDualPlan,dualPlanIds} from './taoyuan-dual-plan.js';
+import {wingExtensions} from './taoyuan-long-wings.js';
 import {attachMapViewport} from '../engine/map-viewport.js';
 import {centralBounds,centralRetailPoints,centralWingDoors,canonicalTpeZone,retailOffset} from './taoyuan-central-layout.js';
 import {t2WingSpace} from './taoyuan-t2-wing-space.js';
@@ -65,12 +67,18 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
  path('M330 376V388 M330 479V503 M170 430H194','tpe3f-path-under');path('M330 376V388 M330 479V503 M170 430H194','tpe3f-path');
  for(const [id,{d,tone}] of Object.entries(sections))tpeSpatialArea(put,id,d,tone,canonicalTpeZone(current)===id);
  text(330,19,'二航 3F · 左 D／右 C','tpe3f-band');
- text(83,77,'D 區候機','tpe3f-label');text(577,77,'C 區候機','tpe3f-label');
+ text(83,63,'D 區候機','tpe3f-label');text(577,58,'C 區候機','tpe3f-label');
  for(const id of ['dPier','gateWalk']){
   const room=t2WingSpace[id],project=(x,z)=>tpe3fPosition(id,{x,z});
   for(const p of room.paths){
    const a=project(p.x0,p.z0),b=project(p.x1,p.z1);
    path('M'+a.x+' '+a.y+'L'+b.x+' '+b.y,p.id==='moving-walkway'?'tpe3f-path':'tpe-plan-centreline');
+  }
+  for(const p of wingExtensions[id].pieces){
+   const v=project(p.x,.25);
+   if(p.belt){const b=p.belt,q=project(b.minX,b.minZ),r=project(b.maxX,b.maxZ);rect(Math.min(q.x,r.x),Math.min(q.y,r.y),Math.abs(q.x-r.x),Math.abs(q.y-r.y),'tpe3f-services',1);}
+   for(const seat of p.seats){const q=project(seat.x,seat.z);rect(q.x-3,q.y-5,6,10,'tpe3f-seat',1);}
+   if(p.shop){const xx=id==='dPier'?83:577,y=Math.max(83,v.y);rect(xx-36,y-7,72,14,'tpe3f-retail',3);put('text',{x:xx,y,class:'tpe3f-store-name','text-anchor':'middle','dominant-baseline':'central','data-extension-store':id,'pointer-events':'none'},p.shop.mapStoreName);}
   }
   for(const f of room.fixtures){
    const p=project(f.x,f.z);
@@ -78,7 +86,7 @@ export function drawTpe3fPlan(doc,{current,position,bounds,forestKnown=false}={}
    else if(f.kind==='seats')rect(p.x-3,p.y-5,6,10,'tpe3f-seat',1);
   }
  }
- text(83,33,'往三航北廊');
+ text(83,33,'往三航北廊');text(83,570,'往一航 A 區');text(577,570,'往一航 B 區');
  text(330,217,'中央免稅中庭','tpe3f-label');
  text(236,251,'挑高中庭','tpe3f-small');
  for(const [i,p] of centralRetailPoints.filter(p=>p.mapStoreName).entries()){
@@ -167,11 +175,11 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,onZoomOut,
  const floors=el('div','tpe-level-tabs');floors.setAttribute('role','group');floors.setAttribute('aria-label','選擇樓層');
  const chart=el('div','tpe3f-chart');
  const locations=terminalPlanFor(current),remembered={T1:'1F',T2:'3F',T3:'3F',[locations.terminal]:locations.floor},terminalButtons=new Map();
- let activeTerminal=locations.terminal;
+ let activeTerminal=['dPier','gateWalk','t1a','t1gates'].includes(current)?'dual':locations.terminal;
  const browse=(focusFloor=false)=>{
   for(const [key,b] of terminalButtons)b.setAttribute('aria-pressed',String(key===activeTerminal));
-  const floor=remembered[activeTerminal];
-  const levels=activeTerminal==='T2'&&(overview.forestKnown||current==='forest')?[...floorGroups.T2,['secret','秘境']]:floorGroups[activeTerminal];
+  const floor=activeTerminal==='dual'?'3F':remembered[activeTerminal];
+  const levels=activeTerminal==='dual'?[['3F','3F 雙航廈']]:activeTerminal==='T2'&&(overview.forestKnown||current==='forest')?[...floorGroups.T2,['secret','秘境']]:floorGroups[activeTerminal];
   floors.replaceChildren(...levels.map(([key,label])=>{
    const b=el('button','khhm-tab',label); b.type='button';
    b.setAttribute('data-level',key);b.setAttribute('aria-pressed',String(key===floor));
@@ -180,7 +188,8 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,onZoomOut,
   }));
   const opts={current,position,bounds,forestKnown:overview.forestKnown,level:floor};
   let drawing;
-  if(activeTerminal==='T1'&&t1PublicByFloor[floor])drawing=drawT1PublicLevel(doc,opts);
+  if(activeTerminal==='dual')drawing=drawTpeDualPlan(doc,opts);
+  else if(activeTerminal==='T1'&&t1PublicByFloor[floor])drawing=drawT1PublicLevel(doc,opts);
   else if(activeTerminal==='T1'&&(floor==='claim'||floor==='2F'))drawing=drawT1ArrivalLevel(doc,{...opts,level:floor==='claim'?'1F':'2F'});
   else if(activeTerminal==='T1')drawing=floor==='1F'?drawT1CurbPlan(doc,opts):drawTpeT1Plan(doc,opts);
   else if(activeTerminal==='T3')drawing=drawNorth(doc,opts);
@@ -190,10 +199,10 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,onZoomOut,
   else drawing=drawTpeOtherLevel(doc,opts);
   chart.mapViewportCleanup?.();
   chart.replaceChildren(drawing);
-  chart.setAttribute('data-overview',String((activeTerminal==='T1'||activeTerminal==='T2')&&floor==='3F'));
+  chart.setAttribute('data-overview',String((activeTerminal==='T1'||activeTerminal==='T2'||activeTerminal==='dual')&&floor==='3F'));
   attachMapViewport(chart,drawing,doc);
   if(onTravel){
-   const ids=activeTerminal==='T1'?(t1PublicByFloor[floor]?[t1PublicByFloor[floor]]:floor==='claim'?[t1Bag,t1Meet]:floor==='2F'?[t1Arrival]:floor==='1F'?[t1Curb,'t1hall']:floor==='A12'?[tpeA12]:[t1Control,'t1a','t1gates']):activeTerminal==='T3'?['north']:
+   const ids=activeTerminal==='dual'?dualPlanIds:activeTerminal==='T1'?(t1PublicByFloor[floor]?[t1PublicByFloor[floor]]:floor==='claim'?[t1Bag,t1Meet]:floor==='2F'?[t1Arrival]:floor==='1F'?[t1Curb,'t1hall']:floor==='A12'?[tpeA12]:[t1Control,'t1a','t1gates']):activeTerminal==='T3'?['north']:
     (t2PublicByFloor[floor]?t2PublicMapAreas(floor):({'1F':['tpe-baggage-1f','tpe-meet-1f'],'2F':['tpe-arrival-2f'],'3F':Object.keys(sections)})[floor]??[]);
    if(ids.length)drawing.setAttribute('role','group');
    for(const id of ids){
@@ -208,7 +217,7 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,onZoomOut,
   }
   if(focusFloor)floors.querySelector?.('[aria-pressed="true"]')?.focus?.({preventScroll:true});
  };
- for(const [id,label] of [['T1','一航'],['T2','二航'],['T3','三航北廊']]){
+ for(const [id,label] of [['T1','一航'],['T2','二航'],['T3','三航北廊'],['dual','雙航廈']]){
   const b=el('button','khhm-tab',label);b.type='button';
   b.setAttribute('data-terminal',id);b.addEventListener('click',()=>{activeTerminal=id;browse();});terminals.append(b);terminalButtons.set(id,b);
  }

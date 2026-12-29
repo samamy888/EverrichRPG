@@ -24,7 +24,7 @@ export const t1DepartHint=(stage,zone)=>({
  pass:zone===t1Control?'在 3F 完成遊戲安檢':'沿金線搭任一登機手扶梯上 3F 出境安檢',
  screened:'往前做證照查驗',
  cleared:({
-  [t1Control]:'沿金線往 A（↑）或 B（↓）候機區',
+  [t1Control]:'沿金線往 A 區或 B 區候機廊',
   t1a:'沿藍燈廊道走到 A1–A3 樓梯，下樓後右轉登機',
   t1gates:'沿電動步道旁的走道前往 B 區遊戲登機門'
  })[zone]??'到 A 或 B 區的遊戲登機門',

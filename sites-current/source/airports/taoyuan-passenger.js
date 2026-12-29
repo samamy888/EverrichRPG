@@ -1,3 +1,4 @@
+import {isWingTransfer} from './taoyuan-long-wings.js';
 import {canonicalTpeZone} from './taoyuan-central-layout.js';
 import {tpeHallSecurityDoors} from '../tpe-hall-layout.js';
 import {tpeMrtPlatform,tpeMrtOrigin,tpeLegacyMrtZone} from './taoyuan-transport.js';
@@ -56,6 +57,12 @@ export const taoyuanPassenger=Object.freeze({
    if(origin!==platform&&!(from==='plaza'&&platform.hall==='t2hall')&&!(from===t1PublicB2&&platform.station==='A12')&&!(from===t2PublicB2&&platform.station==='A13'))
     return {destination:null,notice:'請到該航廈的機捷入口，或搭機捷前往'};
   }
+  // Walking between terminal wings never advances either independent quest.
+  // In formal mode keep the avatar at the passage until the destination game
+  // route is valid; debug mode remains entirely open for exploration.
+  if(via==='walk'&&isWingTransfer(from,to)&&mode==='formal'&&
+   (t1DepartureDestination(to,mode,state)!==to||tpeDestination(to,mode,state.tpeJourney)!==to))
+   return {destination:null,notice:'請先完成目的航廈的遊戲出境任務，或使用 Debug 模式探索'};
   const t1=t1DepartureDestination(to,mode,state);
   if(t1!==to)return {destination:t1,notice:t1DepartHint(state.tpeT1Departure)};
   if(from===tpeBaggageHall&&to===tpeMeetingHall&&readTpeJourney(state.tpeJourney)==='admitted'){

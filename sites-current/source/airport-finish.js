@@ -188,7 +188,7 @@ export function finishAirportScene({id,T,g,box,disc,sphere,sign}){
    c(0xb3c3cb,xx,.034,.25,.095,.015,1.97);
    c(0xf4faf9,xx,3.50,-.47,.20,.053,1.36,true);
   }
-  thinSign('北廊廳  D11–D18',9.25,2.92,-1.25,2.70,'#24446c');
+  thinSign('前往北廊廳  D11–D18',9.25,2.92,-1.25,2.70,'#24446c');
   animate=t=>{map.offset.x=-(t*speed/3.3)%1;};
   break;}
  case 't1hall':

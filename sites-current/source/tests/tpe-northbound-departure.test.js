@@ -44,8 +44,9 @@ test('actual northbound world route from check-in to security, verification, and
  // map and stock northbound route must still lead toward negative world Z.
  for(const [id,curb] of [['t2hall','plaza'],[tpeCheckpoint,'plaza'],['t1hall','tpe-t1-curb'],['tpe-t1-departure-control','tpe-t1-curb']]){
   const preset=baseShopView(id),reference=baseShopView(curb);
-  assert.deepEqual(preset,reference,id+' default curb angle');
-  assert.ok(Math.abs(preset.yaw)>Math.PI/8&&Math.abs(preset.yaw)<Math.PI/4,id);
+  const rotated=id==='tpe-t1-departure-control';
+  assert.deepEqual(preset,rotated?{...reference,yaw:reference.yaw-Math.PI/2}:reference,id+' diagonal curb view, rotated to match T1 map');
+  assert.ok(Math.abs(preset.yaw)>Math.PI/8&&Math.abs(preset.yaw)<3*Math.PI/8,id);
   assert.equal(baseShopView(id).yaw,preset.yaw,id+' reset restores diagonal');
   assert.notEqual(dragShopView(preset,1,0,.3).yaw,preset.yaw);
   for(const aspect of [16/9,390/844]){
@@ -59,9 +60,9 @@ test('actual northbound world route from check-in to security, verification, and
    const north=new T.Vector3(0,.95,-3).project(camera);
    const east=new T.Vector3(3,.95,0).project(camera);
    assert.ok(Math.abs(player.x)<.15&&Math.abs(player.y)<.15,id+' player remains in view');
-   assert.ok(north.y>player.y&&north.x>player.x,id+' north projects upward and diagonally');
-   assert.ok(east.x>player.x&&east.y<player.y,id+' lateral axis appears diagonal');
-   assert.ok(frame.eye.y>frame.target.y&&frame.offset.x>0&&frame.offset.z>0,id);
+   assert.ok(north.y>player.y&&(rotated?north.x<player.x:north.x>player.x),id+' north projects diagonally');
+   assert.ok(east.x>player.x&&(rotated?east.y>player.y:east.y<player.y),id+' lateral axis appears diagonal');
+   assert.ok(frame.eye.y>frame.target.y&&(rotated?frame.offset.x<0:frame.offset.x>0)&&frame.offset.z>0,id);
   }
  }
  for(const id of ['t2hall',tpeCheckpoint]){

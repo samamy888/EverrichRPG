@@ -1,9 +1,10 @@
+import {longWing} from './taoyuan-long-wings.js';
 import {markSeat} from '../engine/seat-interaction.js';
 // Gameplay dimensions. Preserve the existing centre aisle and exhibit positions.
 const make=(x,minZ,maxZ)=>Object.freeze({minX:-x,maxX:x,minZ,maxZ});
 export const t2CorridorBounds=Object.freeze({
  terminal:make(13.1,-5.65,7.9),
- gateWalk:make(18.0,-4.5,7.15)
+ gateWalk:make(longWing.gateWalk.range[1],-4.5,7.15)
 });
 export const t2CorridorEdges=Object.freeze(Object.fromEntries(Object.entries(t2CorridorBounds).map(([id,b])=>[id,
  Object.freeze({side:b.maxX-.16,front:b.maxZ-.16})])));
@@ -15,7 +16,7 @@ export const corridorSeatBlocks=Object.freeze(Object.fromEntries(Object.entries(
  Object.freeze(bays.map(([x,z])=>Object.freeze({minX:x-1.43,maxX:x+1.43,minZ:z-.41,maxZ:z+.41}))) ])));
 
 export function dressCorridorExpansion(id,{g,box,sign}){
- const b=t2CorridorBounds[id],width=b.maxX-b.minX,depth=b.maxZ-b.minZ;
+ const b=id==='gateWalk'?make(18,-4.5,7.15):t2CorridorBounds[id],width=b.maxX-b.minX,depth=b.maxZ-b.minZ;
  const c=(...args)=>box(g,...args);
  // The new slab fills out the existing scene; old tile and inlay art layers
  // remain just above this continuation wherever they already existed.

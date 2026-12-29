@@ -1,3 +1,4 @@
+import {bBounds} from './b-concourse.js';
 import {markStaticFloor} from './engine/static-floor-batch.js';
 import {tpeA12,tpeA13,tpeMrtBounds} from './airports/taoyuan-transport.js';
 import {tpeMrtRooms} from './airports/taoyuan-mrt-art.js';
@@ -28,13 +29,13 @@ const defs={
  [tpeA13]:[tpeMrtRooms[tpeA13].title,tpeMrtRooms[tpeA13].tag,tpeMrtRooms[tpeA13].subtitle,'機捷月台',['t2hall','plaza',t2PublicB2]],
  t1hall:['一航 1F 報到大廳','T1 / 1F CHECK-IN','在一樓領登機證，再搭登機手扶梯上三樓安檢','第一航廈・1F 報到大廳',[t1PublicB1,t1Control,t1Curb,t1Public4F]],
  [t1Control]:['一航 3F 出境安檢','T1 / 3F DEPARTURE CONTROL','先做遊戲安檢，再到證照查驗；之後前往 A／B 區','一航・出境安檢',['t1hall','t1gates','t1a']],
- t1a:['一航 A 區候機廊','T1 / CONCOURSE A','走過藍燈廊道，從樓梯下到 A1–A3 候機室','A1–A3 候機室',[t1Control]],
- t1gates:['一航 B 區候機廊','T1 / GATES B','繞著玻璃窗走，在候機座椅休息','候機座位・觀景窗',[t1Control]],
+ t1a:['一航 A 區候機廊','T1 / CONCOURSE A','走過藍燈廊道，從樓梯下到 A1–A3 候機室','A1–A3 候機室',[t1Control,'dPier']],
+ t1gates:['一航 B 區候機廊','T1 / GATES B','繞著玻璃窗走，在候機座椅休息','候機座位・觀景窗',[t1Control,'gateWalk']],
  garden:['二航 4F 空中花園','T2 / SKY GARDEN','沿植栽繞一圈，可從另一側回到 3F 候機區','4F 花園座位',['atrium','gateWalk']],
  [tpePublicDining]:['二航 4F 公共餐飲區','T2 / PUBLIC DINING','手扶梯及電梯往 3F，搭電梯去南北觀景台','4F 餐飲區',['t2hall',tpeNorthDeck,tpeSouthDeck]],
  [tpeNorthDeck]:['二航 5F 北側觀景台','T2 / NORTH DECK','可以遠望海岸與風機','5F 北側戶外露台',[tpePublicDining]],
  [tpeSouthDeck]:['二航 5F 南側觀景台','T2 / SOUTH DECK','可以看遠端機坪','5F 南側戶外露台',[tpePublicDining]],
- dPier:['二航 D 區候機廊','T2 / GATES D','看窗景、在木石色候機角休息，或繼續往北廊廳','候機座位・往北廊廳',['atrium','north']],
+ dPier:['二航 D 區候機廊','T2 / GATES D','看窗景、在木石色候機角休息，或繼續往北廊廳','候機座位・往北廊廳',['atrium','north','t1a']],
  north:['三航北廊廳','T3 / NORTH CONCOURSE','沿雙向電動步道走訪 D11–D18，可以從原路回到二航','D11–D18・雙向電動步道',['dPier']]
 };
 export const airportWorld=Object.fromEntries(Object.entries(defs).map(([id,[title,tag,objective,subtitle,links]])=>[id,{title,tag,objective,subtitle,links}]));
@@ -45,11 +46,12 @@ extraBounds[tpeCheckpoint]=tpeCheckpointBounds;
 extraBounds.t1hall=t1Hall.bounds;
 extraBounds[t1Control]=t1ControlBounds;
 extraBounds.dPier=dPierLayout.bounds;
+extraBounds.t1gates=bBounds;
 extraBounds.atrium=centralBounds;
 extraBounds.atriumDeck={minX:-2.02,maxX:9.62,minZ:-5.49,maxZ:-2.92};
 export const extraArrival=Object.freeze({x:0,z:3.0});
 const nameOf=id=>airportWorld[id]?.title||({terminal:'二航免稅街',gateWalk:'二航 C 區候機走廊'}[id]||id);
-export const linksFor=(id,previous=false)=>id==='terminal'?[]:id==='gateWalk'?['atrium','garden']:airportWorld[id]?.links||[];
+export const linksFor=(id,previous=false)=>id==='terminal'?[]:id==='gateWalk'?['atrium','garden','t1gates']:airportWorld[id]?.links||[];
 export function poiFor(id,previous=false){
  if(id==='atrium')return [
   {x:.25,z:7.59,h:'往出境安檢大廳',id:'travel',target:tpeCheckpoint},

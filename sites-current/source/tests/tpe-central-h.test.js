@@ -1,3 +1,10 @@
+import {longWing,wingExtensions,wingTransferPairs,extensionBlocked,extensionPoints,extensionBelts,rideExtension,buildLongWing,updateLongWing,disposeLongWing} from '../airports/taoyuan-long-wings.js';
+import {drawTpeDualPlan,dualWingPosition} from '../airports/taoyuan-dual-plan.js';
+import {aBounds,aBlocked} from '../a-layout.js';
+import {bBounds,bRailBlocks} from '../b-concourse.js';
+import {t1Control,t1ControlSpace} from '../airports/taoyuan-t1-control-space.js';
+import {wardrobeStock,buyWardrobe} from '../paper-doll.js';
+import * as THREE from 'three';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {centralBounds,centralRetailPoints,centralWingDoors,retailOffset,centralForestReturn,canonicalTpeZone} from '../airports/taoyuan-central-layout.js';
@@ -19,10 +26,10 @@ import {shopDoorFor,shopDoorCrossing} from '../shop-doors.js';
 import {baseShopView} from '../airports/kaohsiung-shop-camera.js';
 import {tpe3fPosition} from '../airports/taoyuan-floorplan.js';
 
-const blocked=(zone,x,z)=>entranceBlocked(zone,x,z)||isBlocked(zone,x,z)||t2WingBlocked(zone,x,z)||
+const blocked=(zone,x,z)=>extensionBlocked(zone,x,z)||(zone==='t1a'&&aBlocked(x,z))||(zone==='t1gates'&&bRailBlocks(x,z))||(zone===t1Control&&t1ControlSpace.blocked(x,z))||entranceBlocked(zone,x,z)||isBlocked(zone,x,z)||t2WingBlocked(zone,x,z)||
  (zone==='atrium'&&(escalatorBlocked(x,z)||photoAtriumFurnishings.some(b=>insideRect(b,x,z))||insideRect(islandBounds(t2Islands.terminal),x-retailOffset,z)))||
  (zone==='dPier'&&dArtBlocked(x,z))||(zone==='gateWalk'&&c5StreetBlocked(x,z));
-const region=id=>bounds[id]??extraBounds[id];
+const region=id=>id==='t1a'?aBounds:id==='t1gates'?bBounds:bounds[id]??extraBounds[id];
 function walk(zone,p,goal){
  const b=region(zone),step=.12;
  const free=(x,z)=>insideRect(b,x,z)&&!blocked(zone,x,z);
@@ -99,4 +106,71 @@ test('legacy retail resumes in central room, C/D layout and camera agree, and fo
  }
  assert.ok(tpe3fPosition('dPier',{x:0,z:0}).x<tpe3fPosition('atrium',{x:0,z:0}).x);
  assert.ok(tpe3fPosition('gateWalk',{x:0,z:0}).x>tpe3fPosition('atrium',{x:0,z:0}).x);
+});
+
+const edge=(from,to)=>passagesFor(from).find(p=>p.to===to);
+test('both complete wing loops use real movement and reciprocal endpoints throughout the dual H',()=>{
+ for(const [a,b] of wingTransferPairs){
+  // Begin at the destination of the actual central doorway and walk the
+  // additional corridor metres, not a map jump.
+  const center=passageLanding(edge('atrium',a),edge('atrium',a).center);
+  const into=edge(a,b),back=edge(b,a);
+  assert.ok(into&&back&&into.pair===back.pair);
+  const start={...center},entered=cross(a,start,into);
+  assert.ok(Math.abs(start.x-center.x)>15,'walked the extended T2 wing');
+  assert.ok(!blocked(b,entered.x,entered.z));
+  const toCenter=edge(b,t1Control),land=cross(b,entered,toCenter);
+  assert.ok(!blocked(t1Control,land.x,land.z));
+  const wingReturn=cross(t1Control,land,edge(t1Control,b));
+  const returnToT2=cross(b,wingReturn,back);
+  assert.ok(!blocked(a,returnToT2.x,returnToT2.z));
+  const arrived=cross(a,returnToT2,edge(a,'atrium'));
+  assert.ok(!blocked('atrium',arrived.x,arrived.z));
+ }
+});
+test('game walk transfers respect independent formal progress and debug opens both sides',()=>{
+ for(const [a,b] of wingTransferPairs)for(const [from,to] of [[a,b],[b,a]]){
+  const route=(mode,tpeJourney,tpeT1Departure)=>airportSession.route({from,to,mode,via:'walk',state:{tpeJourney,tpeT1Departure}});
+  assert.equal(route('debug','new','new').destination,to);
+  const locked=route('formal',from===a?'cleared':'new',from===b?'cleared':'new');
+  assert.equal(locked.allowed,false);assert.equal(locked.destination,from);
+  assert.equal(route('formal','cleared','cleared').destination,to);
+ }
+});
+test('extended geometry, shop thresholds, movement belts and dual-map markers all use identical local ranges',()=>{
+ const doc={createElementNS(_,tag){return {tag,attrs:{},children:[],append(...n){this.children.push(...n)},setAttribute(k,v){this.attrs[k]=v}}}};
+ const all=(n,p)=>[...(p(n)?[n]:[]),...n.children.flatMap(c=>all(c,p))];
+ const svg=drawTpeDualPlan(doc,{current:'dPier',position:{x:0,z:.25}});
+ assert.deepEqual(all(svg,n=>n.attrs['data-cross-terminal']).map(n=>n.attrs['data-cross-terminal']),['game-wing-da','game-wing-cb']);
+ assert.equal(all(svg,n=>n.attrs['data-player-marker']).length,1);
+ for(const [a,b] of wingTransferPairs){
+  const p=dualWingPosition(a,worldAt(edge(a,b))),q=dualWingPosition(b,worldAt(edge(b,a)));
+  assert.ok(p.y<q.y&&q.y-p.y<45);assert.ok(Math.abs(p.x-q.x)<40);
+ }
+ for(const [id,w] of Object.entries(longWing)){
+  const dim=region(id);assert.equal(dim.minX,w.range[0]);assert.equal(dim.maxX,w.range[1]);
+  const group=new THREE.Group(),cache=new Map();
+  const make=(g,c,x,y,z,a,b,d)=>{let m=cache.get(c);if(!m){m=new THREE.MeshBasicMaterial({color:c});cache.set(c,m)}
+   const mesh=new THREE.Mesh(new THREE.BoxGeometry(a,b,d),m);mesh.position.set(x,y,z);g.add(mesh);return mesh;};
+  const chunks=buildLongWing(id,{T:THREE,g:group,box:make,sign:()=>new THREE.Group()});
+  assert.ok(chunks.length>=3);
+  for(const p of chunks){
+   const floors=p.group.children.filter(x=>x.userData.staticAirportFloor);
+   assert.ok(floors.length>0);assert.ok(floors.every(f=>f.position.x>=p.minX&&f.position.x<=p.maxX));
+   assert.ok(p.group.children.some(x=>x.userData.worldSeat)||p.seats.length===0);
+  }
+  updateLongWing(chunks,w.range[0]);assert.ok(chunks[0].group.visible);
+  updateLongWing(chunks,w.range[1]);assert.ok(chunks.some(p=>!p.group.visible));
+  for(const p of extensionPoints(id)){
+   assert.ok(wardrobeStock(p.shop.key).length>0);
+   const d=p.shop.door,from={x:d.x,z:d.z+.24},to={x:d.x,z:d.z-.24};
+   assert.ok(!blocked(id,from.x,from.z)&&!blocked(id,to.x,to.z));
+   assert.equal(shopDoorCrossing(id,from,to,[p]),p);
+  }
+  for(const b of extensionBelts(id)){
+   const p={x:(b.minX+b.maxX)/2,z:(b.minZ+b.maxZ)/2};
+   assert.ok(!blocked(id,p.x,p.z));assert.equal(Math.sign(rideExtension(id,p,.2)-p.x),b.dir);
+  }
+  disposeLongWing(chunks);
+ }
 });

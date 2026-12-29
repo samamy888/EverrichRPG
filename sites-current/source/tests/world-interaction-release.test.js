@@ -1,3 +1,4 @@
+import {extensionBlocked} from '../airports/taoyuan-long-wings.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {nearbyFixture} from '../engine/npc-interaction.js';
@@ -34,7 +35,7 @@ test('every registered retail counter has a walkable entry or interaction and ca
    assert.ok(door,key);
    const axis=door.axis??'z';
    const at=f=>({...{x:door.x,z:door.z},[axis]:door[axis]+door.dir*f});
-   const p=at(-.15),blocked=(x,z)=>(room.blocks??[]).some(b=>insideRect(b,x,z))||isBlocked(mode,x,z)||(['atrium','gateWalk'].includes(mode)&&entranceBlocked(mode,x,z,false))||(mode==='atrium'&&insideRect(islandBounds(t2Islands.terminal),x-retailOffset,z))||(mode==='gateWalk'&&c5StreetBlocked(x,z));
+   const p=at(-.15),blocked=(x,z)=>extensionBlocked(mode,x,z)||(room.blocks??[]).some(b=>insideRect(b,x,z))||isBlocked(mode,x,z)||(['atrium','gateWalk'].includes(mode)&&entranceBlocked(mode,x,z,false))||(mode==='atrium'&&insideRect(islandBounds(t2Islands.terminal),x-retailOffset,z))||(mode==='gateWalk'&&c5StreetBlocked(x,z));
    assert.ok(!blocked(p.x,p.z)&&!blocked(point.x,point.z),key);
    moveInRoom(p,{x:axis==='x'?door.dir:0,y:axis==='z'?door.dir:0},.08,room.bounds??bounds[mode],4.2,null,blocked);
    assert.equal(shopDoorCrossing(mode,at(-.15),p,shops),point,key);

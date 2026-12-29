@@ -32,5 +32,6 @@ test('yellow marker follows the correct plan and is hidden on another floor',()=
  assert.ok(drawT1CurbPlan(doc,{current:'t1hall',position}).kids.some(n=>n.attrs['data-player-marker']));
  assert.ok(!drawTpeT1Plan(doc,{current:'t1hall',position}).kids.some(n=>n.attrs['data-player-marker']));
  assert.equal(usesTpeT1Plan('t2hall'),false);
- assert.ok(tpeT1Position('t1a',{x:-9,z:0},bounds).x<tpeT1Position('t1a',{x:9,z:0},bounds).x);
+ const up=tpeT1Position('t1a',{x:-9,z:0},bounds),down=tpeT1Position('t1a',{x:9,z:0},bounds);
+ assert.equal(up.x,down.x);assert.ok(up.y<down.y);
 });

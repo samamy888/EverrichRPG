@@ -8,6 +8,7 @@ import {buildSeatFixtures,markSeat,nearestSeat,seatAction,standAction,standFromS
 import {createWorldPresence} from './world-presence.js';
 import {tpeStorePoint} from './airports/taoyuan-store-map.js';
 import {tpeBoardingOptions,tpeTerminalTransferPoints,tpeTransferFixture,tpeTransferRide,isTpeBoardingPoint,nearbyTpeBoarding,tpeBoardingAnchor} from './airports/taoyuan-terminal-ride.js';
+import {wingIds,extensionPoints,extensionBlocks,extensionBelts,extensionBlocked,buildLongWing,updateLongWing,disposeLongWing,rideExtension,extensionHeight} from './airports/taoyuan-long-wings.js';
 import {dPierLayout} from './airports/taoyuan-d-pier.js';
 import {dressCorridorExpansion,t2CorridorEdges} from './airports/taoyuan-corridor-layout.js';
 import {t1DepartPoints} from './airports/tpe-t1-journey.js';
@@ -215,7 +216,7 @@ const t2RetailIsland=islandBounds(t2Islands.terminal);
 const centralRetailIsland={...t2RetailIsland,minX:t2RetailIsland.minX+retailOffset,maxX:t2RetailIsland.maxX+retailOffset};
 const atriumObjects=photoT2?photoAtriumFurnishings:atriumFurnishings;
 const contains=(b,x,z)=>x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ;
-const isB=id=>refined&&id==='t1gates';
+const isB=id=>id==='t1gates';
 const olderB=artFlag==='v9';
 const isA=id=>id==='t1a';
 const isNorth=id=>id==='north'&&!previousArt;
@@ -227,8 +228,9 @@ const starterAirports=starterDestinations(liveAirportRegistry);
 const modernDoors=id=>!previousArt||!!customRoom(id)||id==='atrium'||isTpeWing(id)||id==='garden';
 const region=id=>customRoom(id)?.bounds??(isNorth(id)?northBounds:isA(id)?aBounds:id==='plaza'&&!previousArt?curbBounds:isB(id)?bBounds:bounds[id]??extraBounds[id]);
 const furnishingBlocks=(x,z)=>atriumObjects.some(b=>contains(b,x,z));
-const moveBlocked=(id,x,z)=>t2WingBlocked(id,x,z)||(customRoom(id)?.blocks?.some(b=>insideRect(b,x,z))??false)||(id==='t2hall'&&tpeHallBlocked(x,z))||(id==='t1hall'&&t1HallBlocked(x,z))||(fullArt&&id==='dPier'&&dArtBlocked(x,z))||(beautyArt&&id==='gateWalk'&&(c5Street?c5StreetBlocked(x,z):beautyBlocked(x,z)))||(modernDoors(id)&&entranceBlocked(id,x,z,olderB))||(isNorth(id)?northBlocked(x,z):isA(id)?aBlocked(x,z):isB(id)?bRailBlocks(x,z):isBlocked(id,x,z)||(photoT2&&((id==='terminal'&&contains(t2RetailIsland,x,z))||(id===centralZone&&contains(centralRetailIsland,x,z))))||(id==='atrium'&&(escalatorBlocked(x,z)||(refined&&furnishingBlocks(x,z)))));
+const moveBlocked=(id,x,z)=>extensionBlocked(id,x,z)||t2WingBlocked(id,x,z)||(customRoom(id)?.blocks?.some(b=>insideRect(b,x,z))??false)||(id==='t2hall'&&tpeHallBlocked(x,z))||(id==='t1hall'&&t1HallBlocked(x,z))||(fullArt&&id==='dPier'&&dArtBlocked(x,z))||(beautyArt&&id==='gateWalk'&&(c5Street?c5StreetBlocked(x,z):beautyBlocked(x,z)))||(modernDoors(id)&&entranceBlocked(id,x,z,olderB))||(isNorth(id)?northBlocked(x,z):isA(id)?aBlocked(x,z):isB(id)?bRailBlocks(x,z):isBlocked(id,x,z)||(photoT2&&((id==='terminal'&&contains(t2RetailIsland,x,z))||(id===centralZone&&contains(centralRetailIsland,x,z))))||(id==='atrium'&&(escalatorBlocked(x,z)||(refined&&furnishingBlocks(x,z)))));
 let arrivalLandingLook=0;
+let longWingGroups=[];
 let art=null, finish=null, finishGroup=null,crowd=null,crowdGroup=null, mirrorOpen=false, ride=null, passage=null, northMapStart=null, fitCamera=null;
 const shortFade=matchMedia('(prefers-reduced-motion: reduce)');
 const showMirror=(show,replay=false)=>{mirrorOpen=show;art?.reveal?.(show,replay);};
@@ -440,6 +442,7 @@ gateWalk:[...(beautyArt?[c5Street?c5BrowsePoint:beautyTryPoint]:[]),{x:-13.6,z:.
 forest:[{x:-5.1,z:3.25,h:'回免稅航廈',id:'return'}]};
 function activePoints(id){
  let base=customRoom(id)?.points??(id==='dPier'&&fullArt?[{x:8.86,z:-2.52,h:'到候機椅休息',id:'lounge'},...dPierLayout.seats.map(x=>({x,z:5.98,h:'在候機座位休息',id:'lounge'}))]:isNorth(id)?[...northGates.map(b=>({x:b.x,z:-8.05,id:'lounge',h:`在 ${b.label} 候機區休息`})),{x:359.8,z:1.3,id:'future',h:'北廊末端：查看第三航廈範圍'}]:isA(id)?[{x:15.08,z:8.89,h:'在 A1–A3 候機室休息',id:'lounge'}]:isB(id)?bPoints:points[id]??poiFor(id,previousArt));
+ base=[...base,...extensionPoints(id)];
  if(id==='terminal'||id==='gateWalk'||id===centralZone)base=base.map(p=>tpeStorePoint(id,p));
  if(id==='observation')base=[...base,{id:'fixture-view',x:0,z:-4.55,h:'看南側機坪',viewText:'南側觀景台 · 遠端機坪'}];
  if(id==='tpe-observation-north-5f')base=[...base,{id:'fixture-view',x:0,z:-4.55,h:'看海岸與風機',viewText:'北側觀景台 · 海岸與風機'}];
@@ -749,6 +752,7 @@ function start(zone,portal=false,walkArrival=null){
   passageDecor=null;
   const landing=portal==='ride'&&ride?{x:playerPos.x,z:playerPos.z}:null;
   if(!keepAtrium){
+   disposeLongWing(longWingGroups);longWingGroups=[];
    art?.dispose?.();art=null;
    stage.traverse(o=>{if(/^(A ·|C ·|DAY ·|PHOTO ·|KIT ·)/.test(o.parent?.name??''))return;if(o.material?.map){o.material.map.dispose();o.material.dispose();o.geometry.dispose()}else if(o.name==='門側玻璃'){o.material.dispose();o.geometry.dispose()}else if(o.material&&o.material===mat.get('glass'))o.geometry.dispose()});
    disposeStaticFloorBatches(stage);
@@ -842,6 +846,7 @@ function start(zone,portal=false,walkArrival=null){
    const agent=makeTpeStaff(q.npcFoot);
    agent.position.y=y;stage.add(agent);
   }
+  if(wingIds.includes(zone))longWingGroups=buildLongWing(zone,{T,g:stage,box,sign});
   if(t2WingSpace[zone])buildT2WingWayfinding(zone,{g:stage,T,box,sign});
   if(zone==='gateWalk'){
    const people=[tpePoints.gate];
@@ -879,10 +884,11 @@ function start(zone,portal=false,walkArrival=null){
   northMapStart=null;
   if(isNorth(zone)) updateNorthMap();
   else if(room)mini.setZone(room.bounds,activePoints(zone),room.blocks??[],placeTitle(zone),room.belts);
-  else mini.setZone(region(zone),activePoints(zone),isA(zone)?[...aRailBlocks,...aSeatBlocks]:isB(zone)?bBlocks:zone==='t2hall'?tpeHallBlocks:zone==='t1hall'?t1HallBlocks:zone==='atrium'?[...blockedAreas(zone),escalatorFootprint,...(refined?atriumObjects:[]),...(photoT2?[centralRetailIsland]:[])]:zone==='terminal'&&photoT2?[...blockedAreas(zone),t2RetailIsland]:zone==='gateWalk'&&beautyArt?[...blockedAreas(zone),...(t2WingSpace[zone]?.blocks??[]),...(c5Street?c5StreetBlocks:beautyBlocks)]:zone==='dPier'&&fullArt?[...dFurniture,...t2WingSpace.dPier.blocks]:blockedAreas(zone),placeTitle(zone),isB(zone)?belt:zone==='dPier'&&fullArt?dBelt:null,zone==='dPier'?1:zone==='gateWalk'?-1:0);
+  else mini.setZone(region(zone),activePoints(zone),[...extensionBlocks(zone),...(isA(zone)?[...aRailBlocks,...aSeatBlocks]:isB(zone)?bBlocks:zone==='t2hall'?tpeHallBlocks:zone==='t1hall'?t1HallBlocks:zone==='atrium'?[...blockedAreas(zone),escalatorFootprint,...(refined?atriumObjects:[]),...(photoT2?[centralRetailIsland]:[])]:zone==='terminal'&&photoT2?[...blockedAreas(zone),t2RetailIsland]:zone==='gateWalk'&&beautyArt?[...blockedAreas(zone),...(t2WingSpace[zone]?.blocks??[]),...(c5Street?c5StreetBlocks:beautyBlocks)]:zone==='dPier'&&fullArt?[...dFurniture,...t2WingSpace.dPier.blocks]:blockedAreas(zone))],placeTitle(zone),[...(isB(zone)?[belt]:zone==='dPier'&&fullArt?[dBelt]:[]),...extensionBelts(zone)],zone==='dPier'?1:wingIds.includes(zone)?-1:0);
   const northSeats=isNorth(zone)?northGates.flatMap(b=>[-13.2,-9.30,10.4,14.4].flatMap(dx=>[-11.8,-8.9].flatMap(z=>Array.from({length:4},(_,i)=>({x:b.x+dx+i*.63,z,y:.535,yaw:0}))))):[];
   seatFixtures=buildSeatFixtures(T,stage,region(zone),(x,z)=>moveBlocked(zone,x,z),northSeats);
   batchStaticFloors(T,stage);
+  updateLongWing(longWingGroups,playerPos.x);
   moveMini();fitCamera?.();
 }
 const travelContext=()=>({khhDepartureProgress});
@@ -1943,6 +1949,7 @@ const debug=new URLSearchParams(location.search).has('debug');
 function cameraFloorY(){
  if(ride?.y!=null)return ride.y;
  if(passage?.publicRide&&!passage.swapped)return publicEscalatorPose(passage.edge,passage.elapsed).y;
+ if(!sitting&&extensionHeight(mode,playerPos))return extensionHeight(mode,playerPos);
  if(isA(mode))return aHeight(playerPos.z);
  if(mode==='atriumDeck')return atriumUpper.y;
  if(!sitting&&isB(mode)&&onBelt(playerPos))return .092;
@@ -2033,7 +2040,7 @@ function tick(dt){
    // Stock northbound movement does not inherit the diagonal view yaw.
    const relative=cameraRelativeInput(sx,sy,0);xs.set(relative.x,relative.z);
   }
-  else if(stock&&!isTpeWing(mode))cameraInput(sx,sy,xs);
+  else if(stock&&!isTpeWing(mode)&&mode!=='tpe-t1-departure-control')cameraInput(sx,sy,xs);
   else{
    const relative=cameraRelativeInput(sx,sy,shopCamera.yaw);
    xs.set(relative.x,relative.z);
@@ -2045,7 +2052,7 @@ function tick(dt){
    if(seam&&(stock?Math.abs(sx)<.29*Math.abs(sy):Math.abs(xs.y)<.29*Math.abs(xs.x))&&Math.abs(seam.edge-playerPos.x)<4.1&&Math.abs(playerPos.z-seam.center)<1.1){
     xs.y=T.MathUtils.clamp((seam.center-playerPos.z)*1.55,-.39,.39);
    }
-  }else if(stock&&modernDoors(mode)&&!isTpeWing(mode)){
+  }else if(stock&&modernDoors(mode)&&!isTpeWing(mode)&&mode!=='tpe-t1-departure-control'){
    xs.y=laneVector(mode,oz,sx,sy,xs.y,olderB);
    if(isA(mode)&&oz>aStudy.stairZ-.85&&oz<aStairEnd+.65&&Math.abs(ox-aStudy.stairX)<.83&&Math.abs(sy)>.25&&Math.abs(sx)<Math.abs(sy)*.29)xs.x=T.MathUtils.clamp((aStudy.stairX-ox)*1.5,-.36,.36);
    xs.x=(customRoom(mode)?.alignDoor||t2NorthboundWalk(mode)||mode==='atrium')?approachDoorX(passagesFor(mode),playerPos,sx,sy,xs.x):checkinLaneX(mode,ox,oz,sx,sy,xs.x);
@@ -2053,6 +2060,7 @@ function tick(dt){
     xs.x=T.MathUtils.clamp((Math.sign(ox)*uBranchX-ox)*1.55,-.43,.43);
    }
   }
+  if(stock&&isA(mode)&&oz>aStudy.stairZ-.85&&oz<aStairEnd+.65&&Math.abs(ox-aStudy.stairX)<.83&&Math.abs(xs.y)>.25&&Math.abs(xs.x)<Math.abs(xs.y)*.29)xs.x=T.MathUtils.clamp((aStudy.stairX-ox)*1.5,-.36,.36);
   xs.y=atriumBoardingSteer(mode,playerPos,xs.x,xs.y);
   walkDistance=moveInRoom(playerPos,xs,dt,region(mode),4.35,
    modernDoors(mode)?p=>limitAtPassageWalls(mode,p,olderB):null,
@@ -2086,7 +2094,9 @@ function tick(dt){
   if(isNorth(mode))playerPos.x=moveNorthBelt(playerPos,dt);
   if(fullArt&&mode==='dPier')playerPos.x=advanceDBelt(playerPos,dt);
   if(roomBelt)playerPos.x=walkBelt(roomBelt,playerPos,dt);
+  playerPos.x=rideExtension(mode,playerPos,dt);
  }
+ updateLongWing(longWingGroups,playerPos.x);
  if(!ui.dialog.open)crowdClock+=dt;
  crowd?.animate(crowdClock,playerPos.x);
  liveAvatars.step(dt,shortFade.matches);

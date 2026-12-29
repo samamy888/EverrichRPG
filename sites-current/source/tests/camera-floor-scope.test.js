@@ -9,7 +9,7 @@ test('camera floor remains available to frame rendering outside the interaction 
  const helper=source.match(/^function cameraFloorY\(\)\{[\s\S]*?^\}/m)?.[0];
  assert.ok(helper,'cameraFloorY must be declared at module scope, not inside the movement block');
  assert.match(source,/^ const playerY=cameraFloorY\(\);/m);
- const context={ride:null,passage:null,publicEscalatorPose,sitting:null,mode:'ordinary',playerPos:{z:0},isA:()=>false,isB:()=>false,fullArt:false,customRoom:()=>null,beltAt:()=>null};
+ const context={ride:null,passage:null,publicEscalatorPose,sitting:null,mode:'ordinary',playerPos:{z:0},extensionHeight:()=>0,isA:()=>false,isB:()=>false,fullArt:false,customRoom:()=>null,beltAt:()=>null};
  assert.equal(runInNewContext(helper+'\ncameraFloorY()',context),0);
  assert.equal(runInNewContext(helper+'\ncameraFloorY()', {...context,ride:{y:1.5}}),1.5);
  assert.equal(runInNewContext(helper+'\ncameraFloorY()', {...context,customRoom:()=>({walkHeight:()=>.7})}),.7);

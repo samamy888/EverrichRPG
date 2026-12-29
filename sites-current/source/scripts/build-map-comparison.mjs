@@ -1,3 +1,4 @@
+import {drawTpeDualPlan} from '../airports/taoyuan-dual-plan.js';
 import {readFile,writeFile} from 'node:fs/promises';
 import {drawTpeT1Plan} from '../airports/taoyuan-t1-plan.js';
 import {drawTpeOtherLevel} from '../airports/taoyuan-other-levels.js';
@@ -37,6 +38,7 @@ await writeFile(new URL('../dist/terminal-map-comparison.html',import.meta.url),
 const tile=(label,drawing)=>`<figure class="review-card"><figcaption>${esc(label)}</figcaption>${xml(drawing)}</figure>`;
 const other=(level,current)=>drawTpeOtherLevel(doc,{current,level});
 const maps=[
+ tile('3F 雙航廈連通',drawTpeDualPlan(doc)),
  tile('一航 · 3F 出境',drawTpeT1Plan(doc,{current:'t1hall'})),
  tile('二航 · 3F 出境',tpe),
  tile('二航 · 2F 入境走廊',other('2F','tpe-arrival-2f')),
@@ -44,5 +46,5 @@ const maps=[
  tile('二航 · 4F 中庭上層、公共餐飲與空中花園',drawT2PublicLevel(doc,{level:'4F'})),
  tile('二航 · 5F 觀景台',other('5F','observation')),
 ].join('');
-const separate=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園一航與二航地圖</title><style>${style}</style><body><div class="review-wrap"><h1>桃園一航與二航地圖</h1><p>分航廈、分樓層查看。黃點為示意位置，供遊戲內辨認動線，不作現場導航</p><div class="review-grid">${maps}</div><p><a href="./airport.html">回機場探索 RPG</a></p></div></body></html>`;
+const separate=`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桃園一航與二航地圖</title><style>${style}</style><body><div class="review-wrap"><h1>桃園一航與二航地圖</h1><p>雙航廈 3F 與各樓層。比例暫估，供遊戲內辨認動線，不作現場導航</p><div class="review-grid">${maps}</div><p><a href="./airport.html">回機場探索 RPG</a></p></div></body></html>`;
 await writeFile(new URL('../dist/taoyuan-terminal-maps.html',import.meta.url),separate);

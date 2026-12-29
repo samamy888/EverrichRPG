@@ -61,7 +61,7 @@ test('T2 departure plan names existing storefronts in their own sections',()=>{
 test('Taoyuan map does not render a traffic tab or duplicate buttons below the diagram',()=>{
  const map=renderTpeFloorplan(doc,{current:'terminal',title:id=>id,onTravel:()=>{}});
  const [,terminals,floors,chart]=map.children;
- assert.deepEqual(terminals.children.map(n=>n.attrs['data-terminal']),['T1','T2','T3']);
+ assert.deepEqual(terminals.children.map(n=>n.attrs['data-terminal']),['T1','T2','T3','dual']);
  assert.ok(floors.children.some(n=>n.attrs['data-level']==='3F'));
  assert.equal(all(chart,n=>n.attrs['data-store-zone']).length,3);
  assert.equal(all(map,n=>n.attrs['data-jump']).length,0);

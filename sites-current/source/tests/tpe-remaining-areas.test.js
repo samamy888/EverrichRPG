@@ -1,3 +1,4 @@
+import {longWing,extensionBlocked,buildLongWing,disposeLongWing} from '../airports/taoyuan-long-wings.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import * as T from 'three';
@@ -12,10 +13,10 @@ import {curbRampPoint,dressCurbRoadEnds,tpeCurbRoadEnds} from '../tpe-curb-roads
 import {curbBounds} from '../departure-curb.js';
 
 test('larger duty-free and C rooms keep aisle, garden doors and original arrivals clear',()=>{
- for(const [id,w] of [['terminal',26.2],['gateWalk',36]]){
+ for(const [id,w] of [['terminal',26.2],['gateWalk',longWing.gateWalk.range[1]-longWing.gateWalk.range[0]]]){
   const area=bounds[id];
   assert.equal(area.maxX-area.minX,w);
-  const blocked=(x,z)=>isBlocked(id,x,z)||(id==='gateWalk'&&c5StreetBlocked(x,z));
+  const blocked=(x,z)=>extensionBlocked(id,x,z)||isBlocked(id,x,z)||(id==='gateWalk'&&c5StreetBlocked(x,z));
   for(let x=area.minX+.25;x<area.maxX;x+=.25)for(const z of [-.65,.25,1.15])
    assert.ok(!blocked(x,z),id+':'+x+':'+z);
   for(const [x,z] of t2SeatBays[id])assert.ok(blocked(x,z)&&!blocked(x,z-.8));
@@ -33,11 +34,14 @@ test('seat rows and new landings sit on actual rendered corridor flooring',()=>{
   const g=new T.Group(),box=(g,_c,x,y,z,w,h,d)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d));o.position.set(x,y,z);g.add(o);return o;};
   const sign=()=>{};
   dressCorridorExpansion(id,{g,box,sign});
-  const floor=g.children.filter(o=>o.position.y===-.053).map(m=>new T.Box3().setFromObject(m));
+  const extensions=buildLongWing(id,{T,g,box,sign});
+  const floor=[];g.traverse(o=>{if(o.isMesh&&(o.position.y===-.053||o.userData.staticAirportFloor))floor.push(new T.Box3().setFromObject(o));});
+
   for(const p of [...t2SeatBays[id].map(([x,z])=>({x,z})),...passagesFor(id).map(p=>worldAt(p,-1.08))]){
    assert.ok(floor.some(b=>p.x>=b.min.x-.018&&p.x<=b.max.x+.018&&p.z>=b.min.z-.018&&p.z<=b.max.z+.018));
   }
   assert.equal(g.children.filter(o=>o.name==='TPE · inset waiting seat').length,t2SeatBays[id].length*4);
+  disposeLongWing(extensions);
  }
 });
 test('D new waiting bays do not close the bypass or touch the old moving belt',()=>{

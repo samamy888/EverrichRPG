@@ -21,7 +21,7 @@ export const centralRetailPoints=Object.freeze([
 ]);
 export const centralForestReturn=Object.freeze({x:retailOffset+4.7,z:-1.82,yaw:0});
 export const centralRetailArrival=Object.freeze({x:retailOffset,z:3.6,yaw:Math.PI});
-export const isTpeWing=id=>id==='dPier'||id==='gateWalk';
+export const isTpeWing=id=>['dPier','gateWalk','t1a','t1gates'].includes(id);
 // Local wing geometry is preserved; orient the camera and overview together
 // so the long axis reads vertically and the connector faces the central hall.
-export const tpeWingYawOffset=id=>id==='dPier'?-Math.PI/2:id==='gateWalk'?Math.PI/2:0;
+export const tpeWingYawOffset=id=>(id==='dPier'||id==='tpe-t1-departure-control')?-Math.PI/2:['gateWalk','t1a','t1gates'].includes(id)?Math.PI/2:0;

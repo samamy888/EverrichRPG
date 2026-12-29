@@ -33,7 +33,7 @@ test('each ordinary link on the world map has a reciprocal doorway and an in-bou
    assert.equal(passageCrossing(p.to,land,land,old),null);
   }
  }
- assert.equal(count,58); // merged internal seam removed; two art-mode route passes
+ assert.equal(count,66); // two new reciprocal connector pairs in both art modes
 });
 test('both doorway orientations block side approaches but not the opening',()=>{
  for(const zone of zones)for(const p of passagesFor(zone).filter(e=>e.kind==='door')){
