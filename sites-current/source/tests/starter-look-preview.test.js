@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {looks} from '../character-looks.js';
-import {renderLookChoices} from '../character-menu.js';
+import {normalizeLook,renderLookChoices} from '../character-menu.js';
 import {createStarterLookPreview,fullBodyLookSource} from '../starter-look-preview.js';
 import {animateStarterPage,renderStarterProgress,starterDirection} from '../starter-motion.js';
 
@@ -17,8 +17,19 @@ const element=()=>({
 const doc={createElement:element};
 
 test('the eight starter cards use distinct full-body assets rendered from the game rigs',()=>{
- const choices=renderLookChoices(doc,'male',()=>{},{fullBody:true});
- const thumbs=choices.kids.flatMap(bucket=>bucket.kids[1].kids).map(button=>button.kids[0]);
+ const state={appearance:'female-campus',coins:74,crystals:2};
+ const choices=renderLookChoices(doc,state.appearance,id=>{state.appearance=id;},{fullBody:true});
+ const buttons=choices.kids.flatMap(bucket=>bucket.kids[1].kids);
+ const thumbs=buttons.map(button=>button.kids[0]);
+ assert.equal(buttons.filter(b=>b.attrs['data-look-option'].startsWith('female')).length,4);
+ assert.equal(buttons.find(b=>b.attrs['aria-pressed']==='true').attrs['data-look-option'],'female-campus');
+ for(const b of buttons){
+  const id=b.attrs['data-look-option'];
+  assert.equal(normalizeLook(id),id);
+  b.events.click();
+  assert.deepEqual(state,{appearance:id,coins:74,crystals:2});
+  assert.equal(buttons.filter(n=>n.attrs['aria-pressed']==='true').length,1);
+ }
  assert.equal(thumbs.length,8);
  assert.equal(new Set(thumbs.map(x=>x.attrs.src)).size,8);
  assert.deepEqual(new Set(thumbs.map(x=>x.attrs.src)),new Set(Object.keys(looks).map(fullBodyLookSource)));

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {TRAVEL_HAT,buyTravelHat,hasTravelHat,isTravelHatEquipped,setTravelHatEquipped} from '../travel-shop.js';
+import {TRAVEL_HAT,hasTravelHat,isTravelHatEquipped,setTravelHatEquipped} from '../travel-shop.js';
+import {buyWardrobe} from '../paper-doll.js';
+const buyHat=state=>buyWardrobe(state,'terminal','hat');
 
-test('trying on the hat does not put it in the inventory',()=>{
+test('retired trial flags in old saves never confer ownership',()=>{
  const state={coins:60,shopTrial:true,hatEquipped:true};
  assert.equal(hasTravelHat(state),false);
  assert.equal(isTravelHatEquipped(state),false);
@@ -10,20 +12,17 @@ test('trying on the hat does not put it in the inventory',()=>{
  assert.equal(state.coins,60);
 });
 
-test('buy spends exactly the advertised game currency once and equips the hat',()=>{
+test('live shop buys a hat once, equips it and rejects invalid balances',()=>{
  const state={coins:TRAVEL_HAT.price,hat:false};
- assert.equal(buyTravelHat(state),'purchased');
+ assert.equal(buyHat(state),'purchased');
  assert.deepEqual(state,{coins:0,hat:true,hatEquipped:true});
- assert.equal(buyTravelHat(state),'owned');
+ assert.equal(buyHat(state),'owned');
  assert.equal(setTravelHatEquipped(state,false),true);
- assert.equal(buyTravelHat(state),'owned');
+ assert.equal(buyHat(state),'owned');
  assert.deepEqual(state,{coins:0,hat:true,hatEquipped:false});
-});
-
-test('insufficient or invalid balances leave state untouched',()=>{
  for(const coins of [0,29,-20,'100',null,NaN,Infinity]){
   const state={coins,hat:false};const before={...state};
-  assert.equal(buyTravelHat(state),'insufficient');
+  assert.equal(buyHat(state),'insufficient');
   assert.deepEqual(state,before);
  }
 });
@@ -48,14 +47,14 @@ test('the whole simulated visit persists without duplicate payment or reward',as
   state.journey=journey;state.coins+=reward;return changed;
  };
  for(const action of ['checkin','accept-tag','screen','passport'])assert.equal(event(action),true);
- assert.equal(buyTravelHat(state),'purchased');
+ assert.equal(buyHat(state),'purchased');
  assert.equal(state.coins,30);
  assert.equal(setTravelHatEquipped(state,false),true);
  state=JSON.parse(JSON.stringify(state));
  assert.equal(hasTravelHat(state),true);
  assert.equal(isTravelHatEquipped(state),false);
  assert.equal(setTravelHatEquipped(state,true),true);
- assert.equal(buyTravelHat(state),'owned');
+ assert.equal(buyHat(state),'owned');
  assert.equal(event('return-tag'),true);
  assert.equal(event('return-tag'),false);
  assert.equal(event('board'),true);

@@ -31,6 +31,12 @@ test('all displayed humans in both airports use C geometry, including security a
    assert.equal(advanceKhhDeparture(1,{x:0,z:checkpointBands[1]+.2},{x:0,z:checkpointBands[1]-.2}),2);
    assert.equal(advanceKhhDeparture(0,{x:0,z:checkpointBands[1]+.2},{x:0,z:checkpointBands[1]-.2}),0);
   }
+  if(authored.some(p=>p.role==='traveler'&&p.toX!==undefined)){
+   const heads=g.getObjectByName('C travelers · carved short-neck heads');
+   crowd.animate(0,0);const before=Array.from(heads.instanceMatrix.array);
+   crowd.animate(1,0);
+   assert.notDeepEqual(Array.from(heads.instanceMatrix.array),before,id+' walking instances must animate');
+  }
   seen++;crowd.dispose();
  }
  assert.ok(seen>=23);

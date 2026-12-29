@@ -6,11 +6,13 @@ import {DatabaseSync} from 'node:sqlite';
 import {sampleBank,makeFlight} from '../public/portal/flight-rules.mjs';
 import {seedAccount,testGoogleClientId,testSessionCookie} from './test-accounts.mjs';
 import {createSocialClient} from '../social-client.js';
+import {warmupRevision} from '../public/portal/lobby-warmup.mjs';
+const staleRevision=String(Number(warmupRevision)-1);
 
 const workerUrl=new URL('../../dist/server/index.js',import.meta.url);
-let workerSource;try{workerSource=readFileSync(workerUrl);}catch{/* build Worker first */}
+const workerSource=readFileSync(workerUrl); // release suite must build Worker first; never silently skip
 const app='https://airport-rpg.wenhui.chatgpt.site';
-test('built release serves the game and only approved browser identities can visit each other', {skip:!workerSource},async()=>{
+test('built release serves the game and only approved browser identities can visit each other', async()=>{
  const {default:worker}=await import('data:text/javascript;base64,'+workerSource.toString('base64'));
  const db=new DatabaseSync(':memory:');
  for(const migration of ['0000_social.sql','0001_presence.sql','0002_player_signature.sql','0003_chat.sql','0004_google_auth.sql','0005_flight_rooms.sql','0006_flight_leaderboard.sql','0007_airport_guest.sql'])db.exec(readFileSync(new URL('./drizzle/'+migration,import.meta.url),'utf8'));
@@ -25,23 +27,23 @@ test('built release serves the game and only approved browser identities can vis
   return worker.fetch(new Request(app+route,{...opts,headers:h}),{DB,GOOGLE_CLIENT_ID:testGoogleClientId});
  };
  const home=await (await from('/')).text();
- assert.match(home,/知識庫 RPG/);assert.match(home,/airport.html/);assert.match(home,/canvas id="runwayCover"/);assert.equal((await from('/portal/lobby-cover.mjs?v=219')).status,200);assert.match((await from('/portal/airport-cover.webp')).headers.get('content-type'),/image\/webp/);assert.equal((await from('/knowledge.html')).status,200);
- const knowledgeHtml=await (await from('/knowledge.html')).text();assert.match(knowledgeHtml,/flight\.mjs\?v=219/);
- const script=await from('/portal/flight.mjs?v=219');assert.equal(script.status,200);assert.match(script.headers.get('cache-control'),/immutable/);assert.match(await script.text(),/movementKey/);
+ assert.match(home,/知識庫 RPG/);assert.match(home,/airport.html/);assert.match(home,/canvas id="runwayCover"/);assert.equal((await from(`/portal/lobby-cover.mjs?v=${warmupRevision}`)).status,200);assert.match((await from('/portal/airport-cover.webp')).headers.get('content-type'),/image\/webp/);assert.equal((await from('/knowledge.html')).status,200);
+ const knowledgeHtml=await (await from('/knowledge.html')).text();assert.match(knowledgeHtml,new RegExp(String.raw`flight\.mjs\?v=${warmupRevision}(?![0-9])`));
+ const script=await from(`/portal/flight.mjs?v=${warmupRevision}`);assert.equal(script.status,200);assert.match(script.headers.get('cache-control'),/immutable/);assert.match(await script.text(),/movementKey/);
  assert.match((await from('/portal/flight.mjs')).headers.get('cache-control'),/no-cache/);
- assert.match((await from('/portal/flight.mjs?v=213')).headers.get('cache-control'),/no-cache/);
- assert.match((await from('/portal/flight.mjs?v=219&other=1')).headers.get('cache-control'),/no-cache/);
+ assert.match((await from(`/portal/flight.mjs?v=${staleRevision}`)).headers.get('cache-control'),/no-cache/);
+ assert.match((await from(`/portal/flight.mjs?v=${warmupRevision}&other=1`)).headers.get('cache-control'),/no-cache/);
  assert.match((await from('/')).headers.get('cache-control'),/no-cache/);
  assert.match((await from('/api/auth/status')).headers.get('cache-control'),/no-store/);
- const warmup=await from('/portal/warmup-manifest.json?v=219');
+ const warmup=await from(`/portal/warmup-manifest.json?v=${warmupRevision}`);
  assert.equal(warmup.status,200);assert.match(warmup.headers.get('cache-control'),/immutable/);
- const preload=await warmup.json();assert.equal(preload.revision,'219');assert.equal(preload.airportCore.length,2);assert.equal(preload.knowledgeCore.length,12);
+ const preload=await warmup.json();assert.equal(preload.revision,warmupRevision);assert.equal(preload.airportCore.length,2);assert.equal(preload.knowledgeCore.length,12);
  for(const path of [...preload.airportCore,...preload.knowledgeCore]){const asset=await from(path);assert.equal(asset.status,200,path);assert.match(asset.headers.get('cache-control'),/immutable/);}
 
  assert.ok(!preload.knowledgeCore.some(p=>p.includes('flight-gpu')));
- const gpu=await from('/portal/flight-gpu.mjs?v=219');assert.equal(gpu.status,200);assert.match(gpu.headers.get('content-type'),/javascript/);assert.match(gpu.headers.get('cache-control'),/immutable/);
- const motion=await from('/portal/runway-motion.mjs?v=219');assert.equal(motion.status,200);assert.match(await motion.text(),/KeyW/);
- const scene=await from('/portal/runway-scene.mjs?v=219');assert.equal(scene.status,200);assert.match(await scene.text(),/drawRunway3D/);
+ const gpu=await from(`/portal/flight-gpu.mjs?v=${warmupRevision}`);assert.equal(gpu.status,200);assert.match(gpu.headers.get('content-type'),/javascript/);assert.match(gpu.headers.get('cache-control'),/immutable/);
+ const motion=await from(`/portal/runway-motion.mjs?v=${warmupRevision}`);assert.equal(motion.status,200);assert.match(await motion.text(),/KeyW/);
+ const scene=await from(`/portal/runway-scene.mjs?v=${warmupRevision}`);assert.equal(scene.status,200);assert.match(await scene.text(),/drawRunway3D/);
  const html=await (await from('/airport.html')).text();
  assert.ok(html.includes(readFileSync(new URL('../airport.html',import.meta.url),'utf8').match(/v[0-9]+\.[0-9]+/)[0]));assert.match(html,/weatherLabel/);
  const path=html.match(/src="\.\/(assets\/[^"]+\.js)"/)[1];
@@ -50,7 +52,6 @@ test('built release serves the game and only approved browser identities can vis
  assert.match(gunzipSync(new Uint8Array(await raw.arrayBuffer())).toString(),/好友與訪島/);
  assert.match(await (await from('/'+path)).text(),/好友與訪島/);
  assert.doesNotMatch(html,/atlasButton|場景圖資|id="reset"/);
- assert.match(html,/weatherLabel/);
  const dateResponse=await from('/api/social/weather');
  assert.equal(dateResponse.status,200);
  const weather=await dateResponse.json();
@@ -133,7 +134,7 @@ test('built release serves the game and only approved browser identities can vis
  const finished=await flightApi(bStore,'room/'+roomId);assert.equal(finished.room.phase,'finished');assert.equal(finished.room.self.speed,356);assert.equal(finished.room.peer.correct,8);
 });
 
-test('built Worker creates two isolated airport guest clients without Google; knowledge multiplayer is still protected',{skip:!workerSource},async()=>{
+test('built Worker creates two isolated airport guest clients without Google; knowledge multiplayer is still protected',async()=>{
  const {default:worker}=await import('data:text/javascript;base64,'+workerSource.toString('base64'));
  const db=new DatabaseSync(':memory:');
  for(const migration of ['0000_social.sql','0001_presence.sql','0002_player_signature.sql','0003_chat.sql','0004_google_auth.sql','0005_flight_rooms.sql','0006_flight_leaderboard.sql','0007_airport_guest.sql'])db.exec(readFileSync(new URL('./drizzle/'+migration,import.meta.url),'utf8'));

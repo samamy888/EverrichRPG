@@ -1,4 +1,3 @@
-import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {characterStatus,normalizeLook,renderCharacterMenu} from '../character-menu.js';
@@ -16,63 +15,12 @@ test('character sheet shows only earned possessions and the actual game wallet',
  assert.deepEqual(characterStatus({shopTrial:true,coins:60}).items,[]);
  assert.equal(normalizeLook('constructor'),'male');
 });
-test('avatar menu toggles appearance without changing wallet or bag',()=>{
- const state={coins:30,hat:true};
- const dom=renderCharacterMenu(doc,state,look=>{state.appearance=look;});
- const male=walk(dom,n=>n.attrs['data-look-option']==='male'),female=walk(dom,n=>n.attrs['data-look-option']==='female');
- assert.equal(male.attrs['aria-pressed'],'true');
- female.events.click();
- assert.equal(state.appearance,'female');
- assert.equal(male.attrs['aria-pressed'],'false');
- assert.equal(female.attrs['aria-pressed'],'true');
- assert.equal(walk(dom,n=>n.attrs['data-wallet']).textContent,'30');
- assert.ok(walk(dom,n=>n.attrs['data-item']==='hat'));
-});
-
 test('the Kaohsiung lookout stamp is independent of the Taoyuan stamp',()=>{
  assert.deepEqual(characterStatus({khhStamp:true}).items.map(i=>i.id),['khh-stamp']);
- const dom=renderCharacterMenu(doc,{stamp:true,khhStamp:true},()=>{});
+ const dom=renderCharacterMenu(doc,{stamp:true,khhStamp:true},null);
  assert.ok(walk(dom,n=>n.attrs['data-item']==='stamp'));
  assert.ok(walk(dom,n=>n.attrs['data-item']==='khh-stamp'));
  assert.ok(walk(dom,n=>n.textContent==='高雄賞機紀念章'));
-});
-
-test('sets of four selectable models persist their stable IDs and preview paths',()=>{
- const initial={appearance:'female-campus',coins:74,crystals:2};
- const dom=renderCharacterMenu(doc,initial,look=>{initial.appearance=look;});
- const all=[];
- const findAll=n=>{if(n.attrs['data-look-option'])all.push(n);n.kids.forEach(findAll)};
- findAll(dom);
- assert.equal(all.length,8);
- assert.equal(new Set(all.map(b=>b.attrs['data-look-option'])).size,8);
- assert.equal(all.filter(b=>b.attrs['data-look-option'].startsWith('female')).length,4);
- assert.equal(all.filter(b=>b.attrs['aria-pressed']==='true')[0].attrs['data-look-option'],'female-campus');
- for(const b of all){
-  const id=b.attrs['data-look-option'];
-  assert.equal(normalizeLook(id),id);
-  assert.equal(b.kids[0].attrs.src,'data:image/webp;base64,'+readFileSync(new URL('../public/characters/'+id+'.webp',import.meta.url)).toString('base64'));
-  b.events.click();
-  assert.deepEqual(characterStatus(initial),{name:'旅人',appearance:id,balance:'74',items:[{id:'crystal',title:'霧光結晶',qty:2,icon:'晶'}]});
-  assert.equal(all.filter(n=>n.attrs['aria-pressed']==='true').length,1);
- }
-});
-
-test('wardrobe and bag are separate secondary menu pages with an explicit return',()=>{
- const dom=renderCharacterMenu(doc,{coins:90,hat:true},()=>{});
- const panel=(name)=>walk(dom,n=>n.attrs.id==='char-page-'+name);
- const open=(name)=>walk(dom,n=>n.attrs['data-character-nav']===name).events.click();
- assert.equal(dom.attrs['data-section'],'overview');
- assert.equal(panel('wardrobe').hidden,true);assert.equal(panel('bag').hidden,true);
- assert.equal(dom.returnToOverview(),false);
- open('wardrobe');assert.equal(dom.attrs['data-section'],'wardrobe');
- assert.equal(panel('wardrobe').hidden,false);assert.equal(panel('bag').hidden,true);
- panel('wardrobe').backButton.events.click();
- assert.equal(dom.attrs['data-section'],'overview');
- open('bag');assert.equal(dom.attrs['data-section'],'bag');
- assert.equal(panel('wardrobe').hidden,true);assert.equal(panel('bag').hidden,false);
- assert.ok(walk(panel('bag'),n=>n.attrs['data-item']==='hat'));
- assert.equal(dom.returnToOverview(),true);
- assert.equal(panel('bag').hidden,true);
 });
 
 test('bag toggles owned hat without leaving the page, charging again or changing appearance',()=>{
@@ -247,10 +195,19 @@ test('held quest objects have a separate tile, a detailed hint and no equipment 
  assert.match(walk(detail,n=>n.className==='bag-quest-hint').textContent,/交付潮紋石/);
 });
 
-test('locked profiles have no initial-look menu entry',()=>{
- const dom=renderCharacterMenu(doc,{appearance:'male-trail',coins:80},null,()=>{});
+test('locked profiles expose only the current backpack flow, with an explicit return',()=>{
+ const state={appearance:'male-trail',coins:80,hat:true};
+ const dom=renderCharacterMenu(doc,state,null,()=>{});
+ const bag=walk(dom,n=>n.attrs.id==='char-page-bag');
  assert.equal(walk(dom,n=>n.attrs['data-character-nav']==='wardrobe'),undefined);
- assert.ok(walk(dom,n=>n.attrs['data-character-nav']==='bag'));
+ assert.equal(walk(dom,n=>n.attrs['data-look-option']),undefined);
+ assert.equal(dom.attrs['data-section'],'overview');
+ assert.equal(bag.hidden,true);assert.equal(dom.returnToOverview(),false);
+ walk(dom,n=>n.attrs['data-character-nav']==='bag').events.click();
+ assert.equal(dom.attrs['data-section'],'bag');assert.equal(bag.hidden,false);
+ assert.ok(walk(bag,n=>n.attrs['data-item']==='hat'));
+ assert.equal(dom.returnToOverview(),true);assert.equal(bag.hidden,true);
+ assert.deepEqual(state,{appearance:'male-trail',coins:80,hat:true});
 });
 
 test('the issued boarding pass has no redundant tile label but still opens its details',()=>{

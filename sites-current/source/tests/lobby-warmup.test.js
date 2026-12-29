@@ -11,9 +11,9 @@ test('network and device guardrails prevent excessive preloading',()=>{
  assert.equal(warmupPolicy({connection:{effectiveType:'4g'},deviceMemory:8}),'full');
 });
 test('preload allowlist accepts current built files only, never APIs, credentials or external URLs',()=>{
- const bad={...manifest,airportCore:[...manifest.airportCore,'/api/auth/status','https://example.com/a.js','/assets/../a.js'],knowledgeCore:[...manifest.knowledgeCore,'/api/flight/rooms','/portal/flight.mjs?v=212','/portal/flight.mjs?v='+revision+'&bad=1']};
+ const bad={...manifest,airportCore:[...manifest.airportCore,'/api/auth/status','https://example.com/a.js','/assets/../a.js'],knowledgeCore:[...manifest.knowledgeCore,'/api/flight/rooms','/portal/flight.mjs?v='+String(Number(revision)-1),'/portal/flight.mjs?v='+revision+'&bad=1']};
  assert.deepEqual(safeWarmupPaths(bad),{airport:manifest.airportCore,knowledge:manifest.knowledgeCore});
- assert.deepEqual(safeWarmupPaths({...bad,revision:'212'}),{airport:[],knowledge:[]});
+ assert.deepEqual(safeWarmupPaths({...bad,revision:String(Number(revision)-1)}),{airport:[],knowledge:[]});
 });
 function fakeFetcher(){
  const calls=[];let active=0,maxActive=0;

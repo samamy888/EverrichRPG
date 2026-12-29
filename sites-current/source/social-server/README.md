@@ -66,7 +66,7 @@ https://developers.google.com/identity/gsi/web/guides/verify-google-id-token
 Run:
 ```
 node --test social-server/api.test.mjs social-server/auth.test.mjs social-server/flight-rooms.test.mjs
-node --test tests/knowledge-flight.test.js tests/excel-bank.test.js
+npm run test:quick -- tests/knowledge-visual.test.js tests/excel-bank.test.js tests/flight-gpu.test.js tests/flight-speed-visuals.test.js
 npm run build
 node scripts/build-sites-worker.mjs
 node --test social-server/site-integration.test.mjs

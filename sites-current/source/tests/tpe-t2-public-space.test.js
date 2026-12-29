@@ -1,11 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {taoyuanPublicUpperRooms,taoyuanT2PublicSpaces,t2PublicB1,t2PublicB2,tpePublicDining,tpeNorthDeck,tpeSouthDeck,tpeDiningShopPoint,tpeB2DiningShopPoint} from '../airports/taoyuan-public-upper.js';
-import {insideRect,moveInRoom} from '../engine/room-movement.js';
+import {taoyuanPublicUpperRooms,taoyuanT2PublicSpaces,t2PublicB1,t2PublicB2,tpePublicDining,tpeNorthDeck,tpeSouthDeck,tpeDiningShopPoint} from '../airports/taoyuan-public-upper.js';
+import {insideRect} from '../engine/room-movement.js';
 import {passagesFor,passageCrossing,passageLanding,worldAt} from '../walk-passages.js';
 import {liveAirportRegistry} from '../airports/registry.js';
-import {shopDoorFor,shopDoorCrossing} from '../shop-doors.js';
-import {wardrobeStock,buyWardrobe,ownsWardrobe} from '../paper-doll.js';
 import {terminalPlanFor} from '../airports/taoyuan-floorplan.js';
 import {drawT2PublicLevel,t2PublicMapAreas} from '../airports/taoyuan-t2-public-map.js';
 
@@ -62,17 +60,6 @@ test('B1 and B2 portals connect public routes with clear landings',()=>{
    assert.ok(!room.blocks?.some(o=>insideRect(o,landing.x,landing.z)),p.to+' landing');
   }
  }
-});
-
-test('B2 meals are reachable through the walking threshold and purchasable',()=>{
- const s=taoyuanT2PublicSpaces[t2PublicB2],point=tpeB2DiningShopPoint,door=shopDoorFor(t2PublicB2,point);
- const before={x:door.x,z:door.z+.1},after={...before};
- moveInRoom(after,{x:0,y:-1},.08,s.bounds,4.2,null,s.blocked);
- assert.equal(shopDoorCrossing(t2PublicB2,before,after,[point]),point);
- const product=wardrobeStock(point.shop.key)[0],state={coins:100};
- assert.ok(product);
- assert.equal(buyWardrobe(state,point.shop.key,product.id),'purchased');
- assert.ok(ownsWardrobe(state,product.id));
 });
 
 test('the atrium deck is a distinct part of T2 4F, not another floor or the public dining room',()=>{

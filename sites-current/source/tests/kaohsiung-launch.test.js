@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {liveAirportRegistry,defaultAirportEntry} from '../airports/registry.js';
 import {approachDoorX,worldAt,passageLanding,passageCrossing,limitAtPassageWalls} from '../engine/passages.js';
-test('new games start in Kaohsiung with twelve visible playable rooms and no hidden route to TPE',()=>{
+test('default airport fallback is Kaohsiung, with twelve public rooms and local doors',()=>{
  const a=liveAirportRegistry.airport('khh');
  assert.equal(defaultAirportEntry(),a.entryZone);
  assert.equal(a.entryZone,'khh-curb');
