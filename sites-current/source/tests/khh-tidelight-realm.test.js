@@ -5,7 +5,6 @@ import {liveAirportRegistry} from '../airports/registry.js';
 import {arrivalMirror,arrivalMirrorBlock,arrivalMirrorReturn,khhTidelightRealm,grantKhhTidelight,newKhhMirrorMob} from '../airports/khh-tidelight-realm.js';
 import {resolveKhhGameplayDestination} from '../airports/khh-gameplay-mode.js';
 import {passageLanding} from '../engine/passages.js';
-import {canMapTravel} from '../world-map.js';
 import {hudAction} from '../hud-actions.js';
 import {debugRequestedZone} from '../airports/debug-zone.js';
 import {airportMapJump,mapResumeDestination} from '../airport-map-jump.js';
@@ -16,7 +15,6 @@ test('mirror is an invitation in KHH public 1F, not a door, boarding route or ma
  assert.equal(r.title,'高雄潮光秘境');
  assert.equal(hudAction(arrivalMirror),'看潮光鏡');assert.equal(hudAction(r.points[0]),'回迎客大廳');
  assert.ok(a.map.hiddenStations.includes(khhTidelightRealm));
- assert.equal(canMapTravel(khhTidelightRealm,{current:'khh-arrival',layout:a.map}),false);
  assert.equal(airportMapJump({from:'khh-arrival',to:khhTidelightRealm}).allowed,false);
  assert.equal(airportMapJump({from:khhTidelightRealm,to:'khh-arrival'}).allowed,false);
  assert.equal(mapResumeDestination(khhTidelightRealm,khhTidelightRealm),null);

@@ -6,7 +6,6 @@ import {beltAt,walkBelt,moveInRoom,insideRect} from '../engine/room-movement.js'
 import {taoyuanAirport} from '../airports/registry.js';
 import {makeSampleChapter} from '../airports/chapter-template.js';
 import {createKaohsiungAirport} from '../airports/kaohsiung.js';
-import {canMapTravel} from '../world-map.js';
 const buildKaohsiungPlan=()=>({...createKaohsiungAirport(),status:'planned',entryZone:null,rooms:{},doors:{},map:null});
 test('second airport registers from data without changing TPE or unlocking planned KHH',()=>{
  const sample=makeSampleChapter(),r=createAirportRegistry([taoyuanAirport,buildKaohsiungPlan(),sample]);
@@ -15,8 +14,8 @@ test('second airport registers from data without changing TPE or unlocking plann
  assert.equal(r.owner('plaza').airport,taoyuanAirport);
  assert.equal(r.owner('sample-concourse').airport,sample);
  assert.deepEqual(r.links(sample.entryZone),['sample-concourse']);
- assert.ok(canMapTravel('sample-concourse',{current:sample.entryZone,layout:sample.map}));
- assert.equal(canMapTravel('plaza',{current:sample.entryZone,layout:sample.map}),false);
+ assert.equal(r.owner(sample.entryZone).airport,sample);
+ assert.ok(!r.links(sample.entryZone).includes('plaza'));
 });
 test('shared walking, door landing and moving walkway apply to another chapter',()=>{
  const a=makeSampleChapter(),r=createAirportRegistry([a]),room=a.rooms[a.entryZone],routes=r.doors(a.entryZone);

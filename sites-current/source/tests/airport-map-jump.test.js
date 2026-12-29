@@ -43,8 +43,13 @@ const doc={createElement(tag){return this.createElementNS('',tag)},createElement
 }};
 const click={preventDefault(){},stopPropagation(){}};
 test('Taoyuan and KHH maps wire public, airside and arrival shapes to travel without duplicate controls',()=>{
- const hits=[],onTravel=id=>hits.push(id);
- const tpe=renderTpeFloorplan(doc,{current:'plaza',title:id=>id,onTravel,travelStatus:to=>airportMapJump({from:'plaza',to,state:{gameplayMode:'formal'}})});
+ const hits=[],onTravel=id=>hits.push(id);let zoom=0;
+ const tpe=renderTpeFloorplan(doc,{current:'plaza',title:id=>id,onTravel,onZoomOut:()=>zoom++,travelStatus:to=>airportMapJump({from:'plaza',to,state:{gameplayMode:'formal'}})});
+ const header=tpe.children[0];
+ assert.equal(header.children[0].children[1].attrs.id,'terminalMapLocation');
+ assert.equal(all(tpe,n=>n.className==='wm-caption').length,0);
+ all(tpe,n=>n.className==='wm-zoom-out')[0].handlers.click();
+ assert.equal(zoom,1);assert.deepEqual(hits,[]);
  all(tpe,n=>n.attrs['data-area']==='t2hall')[0].handlers.click(click);
  assert.equal(all(tpe,n=>n.attrs['data-jump']).length,0);
  assert.equal(all(tpe,n=>n.attrs['data-terminal']==='traffic').length,0);
@@ -52,7 +57,9 @@ test('Taoyuan and KHH maps wire public, airside and arrival shapes to travel wit
  all(tpe,n=>n.attrs['data-level']==='2F')[0].handlers.click();
  all(tpe,n=>n.attrs['data-area']==='tpe-arrival-2f')[0].handlers.click(click);
  all(tpe,n=>n.attrs['data-terminal']==='T1')[0].handlers.click();
- all(tpe,n=>n.attrs['data-area']==='t1hall')[0].handlers.keydown({...click,key:'Enter'});
+ const checkin=all(tpe,n=>n.attrs['data-area']==='t1hall')[0];
+ checkin.handlers.keydown({...click,key:'Enter',repeat:true});
+ checkin.handlers.keydown({...click,key:'Enter'});
  const khh=renderKhhFloorplan(doc,{current:'khh-curb',onTravel,travelStatus:to=>airportMapJump({from:'khh-curb',to,state:{gameplayMode:'formal'}})});
  all(khh,n=>n.tag==='button'&&n.attrs['data-zone']==='khh-checkin')[0].handlers.click();
  all(khh,n=>n.tag==='button'&&n.attrs['data-zone']==='khh-east')[0].handlers.click();

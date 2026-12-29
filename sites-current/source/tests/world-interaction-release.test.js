@@ -34,12 +34,18 @@ test('every registered retail counter has a walkable entry or interaction and ca
    }
    assert.ok(door,key);
    const axis=door.axis??'z';
-   const at=f=>({...{x:door.x,z:door.z},[axis]:door[axis]+door.dir*f});
+   const side=axis==='x'?'z':'x';
+   const at=(f,lateral=0)=>({...{x:door.x,z:door.z},[axis]:door[axis]+door.dir*f,[side]:door[side]+lateral});
    const p=at(-.15),blocked=(x,z)=>extensionBlocked(mode,x,z)||(room.blocks??[]).some(b=>insideRect(b,x,z))||isBlocked(mode,x,z)||(['atrium','gateWalk'].includes(mode)&&entranceBlocked(mode,x,z,false))||(mode==='atrium'&&insideRect(islandBounds(t2Islands.terminal),x-retailOffset,z))||(mode==='gateWalk'&&c5StreetBlocked(x,z));
    assert.ok(!blocked(p.x,p.z)&&!blocked(point.x,point.z),key);
    moveInRoom(p,{x:axis==='x'?door.dir:0,y:axis==='z'?door.dir:0},.08,room.bounds??bounds[mode],4.2,null,blocked);
    assert.equal(shopDoorCrossing(mode,at(-.15),p,shops),point,key);
    assert.equal(shopDoorCrossing(mode,p,at(-.15),shops),null,key);
+   // Repeated approach, standing, parallel motion and missed doorway must not open it.
+   assert.equal(shopDoorCrossing(mode,p,at(.24),[point]),null,key);
+   assert.equal(shopDoorCrossing(mode,p,p,[point]),null,key);
+   assert.equal(shopDoorCrossing(mode,at(-.12,-.5),at(-.12,.5),[point]),null,key);
+   assert.equal(shopDoorCrossing(mode,at(-.125,door.half+.08),at(.125,door.half+.08),[point]),null,key);
    assert.ok(wardrobeStock(key).length,key);
  }
  assert.ok(fixtures.some(f=>f.mode===tpePublicDining&&f.point===tpeDiningShopPoint));

@@ -4,7 +4,7 @@ import * as T from 'three';
 import {expeditionCabin,expeditionIsland,expeditionRooms,expeditionDesk,expeditionEvent,expeditionResume,expeditionCoins,expeditionPrize,playExpeditionAtGate,readExpedition} from '../airports/sea-expedition.js';
 import {insideRect,moveInRoom} from '../engine/room-movement.js';
 import {liveAirportRegistry} from '../airports/registry.js';
-import {canMapTravel} from '../world-map.js';
+import {airportMapJump} from '../airport-map-jump.js';
 import {renderAirportRoom} from '../engine/terminal-room.js';
 import {newTideGuard,tickTideGuard,strikeTideGuard,tideRadius,tideHP} from '../engine/tide-combat.js';
 import {combatPose,attackTiming,newMagicBolt,advanceMagicBolt} from '../engine/combat-motion.js';
@@ -35,7 +35,7 @@ test('cabin aisle reaches row 12, island travel points and arena are walkable; n
  const cabin=expeditionRooms[expeditionCabin],island=expeditionRooms[expeditionIsland];
  for(const [id,room] of Object.entries(expeditionRooms)){
   assert.equal(liveAirportRegistry.owner(id).room,room);
-  assert.equal(canMapTravel(id,{current:'khh-arrival',layout:a.map}),false);
+  assert.equal(airportMapJump({from:'khh-arrival',to:id}).allowed,false);
   for(const p of room.points)assert.ok(reachable(room,p.x,p.z),p.h);
  }
  const c={...cabin.spawn};

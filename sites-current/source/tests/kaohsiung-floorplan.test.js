@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {khhFloors,floorOfKhh,khhPlayerPin,renderKhhFloorplan,khhWingStores} from '../airports/kaohsiung-floorplan.js';
-import {canMapTravel} from '../world-map.js';
+import {airportMapJump} from '../airport-map-jump.js';
 import {liveAirportRegistry} from '../airports/registry.js';
 const make=tag=>({tag,attrs:{},kids:[],handlers:{},append(...c){this.kids.push(...c)},replaceChildren(...c){this.kids=c},insertBefore(node,anchor){this.kids=this.kids.filter(n=>n!==node);this.kids.splice(this.kids.indexOf(anchor),0,node)},setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this.handlers[k]=fn}});
 const doc={createElement:make,createElementNS:(_,t)=>make(t)};
@@ -103,10 +103,10 @@ test('2F arrivals retains map shortcuts and indicates the physical descent',()=>
  assert.ok(Object.values(airport.doors).flat().every(d=>d.to!==id));
  const room=liveAirportRegistry.owner(id).room;
  assert.match(room.referenceNote,/遊戲縮編/);
- assert.equal(canMapTravel(id,{current:'khh-arrival',layout:airport.map}),true);
- assert.equal(canMapTravel('khh-arrival',{current:id,layout:airport.map}),true);
- assert.equal(canMapTravel('khh-checkin',{current:id,layout:airport.map}),true);
- assert.equal(canMapTravel(id,{current:id,layout:airport.map}),false);
+ assert.equal(airportMapJump({from:'khh-arrival',to:id}).allowed,true);
+ assert.equal(airportMapJump({from:id,to:'khh-arrival'}).allowed,true);
+ assert.equal(airportMapJump({from:id,to:'khh-checkin'}).allowed,true);
+ assert.equal(airportMapJump({from:id,to:id}).allowed,false);
  const hit=[];
  const render=current=>renderKhhFloorplan(doc,{current,position:room.spawn,bounds:room.bounds,onTravel:a=>hit.push(a),onZoomOut(){}});
  const tab=(root,id)=>all(root,n=>n.attrs['data-floor']===id)[0];

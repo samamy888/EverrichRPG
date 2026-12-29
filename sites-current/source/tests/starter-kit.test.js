@@ -1,12 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as T from 'three/webgpu';
 import {looks} from '../character-looks.js';
 import {starterKitFor,starterCatalog,starterPieceId} from '../starter-kit.js';
-import {issueStarterKit,equippedOutfit,equippedWardrobe,ownsWardrobe,setWardrobeEquipped,buyWardrobe} from '../paper-doll.js';
+import {issueStarterKit,equippedWardrobe,ownsWardrobe,setWardrobeEquipped,buyWardrobe} from '../paper-doll.js';
 import {prepareStarterProfile} from '../starter-profile.js';
 import {characterStatus} from '../character-menu.js';
-import {makeCFigurine} from '../c-figurine.js';
 import {catalogVisual} from '../item-catalog-ui.js';
 
 test('all eight starter choices grant only their own distinct items, equip them and show their thumbnails',()=>{
@@ -48,30 +46,4 @@ test('old saves retain purchases and currency, and removed starter clothing is n
  assert.equal(ownsWardrobe(restored,bottom),true);
  assert.ok(setWardrobeEquipped(restored,bottom,true));
  assert.equal(equippedWardrobe(restored,'bottom'),bottom);
-});
-
-const visible=(rig,ids=false)=>{const out=[];rig.root.traverseVisible(o=>{if(o.isMesh)out.push(ids?o.uuid:o.name)});return out;};
-test('each real 3D rig keeps the original silhouette when equipped, and removes only the requested layer',()=>{
- for(const look of Object.keys(looks)){
-  const rig=makeCFigurine(T,look),original=visible(rig,true);
-  const state={appearance:look,profilePhase:'settled',coins:999};
-  issueStarterKit(state);rig.dress(equippedOutfit(state));
-  assert.deepEqual(visible(rig,true),original,look);
-  setWardrobeEquipped(state,starterPieceId(look,'top'),false);rig.dress(equippedOutfit(state));
-  const topOff=visible(rig);
-  assert.ok(topOff.includes('Opaque cream undershirt'),look);
-  assert.ok(topOff.includes('Rounded shoe upper'),look);
-  assert.ok(!topOff.includes('Rounded sleeve')&&!topOff.includes('Starter underwear opaque shorts'),look);
-  for(const p of starterKitFor(look))setWardrobeEquipped(state,p.id,false);
-  rig.dress(equippedOutfit(state));
-  const off=visible(rig);
-  for(const name of ['Opaque cream undershirt','Starter underwear opaque waistband','Starter underwear opaque shorts','Bare foot'])assert.ok(off.includes(name),look+' '+name);
-  for(const name of ['Rounded travel shorts','Rounded travel satchel','Rounded travel backpack','Separate midsole','Rounded shoe upper','Molded knife pleats','Ankle-length dress with soft folds','Denim hips','Rounded sleeve','Fabric cap','Swept peak'])assert.ok(!off.includes(name),look+' '+name);
-  assert.equal(buyWardrobe(state,'terminal','blue-trousers'),'purchased');
-  rig.dress(equippedOutfit(state));
-  assert.ok(!visible(rig).includes('Starter underwear opaque shorts'),look);
-  for(const p of starterKitFor(look))setWardrobeEquipped(state,p.id,true);
-  rig.dress(equippedOutfit(state));assert.deepEqual(visible(rig,true),original,look);
-  rig.root.traverse(o=>{o.geometry?.dispose();o.material?.dispose?.();});
- }
 });

@@ -18,7 +18,7 @@ const render=(zone,airport,room,scene=new T.Scene(),stage=new T.Group())=>{
  scene.background=new T.Color(0xaec7d5);
  return mountZoneBackdrop({T,scene,stage,bounds:zoneBounds(zone,room),profile:backdropFor(airport,zone),airportId:airport.id});
 };
-test('every registered airport scene has a distinct noninteractive exterior profile or an intentionally closed shell',()=>{
+test('every registered airport backdrop is valid and never overlaps the whole playable envelope',()=>{
  let count=0;
  for(const airport of airports.values().filter(a=>a.kind!=='landmark'))for(const [zone,room] of Object.entries(airport.rooms)){
   const b=zoneBounds(zone,room),before=JSON.stringify({b,room}),view=render(zone,airport,room);
@@ -30,22 +30,16 @@ test('every registered airport scene has a distinct noninteractive exterior prof
    assert.ok(m.geometry.attributes.position.count<28000,zone);
    assert.ok(m.geometry.attributes.position.array.every(Number.isFinite),zone);
   }
-  view.dispose();count++;
- }
- assert.equal(count,airports.values().filter(a=>a.kind!=='landmark').reduce((n,a)=>n+Object.keys(a.rooms).length,0));
- assert.equal(backdropFor(null,'starter-island'),null);
-});
-test('background never intersects a standing player in any existing movement envelope',()=>{
- for(const airport of airports.values().filter(a=>a.kind!=='landmark'))for(const [zone,room] of Object.entries(airport.rooms)){
-  const b=zoneBounds(zone,room),view=render(zone,airport,room);
-  assert.ok(view?.root,zone+' must have a backdrop before testing overlap');view.root.updateMatrixWorld(true);
+  view.root.updateMatrixWorld(true);
   for(const i of Array.from({length:15},(_,n)=>(n+.5)/15))for(const j of Array.from({length:15},(_,n)=>(n+.5)/15)){
    const x=b.minX+(b.maxX-b.minX)*i,z=b.minZ+(b.maxZ-b.minZ)*j;
    const ray=new T.Raycaster(new T.Vector3(x,2.3,z),new T.Vector3(0,-1,0),0,2.3);
    assert.equal(ray.intersectObject(view.root).length,0,zone+': '+x+', '+z);
   }
-  view.dispose();
+  view.dispose();count++;
  }
+ assert.equal(count,airports.values().filter(a=>a.kind!=='landmark').reduce((n,a)=>n+Object.keys(a.rooms).length,0));
+ assert.equal(backdropFor(null,'starter-island'),null);
 });
 test('north background extends along the full pier, culls by sector and restores shared weather color',()=>{
  const zone='north',{airport,room}=airports.owner(zone);

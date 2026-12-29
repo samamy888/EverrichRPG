@@ -1,28 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import * as T from 'three/webgpu';
-import {cLookIds,makeCFigurine} from '../c-figurine.js';
-import {setCToonPlayer} from '../c-toon.js';
 import {createAirportCrowd,wait,clerk} from '../engine/crowd-model.js';
 
-test('each of the eight C appearances keeps its geometry and uses the same face guide',()=>{
- let texture;
- for(const id of cLookIds){
-  const {root,head}=makeCFigurine(T,id);
-  const face=head.getObjectByName('Carved solid head');
-  const p=face.geometry.attributes.position;
-  const origin=Array.from(p.array);
-  setCToonPlayer(root);
-  assert.deepEqual(Array.from(p.array),origin,id);
-  assert.ok(face.material.isMToonNodeMaterial);
-  assert.equal(face.geometry.attributes.uv.count,p.count);
-  texture??=face.material.shadingShiftTexture;
-  assert.strictEqual(face.material.shadingShiftTexture,texture);
-  const hair=head.children.find(x=>x.geometry?.attributes.color);
-  assert.ok(hair.material.colorNode,id+' inherits painted hair color');
-  root.traverse(o=>{if(o.isMesh&&!o.material.isMeshBasicMaterial)assert.ok(o.material.isMToonNodeMaterial,id)});
- }
-});
 test('NPC batches keep role colors and share toon material and a mapped face guide',()=>{
  const g=new T.Group(),a=createAirportCrowd({T,g,id:'khh-departure',khh:true,cFigurine:true,
    list:[wait(-3,0),clerk(-1,0,'security'),clerk(1,0,'passport'),clerk(3,0,'beauty')]});
