@@ -1,3 +1,5 @@
+import {checkpointNorth} from './taoyuan-checkpoint-layout.js';
+import {tpeHallSecurityDoor} from '../tpe-hall-layout.js';
 import {createOrderedProgress} from '../engine/ordered-progress.js';
 // Fictional passenger loop; no real checkpoint or staff procedure is modeled.
 export const tpeStates=['new','pass','screened','cleared','boarded','arrived','admitted','claimed','complete'];
@@ -25,14 +27,14 @@ export function tpeDestination(id,mode,value){
 }
 export function tpeJourneyHint(value){
  return ({
-  new:'到二航報到櫃台拿登機證',pass:'拿著登機證，從報到大廳往出境安檢大廳',screened:'往前走到證照查驗區',cleared:'沿中庭和免稅街走到 C 區遊戲登機門',boarded:'在 C 區遊戲登機門選擇返抵桃園',arrived:'沿 2F 入境走廊去證照查驗',admitted:'下到 1F 行李轉盤領行李',claimed:'帶行李走到公共接機大廳回報',complete:'這趟旅程完成了，可以繼續逛航廈'
+  new:'到二航報到櫃台拿登機證',pass:'拿著登機證，往報到大廳上方的出境安檢大門',screened:'往前走到證照查驗區',cleared:'沿中庭和免稅街走到 C 區遊戲登機門',boarded:'在 C 區遊戲登機門選擇返抵桃園',arrived:'沿 2F 入境走廊去證照查驗',admitted:'下到 1F 行李轉盤領行李',claimed:'帶行李走到公共接機大廳回報',complete:'這趟旅程完成了，可以繼續逛航廈'
  })[readTpeJourney(value)];
 }
 const point=(id,x,z,h,npcFoot=true,name)=>Object.freeze({id,x,z,h,radius:1.5,npcFoot,...(name?{name}:{})});
 export const tpePoints=Object.freeze({
  checkin:point('tpe-game-checkin',-4,-5.90,'遊戲報到櫃台',Object.freeze({x:-4,z:-7.97})),
- screen:point('tpe-game-screen',-3.9,.25,'遊戲安檢',Object.freeze({x:-3.9,z:-1.43}),'周品妍'),
- passport:point('tpe-game-passport',3.8,.25,'遊戲證照查驗',Object.freeze({x:3.8,z:-1.43}),'吳怡安'),
+ screen:point('tpe-game-screen',.25,3.9,'遊戲安檢',Object.freeze(checkpointNorth(-3.9,-1.43)),'周品妍'),
+ passport:point('tpe-game-passport',.25,-3.8,'遊戲證照查驗',Object.freeze(checkpointNorth(3.8,-1.43)),'吳怡安'),
  gate:point('tpe-game-board',9.34,-1.83,'C 區遊戲登機門',true,'許郁婷'),
  admit:point('tpe-game-admit',1.53,-7.15,'入境證照查驗'),
  bag:point('tpe-game-bag',-3.82,.53,'領取遊戲行李',false),
@@ -41,6 +43,6 @@ export const tpePoints=Object.freeze({
 export function tpeJourneyMarker(id,value){
  const current=readTpeJourney(value);
  const route={new:['t2hall',tpePoints.checkin,'offer'],pass:[tpeCheckpoint,tpePoints.screen,'route'],screened:[tpeCheckpoint,tpePoints.passport,'route'],cleared:['gateWalk',tpePoints.gate,'route'],boarded:['gateWalk',tpePoints.gate,'route'],arrived:[tpeArrivalLounge,tpePoints.admit,'route'],admitted:[tpeBaggageHall,tpePoints.bag,'route'],claimed:[tpeMeetingHall,tpePoints.meet,'turnin']}[current];
- if(id==='t2hall'&&['pass','screened'].includes(current))return {x:15.75,z:.25,kind:'route'};
+ if(id==='t2hall'&&['pass','screened'].includes(current))return {x:tpeHallSecurityDoor.x,z:tpeHallSecurityDoor.z+.90,kind:'route'};
  return route?.[0]===id?{...route[1],kind:route[2]}:null;
 }

@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {buildAirportZone,extraBounds} from '../airport-world.js';
+import {tpeHallBlocked,tpeHallSecurityDoor} from '../tpe-hall-layout.js';
+import {tpeCheckpoint,tpeCheckpointRoom} from '../airports/taoyuan-checkpoint.js';
+import {tpePoints,tpeJourneyMarker} from '../airports/taoyuan-journey.js';
+import {baseShopView,cameraRelativeInput} from '../airports/kaohsiung-shop-camera.js';
+import {tpe3fPosition} from '../airports/taoyuan-floorplan.js';
+import {passagesFor,worldAt,passageCrossing,passageLanding,limitAtPassageWalls} from '../walk-passages.js';
+import {moveInRoom,insideRect} from '../engine/room-movement.js';
+import {entranceBlocked} from '../passage-entrance.js';
+import {airportSession} from '../airports/registry.js';
+
+const blocked=(id,x,z)=>entranceBlocked(id,x,z)||(id==='t2hall'?tpeHallBlocked(x,z):tpeCheckpointRoom.blocks.some(b=>insideRect(b,x,z)));
+const door=(id,to)=>passagesFor(id).find(d=>d.to===to);
+const movement=(id,pos,axis,dir)=>{
+ const before={...pos};
+ moveInRoom(pos,{x:axis==='x'?dir:0,y:axis==='z'?dir:0},.025,extraBounds[id],4.35,n=>limitAtPassageWalls(id,n),(x,z)=>blocked(id,x,z));
+ return passageCrossing(id,before,pos);
+};
+function along(id,pos,target,axis){
+ const dir=Math.sign(target-pos[axis]);
+ for(let i=0;i<600&&Math.abs(pos[axis]-target)>.12;i++)assert.equal(movement(id,pos,axis,dir),null);
+ assert.ok(Math.abs(pos[axis]-target)<=.12,JSON.stringify({id,pos,target,axis}));
+}
+function crossNorth(id,pos,to){
+ const d=door(id,to);
+ assert.equal(d.axis,'z');assert.equal(d.dir,-1);
+ assert.ok(Math.abs(pos.x-d.center)<.2);
+ let crossed;
+ for(let i=0;i<600&&!crossed;i++)crossed=movement(id,pos,'z',-1);
+ assert.equal(crossed,d);
+ const landing=passageLanding(d,pos.x);
+ assert.equal(landing.yaw,Math.PI);
+ assert.equal(door(to,id).dir,1);assert.equal(door(to,id).axis,'z');
+ return landing;
+}
+test('actual northbound world route from check-in to security, verification, and atrium matches map and stock W input',()=>{
+ for(const id of ['t2hall',tpeCheckpoint]){
+  const yaw=baseShopView(id).yaw;assert.equal(yaw,0);
+  const input=cameraRelativeInput(0,-1,yaw);assert.equal(input.x,0);assert.equal(input.z,-1);
+ }
+ const state={gameplayMode:'formal',tpeJourney:'new'};
+ const initial=passageLanding(door('plaza','t2hall'),door('plaza','t2hall').center);
+ along('t2hall',initial,0,'z');along('t2hall',initial,-4,'x');along('t2hall',initial,-5.9,'z');
+ state.tpeJourney=airportSession.interaction('t2hall',tpePoints.checkin,state).action.patch.tpeJourney;
+ along('t2hall',initial,0,'z');along('t2hall',initial,tpeHallSecurityDoor.x,'x');
+ const mark=tpeJourneyMarker('t2hall',state.tpeJourney);
+ assert.equal(mark.x,tpeHallSecurityDoor.x);assert.ok(mark.z<-13);
+ const hallBefore=tpe3fPosition('t2hall',initial,extraBounds.t2hall);
+ const checkpoint=crossNorth('t2hall',initial,tpeCheckpoint);
+ assert.ok(tpe3fPosition(tpeCheckpoint,checkpoint,extraBounds[tpeCheckpoint]).y<hallBefore.y);
+ along(tpeCheckpoint,checkpoint,tpePoints.screen.z,'z');
+ assert.ok(Math.hypot(checkpoint.x-tpePoints.screen.x,checkpoint.z-tpePoints.screen.z)<.2);
+ state.tpeJourney=airportSession.interaction(tpeCheckpoint,tpePoints.screen,state).action.patch.tpeJourney;
+ along(tpeCheckpoint,checkpoint,tpePoints.passport.z,'z');
+ state.tpeJourney=airportSession.interaction(tpeCheckpoint,tpePoints.passport,state).action.patch.tpeJourney;
+ assert.equal(state.tpeJourney,'cleared');
+ const checkBefore=tpe3fPosition(tpeCheckpoint,checkpoint,extraBounds[tpeCheckpoint]);
+ const atrium=crossNorth(tpeCheckpoint,checkpoint,'atrium');
+ assert.ok(tpe3fPosition('atrium',atrium,extraBounds.atrium).y<checkBefore.y);
+ assert.ok(insideRect(extraBounds.atrium,atrium.x,atrium.z));
+});
+test('check-in rear facade really leaves an opening at the same northbound world door',()=>{
+ const g=new T.Group(),scene=new T.Scene(),box=(parent,_c,x,y,z,w,h,d)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d));m.position.set(x,y,z);parent.add(m);return m;};
+ buildAirportZone('t2hall',{g,scene,T,box,disc:box,sign:(parent,_t,x,y,z,w)=>box(parent,0xffffff,x,y,z,w,.25,.025)});
+ g.updateMatrixWorld(true);
+ const {x,z}=tpeHallSecurityDoor;
+ // Check every opaque geometry bounding box around the actual opening.
+ const opening=new T.Box3(new T.Vector3(x-.72,.10,z-.32),new T.Vector3(x+.72,2.1,z+.32));
+ let walls=0;g.traverse(o=>{if(o.name==='T2 · rear facade segment')walls++;if(o.isMesh)assert.ok(!new T.Box3().setFromObject(o).intersectsBox(opening),o.name||JSON.stringify(o.position));});
+ assert.equal(walls,2);
+});

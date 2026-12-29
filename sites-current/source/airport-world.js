@@ -19,7 +19,7 @@ import { atriumRidePoint } from './atrium.js';
 // travel directions. No area depends on access to a real restricted place.
 const defs={
  plaza:['二航 3F 下車區','T2 / DEPARTURES CURB','沿雨棚下的藍線進出境報到大廳，或往左走去轉乘','出境車道・玻璃入口',['t2hall',tpeA13]],
- t2hall:['二航報到大廳','T2 / CHECK-IN','到報到櫃台領遊戲登機證，再從右側往出境安檢大廳','報到櫃台・出境入口',['plaza',tpeA13,tpeCheckpoint,tpePublicDining]],
+ t2hall:['二航報到大廳','T2 / CHECK-IN','到報到櫃台領遊戲登機證，再往上方出境安檢大廳','報到櫃台・出境入口',['plaza',tpeA13,tpeCheckpoint,tpePublicDining]],
  [tpeCheckpoint]:['二航出境安檢大廳','T2 / DEPARTURE CONTROL','先完成遊戲安檢，再往證照查驗','出境安檢與證照查驗',['t2hall','atrium']],
  atrium:['二航挑高中庭','T2 / ATRIUM','從右側大門往免稅街，或搭上行電扶梯','藍色採光頂・鋼桁架・瀑布牆',[tpeCheckpoint,'terminal','atriumDeck']],
  atriumDeck:['二航 4F 中庭','T2 / ATRIUM DECK','沿著玻璃欄杆看中庭，到左側搭下行電扶梯回 3F','4F 上層走道・觀景欄杆',['atrium']],
@@ -51,7 +51,7 @@ const nameOf=id=>airportWorld[id]?.title||({terminal:'二航免稅街',gateWalk:
 export const linksFor=(id,previous=false)=>id==='terminal'?[previous?'t2hall':'atrium','garden','gateWalk']:id==='t2hall'&&previous?['plaza',tpeA13,'terminal']:id==='gateWalk'?['terminal','garden','dPier']:airportWorld[id]?.links||[];
 export function poiFor(id,previous=false){
  if(id==='atrium')return [
-  {x:-8.45,z:.30,h:'往出境安檢大廳',id:'travel',target:tpeCheckpoint},
+  {x:.25,z:7.59,h:'往出境安檢大廳',id:'travel',target:tpeCheckpoint},
   {x:8.30,z:.30,h:'往免稅街・香氛櫃',id:'travel',target:'terminal'},
   {...atriumRidePoint.atrium,h:'搭上行電扶梯往 4F',id:'escalator',target:'atriumDeck'}
  ];

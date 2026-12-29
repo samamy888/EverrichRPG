@@ -39,18 +39,21 @@ test('expanded atrium model floor and underlying slab cover the wider playable l
  atrium.dispose();
 });
 
-test('expanded lower walkway fits player movement without changing doors or stair landings',()=>{
+test('expanded lower walkway fits player movement with the south checkpoint doorway and existing stair landings',()=>{
  const b=extraBounds.atrium;
  const blocked=(x,z)=>isBlocked('atrium',x,z)||entranceBlocked('atrium',x,z)||
   escalatorBlocked(x,z)||photoAtriumFurnishings.some(f=>insideRect(f,x,z));
  const p={x:0,z:4.6};
- for(let i=0;i<100;i++)moveInRoom(p,{x:0,y:1},.025,b,4.35,n=>limitAtPassageWalls('atrium',n),blocked);
- assert.equal(p.z,b.maxZ);
+ for(let i=0;i<25;i++)moveInRoom(p,{x:0,y:1},.025,b,4.35,n=>limitAtPassageWalls('atrium',n),blocked);
+ assert.ok(p.z>7&&p.z<7.5);
  for(let i=0;i<100;i++)moveInRoom(p,{x:1,y:0},.025,b,4.35,n=>limitAtPassageWalls('atrium',n),blocked);
  assert.ok(p.x>10,'forecourt supports lateral travel');
  for(const d of passagesFor('atrium')){
-  assert.equal(Math.abs(d.edge),11.34);
-  assert.equal(passageCrossing('atrium',{x:d.edge-.1*d.dir,z:d.center},{x:d.edge,z:d.center}),d);
+  assert.equal(Math.abs(d.edge),d.to==='terminal'?11.34:8.04);
+  assert.equal(d.axis,d.to==='terminal'?'x':'z');
+  const from=d.axis==='x'?{x:d.edge-.1*d.dir,z:d.center}:{x:d.center,z:d.edge-.1*d.dir};
+  const to=d.axis==='x'?{x:d.edge,z:d.center}:{x:d.center,z:d.edge};
+  assert.equal(passageCrossing('atrium',from,to),d);
   const back=passagesFor(d.to).find(returnDoor=>returnDoor.to==='atrium');
   const l=passageLanding(back,back.center);
   assert.ok(insideRect(b,l.x,l.z)&&!blocked(l.x,l.z));

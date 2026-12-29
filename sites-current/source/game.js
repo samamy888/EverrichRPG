@@ -32,6 +32,7 @@ import {createSharedWeather} from './engine/shared-weather.js';
 import {mountWeather} from './engine/weather-renderer.js';
 import {exposureFor} from './airports/weather-exposure.js';
 import {tpeHallBlocks,tpeHallBlocked} from './airports/taoyuan-checkin-street.js';
+import {t2NorthboundView} from './airports/taoyuan-checkpoint-layout.js';
 import {tpeMeetingHall,tpePoints} from './airports/taoyuan-journey.js';
 import {khhTidelightRealm,khhTidelightRewardName,arrivalMirrorReturn,newKhhMirrorMob,grantKhhTidelight,buildKhhMirrorEnemy} from './airports/khh-tidelight-realm.js';
 import {firstPersonFromFacing,turnFirstPerson,firstPersonPose,firstPersonFacing} from './engine/first-person-camera.js';
@@ -756,7 +757,7 @@ function start(zone,portal=false,walkArrival=null){
    playerPos=landing??(zone==='atriumDeck'?{...upLane.approachUpper}:portal==='terminal'?{x:7.1,z:.83}:{...extraArrival});
    player.rotation.y=zone==='atriumDeck'?Math.PI*.5:Math.PI;
   }
-  else if(airportWorld[zone]){art=buildAirportZone(zone,{g:stage,scene,T,box,sphere,disc,cone,sign,person,legacyArt,previousArt,refined,fullArt,streetRefresh:c5Street,c5Gray});playerPos=zone==='dPier'&&fullArt?{x:-7.88,z:.25}:zone==='t1hall'?{x:0,z:8.05}:{...extraArrival};if(zone==='dPier'&&fullArt)player.rotation.y=Math.PI/2;}
+  else if(airportWorld[zone]){art=buildAirportZone(zone,{g:stage,scene,T,box,sphere,disc,cone,sign,person,legacyArt,previousArt,refined,fullArt,streetRefresh:c5Street,c5Gray});playerPos=zone==='dPier'&&fullArt?{x:-7.88,z:.25}:zone==='t1hall'?{x:0,z:8.05}:{...extraArrival};if(zone==='dPier'&&fullArt)player.rotation.y=Math.PI/2;if(zone==='t2hall')player.rotation.y=Math.PI;}
   else{buildForest();playerPos={...arrival.forest};mob={x:2.2,z:-1.5,hp:3,flash:0};prize=null;safe=1.2;state.visited=true;save()}
   const isDay=!legacyArt&&zone!=='forest',isGrove=!legacyArt&&zone==='forest';
   light.color.setHex(isGrove?0xd9bdfd:isDay?0xe7f3ff:0xfff1d8);
@@ -1999,7 +2000,7 @@ function tick(dt){
  if(sx||sy){
   const stock=!eyeActive()&&shopCamera.mode==='walk';
   if(eyeActive()){const relative=cameraRelativeInput(sx,sy,eyeLook.yaw);xs.set(relative.x,relative.z);}
-  else if(stock&&(mode===expeditionCabin||mode==='khh-arrival-corridor'||mode===khhBaggage&&arrivalLandingLook>arrivalStairCut.ease))xs.set(sx,sy).multiplyScalar(1/Math.max(1,Math.hypot(sx,sy)));
+  else if(stock&&(t2NorthboundView(mode)||mode===expeditionCabin||mode==='khh-arrival-corridor'||mode===khhBaggage&&arrivalLandingLook>arrivalStairCut.ease))xs.set(sx,sy).multiplyScalar(1/Math.max(1,Math.hypot(sx,sy)));
   else if(stock)cameraInput(sx,sy,xs);
   else{
    const relative=cameraRelativeInput(sx,sy,shopCamera.yaw);
@@ -2015,7 +2016,7 @@ function tick(dt){
   }else if(stock&&modernDoors(mode)){
    xs.y=laneVector(mode,oz,sx,sy,xs.y,olderB);
    if(isA(mode)&&oz>aStudy.stairZ-.85&&oz<aStairEnd+.65&&Math.abs(ox-aStudy.stairX)<.83&&Math.abs(sy)>.25&&Math.abs(sx)<Math.abs(sy)*.29)xs.x=T.MathUtils.clamp((aStudy.stairX-ox)*1.5,-.36,.36);
-   xs.x=customRoom(mode)?.alignDoor?approachDoorX(passagesFor(mode),playerPos,sx,sy,xs.x):checkinLaneX(mode,ox,oz,sx,sy,xs.x);
+   xs.x=(customRoom(mode)?.alignDoor||t2NorthboundView(mode)||mode==='atrium')?approachDoorX(passagesFor(mode),playerPos,sx,sy,xs.x):checkinLaneX(mode,ox,oz,sx,sy,xs.x);
    if(mode===airsideU&&Math.abs(ox)>=18.2&&Math.abs(sy)>.24&&Math.abs(sx)<.29*Math.abs(sy)){
     xs.x=T.MathUtils.clamp((Math.sign(ox)*uBranchX-ox)*1.55,-.43,.43);
    }

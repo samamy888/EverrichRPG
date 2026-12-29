@@ -9,7 +9,7 @@ export const curb=Object.freeze({
 
 // A single landmark on the public 3F plan represents both sides of the
 // playable glass door. Local zone positions project to either side of it.
-export const curbPlan=Object.freeze({doorX:266,doorY:395,hallAisleY:296,sidewalkY:440,roadY:446});
+export const curbPlan=Object.freeze({doorX:266,doorY:395,hallAisleY:285,sidewalkY:440,roadY:446});
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 export function curbPlanPosition(zone,position){
  if(!['plaza','t2hall'].includes(zone)||!Number.isFinite(position?.x)||!Number.isFinite(position?.z))return null;

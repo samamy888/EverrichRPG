@@ -1,7 +1,10 @@
 // Original fictional departure-control hall. No real floor plan or operating
 // layout is reproduced; the kiosks and decorative queue are game scenery.
-export function dressTpeCheckpoint({g,box,sign}){
- const c=(...args)=>box(g,...args);
+export function dressTpeCheckpoint({T,g,box,sign}){
+ const room=new T.Group();room.name='T2 · northbound game checkpoint';room.rotation.y=Math.PI/2;g.add(room);
+ const c=(...args)=>box(room,...args);
+ // Signs remain facing the south approach, not edge-on to the stock camera.
+ const board=(title,x,y,z,w,color)=>{const art=sign(room,title,x,y,z,w,color);art.rotation.y=-Math.PI/2;return art;};
  const ivory=0xd8dcd5,cream=0xe1dfd2,blue=0x587d9a,navy='#264f71',steel=0x849ca4;
  // The foreground stays roofless for the raised third-person camera.
  c(0xb2c6cc,0,2.05,-6.95,22,.09+4,.15);
@@ -19,7 +22,7 @@ export function dressTpeCheckpoint({g,box,sign}){
  for(const [i,x,title] of [[0,-3.9,'01　安檢'],[1,3.8,'02　證照查驗']]){
   c(i?0xd0d6d5:0xd1dad3,x,.012,-4.69,5.62,.014,3.96);
   c(blue,x,2.86,-3.84,5.6,.38,.24);
-  sign(g,title,x,2.86,-3.702,3.8,navy);
+  board(title,x,2.86,-3.702,3.8,navy);
   for(const side of [-1,1]){
    c(ivory,x+side*2.67,1.38,-3.84,.25,2.75,.30);
    c(steel,x+side*2.67,.07,-3.84,.35,.11,.39);
@@ -37,8 +40,8 @@ export function dressTpeCheckpoint({g,box,sign}){
   }
   c(i?0x779ab2:0x73a29f,x,.018,-1.12,1.85,.018,.080);
  }
- sign(g,'←　返回報到大廳',-7.9,2.12,-2.21,3.18,navy);
- sign(g,'往中庭、免稅街　→',7.8,2.12,-2.21,3.70,navy);
+ board('↓　返回報到大廳',-7.9,2.12,-2.21,3.18,navy);
+ board('↑　往中庭、免稅街',7.8,2.12,-2.21,3.70,navy);
  for(const x of [-6.8,-.2,6.35]){
   const near=c(0x749296,x,.018,.28,.37,.012,.049);
   const far=c(0x749296,x,.018,.07,.37,.012,.049);

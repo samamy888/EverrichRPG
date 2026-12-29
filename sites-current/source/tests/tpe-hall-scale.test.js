@@ -37,11 +37,11 @@ test('glass entrance, transfer and departure checkpoint keep reachable reciproca
  assert.ok(insideRect(b,land.x,land.z));
  for(const to of ['tpe-mrt-a13',tpeCheckpoint]){
   const door=passagesFor(hall).find(d=>d.to===to);
-  const p={x:land.x,z:door.center};
+  const p=door.axis==='z'?{x:door.center,z:land.z}:{x:land.x,z:door.center};
   let crossed=null;
   for(let i=0;i<400&&!crossed;i++){
    const from={...p};
-   moveInRoom(p,{x:door.dir,y:0},.032,b,4.35,n=>limitAtPassageWalls(hall,n),(x,z)=>entranceBlocked(hall,x,z)||tpeHallBlocked(x,z));
+   moveInRoom(p,{x:door.axis==='x'?door.dir:0,y:door.axis==='z'?door.dir:0},.032,b,4.35,n=>limitAtPassageWalls(hall,n),(x,z)=>entranceBlocked(hall,x,z)||tpeHallBlocked(x,z));
    crossed=passageCrossing(hall,from,p);
   }
   assert.equal(crossed?.to,to);

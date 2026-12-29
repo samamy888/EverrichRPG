@@ -7,6 +7,7 @@ export const tpeHallLayout=Object.freeze({
  queueNear:-2.55,queueFar:-6.16,
  concourse:Object.freeze({minZ:-1.65,maxZ:3.1}),
 });
+export const tpeHallSecurityDoor=Object.freeze({x:6.5,z:tpeHallLayout.bounds.minZ+.16,openingHalfWidth:2.24});
 export const tpeEntryCeiling=Object.freeze({minX:-16.23,maxX:16.23,minZ:1.06,maxZ:5.23,y:3.06});
 export const tpeHallInfo=Object.freeze({x:-.6,z:-2.13,w:2.68,d:.65,point:Object.freeze({id:'tpe-hall-info',x:-.6,z:-1.19,h:'查看航廈資訊',radius:1.15})});
 export const hallBanks=Object.freeze([-12,-4,4,12].map((x,i)=>Object.freeze({x,z:-7.10,n:10+i})));
@@ -16,7 +17,7 @@ export const hallBankBoxes=Object.freeze(hallBanks.map(({x,z})=>Object.freeze({
 export const hallQueueRails=Object.freeze(hallBanks.flatMap(({x})=>[-1.60,1.60].map(side=>Object.freeze({
  minX:x+side-.07,maxX:x+side+.07,minZ:tpeHallLayout.queueFar,maxZ:tpeHallLayout.queueNear
 }))));
-export const tpeHallKiosks=Object.freeze([-8.1,0,8.1].flatMap((x,i)=>[-.63,.63].map((dx,j)=>({
+export const tpeHallKiosks=Object.freeze([-8.1,0,9.7].flatMap((x,i)=>[-.63,.63].map((dx,j)=>({
  id:'t2-self-checkin-'+i+'-'+j,x:x+dx,z:-12.45,width:.50,depth:.50,height:1.16,
  kind:'kiosk',color:0x657c85
 }))));

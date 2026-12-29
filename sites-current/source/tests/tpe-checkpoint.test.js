@@ -46,7 +46,8 @@ test('decorated game room contains no floor-level meshes inside the checkpoint c
  const sign=(g,text,x,y,z,w)=>{const m=box(g,0xffffff,x,y,z,w,.24,.028);m.name=text;return m;};
  dressTpeCheckpoint({T,g:root,box,disc:box,sphere:box,sign});
  let count=0;
- const aisle=new T.Box3(new T.Vector3(-10.8,.10,-1.40),new T.Vector3(10.8,1.8,1.9));
+ root.updateMatrixWorld(true);
+ const aisle=new T.Box3(new T.Vector3(-1.40,.10,-10.8),new T.Vector3(1.9,1.8,10.8));
  root.traverse(o=>{if(!o.isMesh)return;count++;assert.ok(!new T.Box3().setFromObject(o).intersectsBox(aisle),o.name);});
  assert.ok(count>=50);
 });
