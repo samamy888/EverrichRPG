@@ -64,7 +64,8 @@ export const airportAtlas = {
  {id:'tpe-departure-checkpoint',label:'二航出境安檢大廳',fact:'順序為報到、安檢、證照查驗。',estimate:'原創場景，非實際安檢設施。'},
  {id:'tpe-t1-departure-control',label:'一航出境安檢大廳',fact:'遊戲的第一航廈出境流程。',estimate:'原創場景，設備與門位非實況。'},
  {id:'plaza',label:'二航 3F 出境下車區',fact:'本版依照片重做玻璃外牆、雨棚桁架、圓形吊飾、人行道與路緣車道。',estimate:'門、車道和車輛是原創縮尺；只重建玩家開場所需的一段立面，未量測。'},
- {id:'tpe-mrt-a12',label:'機捷 A12／A13 月台',fact:'管制區外的一、二航改搭機捷或地面巡迴巴士。',estimate:'遊戲拆成 A12 與 A13 兩站；月台、路徑與上樓動線縮編。'},
+ {id:'tpe-mrt-a12',label:'機捷 A12 第一航廈月台',fact:'遊戲內以 A12 連接一航。',estimate:'遊戲月台、乘車點及地下連通動線縮編，非現場實測。'},
+ {id:'tpe-mrt-a13',label:'機捷 A13 第二航廈月台',fact:'遊戲內以 A13 連接二航。',estimate:'遊戲月台、乘車點及上樓動線縮編，非現場實測。'},
  {id:'t1hall',label:'一航出境大廳',fact:'桃機室內圖標出 1–12 號報到櫃檯與兩處登機手扶梯。',estimate:'遊戲合併為六組。航空公司分配、手扶梯逐座對應與距離待確認。'},
  {id:'t1a',label:'一航 A 區・主廊與 A1–A3 樓梯候機室',fact:'2026 年公開照片呈現藍色橫燈、服務台及 A1–A3 樓梯、座椅。已做成能走樓梯的獨立地圖。',estimate:'1 模型單位 = 1 公尺；本版主廊建模長 46 m、寬 9.2 m、天花 3.15 m，候機室落差 1.68 m；都是選段重建的估值，不是實測，不代表完整 A1–A9 廊道或各門之間的距離。'},
  {id:'t1gates',label:'一航 B 區候機廊',fact:'B 區低天花、斜撐窗架和步道是此區的照片參考。',estimate:'步道長度、方向與周邊配置均為遊戲示意，未逐門重製。'},
@@ -79,6 +80,18 @@ export const airportAtlas = {
  {id:'north',label:'三航北廊廳',fact:'依機場公司公布的全長 738 m、候機空間挑高 13 m 建模，D11–D18 全段可走。落地窗、遮陽板、橢圓燈與雙向步道參考公開照片。',estimate:'34 m 廊寬、各門距離、局部屋頂／燈具與步道分段皆為模型估值；步道速度為遊戲設定。只開放北廊出發層，不是主體航廈或全建築的 1:1 測量模型。'},
  {id:'terminal',label:'免稅街',fact:'二航有精品、香氛等免稅類型；中央區上方有 4F 空中花園。',estimate:'櫃位位置、街寬、樓高與視覺比例先用遊戲估值。'},
  {id:'gateWalk',label:'候機走廊／候機室',fact:'C8 以台灣電影為主題；玩家實拍提供美妝長廊的地毯、櫃位及圓燈美術參考。',estimate:'兩種空間串成遊戲走廊。長寬、座位與相鄰順序為遊戲動線，不代表實際位置。'},
+ {id:'tpe-t1-public-b1',label:'一航 B1 地下公共區',fact:'遊戲以候車及地下服務設施表現公共區。',estimate:'通道、座位及櫃檯位置待核對。'},
+ {id:'tpe-t1-public-b2',label:'一航 B2 機捷連通區',fact:'遊戲內設公共通道往 A12。',estimate:'通道位置、尺度及銜接方式待核對。'},
+ {id:'tpe-t1-public-4f',label:'一航 4F 公共走廊',fact:'遊戲以公共休息區及上層走廊呈現。',estimate:'各處長寬及設施位置待核對。'},
+ {id:'tpe-t1-curb',label:'一航 1F 室外路緣',fact:'遊戲以室外入口、車道及計程車呈現。',estimate:'路緣、車位與外牆配置為縮編。'},
+ {id:'tpe-t1-arrival',label:'一航 2F 入境走廊',fact:'依入境流程設遊戲走廊。',estimate:'非實際查驗位置或實測通道。'},
+ {id:'tpe-t1-baggage',label:'一航 1F 行李提領',fact:'遊戲以分組轉盤及提領流程呈現。',estimate:'轉盤數量、位置與海關連接待核對。'},
+ {id:'tpe-t1-meet',label:'一航 1F 接機大廳',fact:'遊戲設公共接機資訊及等候區。',estimate:'接機區尺度、服務台及座椅位置待核對。'},
+ {id:'tpe-t2-public-b1',label:'二航 B1 公共通道',fact:'遊戲以地下連通及休息區呈現。',estimate:'通道與設施位置待核對。'},
+ {id:'tpe-t2-public-b2',label:'二航 B2 餐飲與機捷連通',fact:'遊戲設餐食櫃及 A13 連通。',estimate:'餐飲及機捷連接位置待核對。'},
+ {id:'tpe-arrival-2f',label:'二航 2F 入境走廊',fact:'依入境流程設遊戲走廊。',estimate:'管制區內連續路徑與查驗位置未實測。'},
+ {id:'tpe-baggage-1f',label:'二航 1F 行李提領',fact:'依入境流程設分組轉盤。',estimate:'轉盤與前後通道是遊戲估值，未實測。'},
+ {id:'tpe-meet-1f',label:'二航 1F 公共接機大廳',fact:'公共區街景可見格頂、亮面地坪及玻璃出口。',estimate:'服務設施與接機通道為縮編。'},
  {id:'forest',label:'霧林秘境',fact:'',estimate:'香氛鏡與森林都是原創遊戲內容。'}
  ]
 };

@@ -1,7 +1,7 @@
 // Use precisely the same polygon aircraft, airport scenery, answer gates and
 // renderer as the current game. A single static frame avoids lobby animation.
-import {drawRunway3D} from './runway-scene.mjs?v=218';
-import {freshRunway} from './runway-motion.mjs?v=218';
+import {drawRunway3D} from './runway-scene.mjs?v=219';
+import {freshRunway} from './runway-motion.mjs?v=219';
 
 export function drawLobbyCover(canvas){
  const ctx=canvas?.getContext('2d');

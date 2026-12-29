@@ -207,7 +207,7 @@ export function renderCharacterMenu(doc,state,onLook,onEquipmentChange,{createDo
    comparison.compare(currentLook,before,after);
    compare.scrollIntoView?.({block:'nearest'});
   };
-  const category=i===walletItem?'隨身物品':i.quest?'任務物品':product?.slot?outfitSlots[product.slot]:'旅行物品';
+  const category=i===walletItem?'隨身物品':i.quest?'任務物品':product?.slot?outfitSlots[product.slot]:product?'旅行物品':'收藏品';
   copy.append(mk('p','bag-detail-category bag-detail-type',category),mk('h4','bag-detail-name',i.title));
   if(i===walletItem){
    const balance=mk('div','bag-wallet-balance');

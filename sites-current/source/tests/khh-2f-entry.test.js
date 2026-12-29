@@ -6,6 +6,9 @@ import {OrthographicCamera,Vector3} from 'three';
 import {liveAirportRegistry} from '../airports/registry.js';
 import {moveInRoom,insideRect} from '../engine/room-movement.js';
 import {baseShopView} from '../airports/kaohsiung-shop-camera.js';
+import {avatarRenderY,thirdPersonFrame,thirdPersonHalfHeight} from '../engine/third-person-camera.js';
+import {expeditionCabin} from '../airports/sea-expedition.js';
+import {arrivalStairCut} from '../airports/kaohsiung-2f-corridor.js';
 import {passageCrossing,passageLanding,limitAtPassageWalls} from '../engine/passages.js';
 const id='khh-arrival-corridor';
 test('the passenger walks the length of 2F, descends, and only then enters 1F baggage claim',()=>{
@@ -56,26 +59,41 @@ test('2F real room art builds sixteen steps and continuous handrails',()=>{
  assert.ok(labels.some(s=>s.includes('1F')));
 });
 test('2F normal camera keeps the avatar centered at both corridor ends on desktop and portrait',()=>{
- const runtime=readFileSync(new URL('../game.js',import.meta.url),'utf8');
- assert.match(runtime,/const follow=.*corridorView\|\|mode==='khh-checkin'\?1:/);
  const {minX,maxX,minZ,maxZ}=liveAirportRegistry.owner(id).room.bounds;
- assert.match(runtime,/const cabinView=mode===expeditionCabin;/);
- assert.match(runtime,/const low=cabinView\?1:arrivalStairWeight/);
- assert.match(runtime,/corridorView\?playerY/);
  const preset=baseShopView(id);
  assert.deepEqual(preset,baseShopView('khh-baggage-claim'));
  assert.equal(preset.height,13);assert.ok(preset.yaw>.50&&preset.yaw<.55);
- assert.match(runtime,/arrivalLandingLook=arrivalStairCut\.hold\+arrivalStairCut\.ease/);
  for(const aspect of [.54,1.78]){
-  const camera=new OrthographicCamera(-6.85*aspect,6.85*aspect,6.85,-6.85,.1,100);
+  const half=thirdPersonHalfHeight(aspect,{mode:id});
+  const camera=new OrthographicCamera(-half*aspect,half*aspect,half,-half,.1,100);
   for(const x of [minX+.7,maxX-.7])for(const z of [minZ+.7,maxZ-.7]){
-   const y=liveAirportRegistry.owner(id).room.walkHeight({x,z});
-   camera.position.set(x+Math.sin(preset.yaw)*preset.radius,preset.height+y,z+Math.cos(preset.yaw)*preset.radius);
-   camera.lookAt(x,.15+y,z);camera.updateMatrixWorld();
-   const p=new Vector3(x,.95+y,z).project(camera);
-   assert.ok(Math.abs(p.x)<.12&&Math.abs(p.y)<.18);
+   const floorY=liveAirportRegistry.owner(id).room.walkHeight({x,z});
+   // Exercise the same renderY contract as the game for walking and a
+   // seated avatar (the latter uses a seat height rather than the floor).
+   for(const sitting of [null,{seat:{y:floorY+.5}}]){
+    const y=avatarRenderY(floorY,sitting);
+    assert.equal(y,sitting?sitting.seat.y-.3412:floorY);
+    const frame=thirdPersonFrame({mode:id,position:{x,z},renderY:y,shopCamera:preset,aspect});
+    assert.equal(frame.zoom,1);assert.equal(frame.eye.y,y+preset.height);
+    camera.zoom=frame.zoom;camera.updateProjectionMatrix();
+    camera.position.set(frame.eye.x,frame.eye.y,frame.eye.z);
+    camera.lookAt(frame.target.x,frame.target.y,frame.target.z);camera.updateMatrixWorld();
+    const p=new Vector3(x,.95+y,z).project(camera);
+    assert.ok(Math.abs(p.x)<.12&&Math.abs(p.y)<.18,`aspect=${aspect}, x=${x}, z=${z}, y=${y}: ${p.toArray()}`);
+   }
   }
  }
+});
+test('the cabin retains its close camera without leaking into the corridor and landing zoom eases out',()=>{
+ const position={x:.2,z:4},aspect=.54,renderY=0;
+ const frame=(mode,landingLook=0,touch=false)=>thirdPersonFrame({mode,position,renderY,shopCamera:baseShopView(mode),aspect,landingLook,touch});
+ assert.equal(frame(expeditionCabin).zoom,1.62);
+ assert.equal(frame(expeditionCabin).eye.y,5.18);
+ assert.equal(frame(id).zoom,1);
+ assert.equal(frame(id).eye.y,13);
+ assert.equal(frame('khh-baggage-claim',arrivalStairCut.hold+arrivalStairCut.ease,true).zoom,1.22);
+ assert.equal(frame('khh-baggage-claim',arrivalStairCut.ease/2,true).zoom,1.11);
+ assert.equal(frame('khh-baggage-claim').zoom,1);
 });
 test('return flight uses the corridor spawn and resets the cabin camera to default',()=>{
  const runtime=readFileSync(new URL('../game.js',import.meta.url),'utf8');

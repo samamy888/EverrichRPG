@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import * as T from 'three/webgpu';
-import {airportAtlas} from '../atlas.js';
+import {taoyuanAirport} from '../airports/registry.js';
 import {createAirportCrowd,crowdFor} from '../airport-crowd.js';
 import {createKaohsiungAirport} from '../airports/kaohsiung.js';
 import {airportStaffFor,caseArmFit,skirtLegFit} from '../airports/c-airport-staff.js';
 import {advanceKhhDeparture,checkpointBands} from '../airports/kaohsiung-departure.js';
 test('all displayed humans in both airports use C geometry, including security and passport roles',()=>{
  const khh=createKaohsiungAirport();
- const scenes=[...airportAtlas.zones.map(({id})=>[id,null]),...Object.entries(khh.rooms)];
+ const scenes=[...Object.entries(taoyuanAirport.rooms).map(([id,room])=>[id,room.template?room:null]),...Object.entries(khh.rooms)];
  let seen=0;
  for(const [id,room] of scenes){
   const authored=room?.crowd??crowdFor(id);

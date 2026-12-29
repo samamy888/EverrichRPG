@@ -1,5 +1,6 @@
 import {tpeTerminalTransferPoints,tpeBoardingOptions} from './taoyuan-terminal-ride.js';
 import {tpeMrtPlatform,tpeMrtBounds,tpeMrtSpawn,tpeA12,tpeA13} from './taoyuan-transport.js';
+import {walk,wait} from '../engine/crowd-model.js';
 // Compressed playable motif; not the exact A12 or A13 platform.
 export function dressTpeMrt({g,box,sign,id}){
  const here=tpeMrtPlatform(id),next=tpeBoardingOptions(id)[0];
@@ -33,11 +34,17 @@ export function dressTpeMrt({g,box,sign,id}){
  }
  sign(g,'桃園機場捷運　'+here.station,0,3.42,-4.44,4.73,'#49386b');
 }
+// Outer waiting pockets and rear walkway leave the train markers, spawn,
+// central landing and all side-door approaches clear (game-scale layout).
+const platformCrowd=()=>Object.freeze([
+ walk(-8.1,3.18,-5.9,3.18,1),walk(5.65,3.7,8.05,3.7,2),
+ wait(-8.3,-1.34,Math.PI,1),wait(8.3,-1.34,Math.PI,2)
+].map(Object.freeze));
 const platform=id=>{
  const here=tpeMrtPlatform(id),other=tpeBoardingOptions(id)[0];
  return Object.freeze({template:'terminal',title:here.station+' '+here.name+'月台',
   tag:here.station+' / AIRPORT MRT',subtitle:'搭機捷往 '+other.station+' '+other.name,
   bounds:tpeMrtBounds,spawn:tpeMrtSpawn,style:{roof:false,rearWall:false,floor:0xa1a9af,sky:0x8297a8},
-  blocks:[],points:tpeTerminalTransferPoints[id],decorate:dressTpeMrt});
+  blocks:[],crowd:platformCrowd(),points:tpeTerminalTransferPoints[id],decorate:dressTpeMrt});
 };
 export const tpeMrtRooms=Object.freeze({[tpeA12]:platform(tpeA12),[tpeA13]:platform(tpeA13)});

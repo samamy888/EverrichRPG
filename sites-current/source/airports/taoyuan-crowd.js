@@ -7,7 +7,6 @@ import {walk,wait,clerk} from '../engine/crowd-model.js';
 const queues=(positions,z,bag)=>positions.map((x,i)=>wait(x,z+(i%2)*.46,Math.PI,i%2?bag:0));
 const rosters={
  plaza:[walk(-8.4,-.98,-2.0,-.98,1),walk(8.9,-2.38,3.44,-2.38,2),walk(-7.8,-1.64,1.0,-1.64,1),walk(4.45,.56,8.4,.56),wait(-8.93,-2.28,.63,1),wait(6.8,-.55,-.4,2)],
- transfer:[walk(-7.2,.83,6.4,.83,1),walk(7.3,2.00,-6.5,2.00,1),walk(-5.2,-.96,5.45,-.96,2),wait(-5.2,-1.98,Math.PI,1),wait(.8,-1.83,Math.PI,2),wait(4.50,-2.1,Math.PI)],
  t2hall:[walk(-14.9,-.20,14.9,-.20,1),walk(14.5,1.62,-14.7,1.62,2),
   walk(-14.8,2.43,14.3,2.43,1),walk(7.65,3.85,-10.6,3.85,2),
   ...tpeHallSpace.paths.map(p=>walk(p.x,p.z,p.toX,p.toZ,1)),...hallBanks.flatMap(({x})=>[

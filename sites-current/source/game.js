@@ -1,6 +1,6 @@
 import {batchStaticFloors,disposeStaticFloorBatches,markStaticFloor} from './engine/static-floor-batch.js';
 import {createRenderQuality} from './engine/render-quality.js';
-import {tpeLegacyMrtZone,tpeMrtOrigin} from './airports/taoyuan-transport.js';
+import {tpeMrtOrigin} from './airports/taoyuan-transport.js';
 import {t1Curb} from './airports/taoyuan-t1-curb.js';
 import {districtMapOptions,mapDistrictTrip} from './district-travel.js';
 import {buildSeatFixtures,markSeat,nearestSeat,seatAction,standAction,standFromSeat,setCSeatPose} from './engine/seat-interaction.js';
@@ -36,15 +36,16 @@ import {t2NorthboundView} from './airports/taoyuan-checkpoint-layout.js';
 import {tpeMeetingHall,tpePoints} from './airports/taoyuan-journey.js';
 import {khhTidelightRealm,khhTidelightRewardName,arrivalMirrorReturn,newKhhMirrorMob,grantKhhTidelight,buildKhhMirrorEnemy} from './airports/khh-tidelight-realm.js';
 import {firstPersonFromFacing,turnFirstPerson,firstPersonPose,firstPersonFacing} from './engine/first-person-camera.js';
+import {avatarRenderY,thirdPersonFrame,thirdPersonHalfHeight} from './engine/third-person-camera.js';
 import {defaultGameplayMode,readGameplayMode,gameplayModeLabel} from './engine/gameplay-mode.js';
 import {canEnterKhhAirside} from './airports/khh-gameplay-mode.js';
-import {arrivalStairCut,arrivalStairWeight} from './airports/kaohsiung-2f-corridor.js';
+import {arrivalStairCut} from './airports/kaohsiung-2f-corridor.js';
 import {buildTideGuardArt} from './engine/tide-art.js';
 import {attackTiming,combatPose,newMagicBolt,advanceMagicBolt,slashArc,slashReach,slashVisual,slashTouches,combatAimYaw} from './engine/combat-motion.js';
 import {expeditionCabin,expeditionIsland,isExpeditionZone,readExpedition,expeditionEvent,playExpeditionAtGate,expeditionInstruction,expeditionDesk,islandBossName} from './airports/sea-expedition.js';
 import {newTideGuard,strikeTideGuard,tickTideGuard,tideRadius,tideHP} from './engine/tide-combat.js';
 import {khhBaggage} from './airports/kaohsiung-baggage.js';
-import {oldGateDestination} from './airports/kaohsiung-gates.js';
+import {debugRequestedZone} from './airports/debug-zone.js';
 import {shopDoorCrossing} from './shop-doors.js';
 import {tagTravelerName} from './airports/traveler-dialogue.js';
 import {wardrobeStock,issueStarterKit,ownsWardrobe,equippedWardrobe,equippedOutfit,setWardrobeEquipped,buyWardrobe} from './paper-doll.js';
@@ -69,7 +70,7 @@ import {renderStarterShuttle,shuttleDurationMs} from './starter-shuttle.js';
 import {renderQuestLog} from './quest-log.js';
 import {createSocialClient,normalizeFriendUid,validFriendUid} from './social-client.js';
 import {buildFriendsPanel,friendError} from './social-ui.js';
-import {canUseIslandHome,isIslandHome,islandTaxiFor,atTaxiStop,taxiChoices,taxiTrip} from './island-home.js';
+import {canUseIslandHome,isIslandHome,islandTaxiFor,atTaxiStop,taxiChoices,taxiTrip,resolveBootDestination} from './island-home.js';
 import {islandButler,hasIslandButler,islandNameFor,islandGreetingFor,islandTextFields,setIslandText} from './island-house.js';
 import {createLiveDollPreview} from './live-doll-preview.js';
 import {looks,normalizeLook,portraitSource,renderCharacterMenu,renderLookChoices} from './character-menu.js';
@@ -2131,7 +2132,7 @@ function tick(dt){
  if(isNorth(mode))updateNorthMap();
  moveMini();
  const playerY=cameraFloorY();
- const renderY=sitting?sitting.seat.y-.3412:playerY;
+ const renderY=avatarRenderY(playerY,sitting);
  if(sitting)player.rotation.y=sitting.seat.yaw;
  player.position.set(playerPos.x,renderY,playerPos.z);
  presenceWalking=walkDistance>.006&&!passage;
@@ -2173,27 +2174,15 @@ function tick(dt){
   const sweep=slashVisual(moveAttack.yaw,moveAttack.time,slashReach(mode===expeditionIsland));
   ring.position.set(playerPos.x,.77,playerPos.z);ring.rotation.y=sweep.yaw;ring.scale.setScalar(sweep.scale);ring.material.opacity=pose.sweep*.79;
  }
- const viewing=shopCamera.mode!=='walk';
  // The close, straight cabin camera must not spill into the 2F walking view.
- const cabinView=mode===expeditionCabin;
- const corridorView=mode==='khh-arrival-corridor';
  arrivalLandingLook=Math.max(0,arrivalLandingLook-dt);
- const low=cabinView?1:arrivalStairWeight(arrivalLandingLook);
- const desiredZoom=viewing?1:1+low*(touchControl.matches?.22:.62);
+ const {eye,target:cameraTarget,offset,zoom:desiredZoom,viewing}=thirdPersonFrame({
+  mode,position:playerPos,renderY,shopCamera,aspect:camera.right/camera.top,touch:touchControl.matches,landingLook:arrivalLandingLook,
+  north:isNorth(mode),a:isA(mode),b:isB(mode),atriumMode:isAtrium(mode),legacyArt
+ });
  if(camera.zoom!==desiredZoom){camera.zoom=desiredZoom;camera.updateProjectionMatrix();}
- const follow=viewing||mode===headquartersStreetId||isNorth(mode)||uZone(mode)||isExpeditionZone(mode)||mode===khhTidelightRealm||mode===khhBaggage||corridorView||mode==='khh-checkin'?1:mode===departureHub?.76:(mode==='t2hall'||mode==='t1hall'||mode==='tpe-departure-checkpoint'||mode==='tpe-t1-departure-control')?1:['terminal','gateWalk','dPier'].includes(mode)||isB(mode)||isA(mode)?.90:camera.right/camera.top<.92?.84:!legacyArt&&mode==='terminal'?.57:.43;
- const atriumMode=isAtrium(mode),front=shopCamera.mode==='front';
- const aim=(v,o)=>v+(o-v)*low;
- const target=new T.Vector3(viewing?playerPos.x*follow:aim(playerPos.x*follow,playerPos.x),
-  viewing?renderY+(front?.93:.67):isA(mode)?renderY*.72:atriumMode?1.55+renderY*.46:corridorView?renderY:low*(renderY+.98),
-  viewing?playerPos.z*follow:aim(playerPos.z*follow-(mode==='terminal'?.89:atriumMode?1.1:0),playerPos.z-2.25));
- // Stock and reset views share the same preset as the orbit starts from.
- const offset={x:shopCamera.radius*Math.sin(shopCamera.yaw),z:shopCamera.radius*Math.cos(shopCamera.yaw)};
- if(!viewing){offset.x=aim(offset.x,0);offset.z=aim(offset.z,cabinView?5.05:7.10);}
- const groundOffset=atriumMode?renderY*.62:corridorView?renderY:0;
- const height=viewing?renderY+shopCamera.height:aim(shopCamera.height+groundOffset,cabinView?renderY+5.18:renderY+2.49);
- camera.position.set(target.x+offset.x,height,target.z+offset.z);
- target.y+=viewing?0:.15;
+ const target=new T.Vector3(cameraTarget.x,cameraTarget.y,cameraTarget.z);
+ camera.position.set(eye.x,eye.y,eye.z);
  camera.lookAt(target);
  camera.updateMatrixWorld();
  const eyes=eyeActive();
@@ -2242,7 +2231,7 @@ async function boot(){
  khhDepartureProgress=savedDepartureProgress(state.journey);
  const flags=new URLSearchParams(location.search);
  const dev=import.meta.env?.DEV===true;
- const requested=dev?tpeLegacyMrtZone(oldGateDestination(flags.get('zone'))):null;
+ const requested=debugRequestedZone(dev,flags);
  const validZone=id=>id!==starterIslandId&&liveAirportRegistry.owner(id)?.airport.status==='playable';
  const requestedAirport=dev?liveAirportRegistry.airport(flags.get('airport')):null;
  const homeResume=isIslandHome(state);
@@ -2254,7 +2243,7 @@ async function boot(){
   isHeadquartersZone(state.hqFloor)?state.hqFloor:airportSession.resume(state,{fallback});
  const issued=issueStarterKit(state);
  const restoredMapZone=!validZone(requested)&&requestedAirport?.status!=='playable'?mapResumeDestination(resume,state.mapResumeZone):null;
- start(bootstrapIsland?starterIslandId:restoredMapZone??airportSession.route({to:resume,state,context:travelContext(),via:'url'}).destination);
+ start(resolveBootDestination({bootstrapIsland,restoredMapZone,route:()=>airportSession.route({to:resume,state,context:travelContext(),via:'url'})}));
  if(bootstrapIsland&&state.profilePhase==='new')openStarterWizard();
  else if(settleStarterArrival(state)||issued)save();
  void refreshSocialAuth();
@@ -2275,7 +2264,7 @@ async function boot(){
   Object.assign(perfHud.style,{position:'fixed',top:'max(4px,env(safe-area-inset-top))',left:'50%',transform:'translateX(-50%)',zIndex:'2000',background:'#071e2add',color:'#e8f9ff',font:'10px/1.4 monospace',padding:'3px 7px',borderRadius:'5px',pointerEvents:'none',whiteSpace:'nowrap'});
   perfHud.textContent='3D 效能取樣中…';document.body.append(perfHud);
  }
- const fit=fitCamera=()=>{const w=ui.view.clientWidth,h=ui.view.clientHeight,aspect=w/h,half=(aspect<.92?Math.min(13,6.1/aspect):Math.max(6.85,Math.min(11,8.7/aspect)))*(isNorth(mode)?1.36:mode===departureHub?1.14:1);camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();eyeCamera.aspect=aspect;eyeCamera.fov=mode===starterIslandId?starterEyeFov(aspect):68;eyeCamera.updateProjectionMatrix();r.setPixelRatio(quality.configure(devicePixelRatio||1,touchControl.matches));r.setSize(w,h);quality.resetSample();};
+ const fit=fitCamera=()=>{const w=ui.view.clientWidth,h=ui.view.clientHeight,aspect=w/h,half=thirdPersonHalfHeight(aspect,{north:isNorth(mode),mode});camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();eyeCamera.aspect=aspect;eyeCamera.fov=mode===starterIslandId?starterEyeFov(aspect):68;eyeCamera.updateProjectionMatrix();r.setPixelRatio(quality.configure(devicePixelRatio||1,touchControl.matches));r.setSize(w,h);quality.resetSample();};
  ui.view.append(r.domElement);fit();addEventListener('resize',fit);
  backend=r.backend.isWebGPUBackend?'WebGPU':'WebGL 2';ui.renderer.textContent=backend;document.body.dataset.renderer=backend;syncStarterCoach();
  let prev=performance.now();

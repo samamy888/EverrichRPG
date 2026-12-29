@@ -2,14 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three/webgpu';
 import {wardrobeCatalog,wardrobeStock,buyWardrobe,equippedOutfit,ownsWardrobe,setWardrobeEquipped} from '../paper-doll.js';
+import {expeditionPrize} from '../airports/sea-expedition.js';
+import {characterStatus} from '../character-menu.js';
+import {catalogVisual} from '../item-catalog-ui.js';
 import {makeCFigurine,cLookIds} from '../c-figurine.js';
 import {setCToonPlayer} from '../c-toon.js';
 import {newWalkCycle,updateWalkCycle} from '../chibi-rig.js';
 
-test('per-store assortment only sells its own wearable stock',()=>{
- assert.equal(wardrobeCatalog.length,13);
- assert.equal(new Set(wardrobeCatalog.map(x=>x.id)).size,13);
- assert.deepEqual(wardrobeStock('central-kitchen'),[]);
+test('per-store assortment only sells its own stock',()=>{
+ assert.equal(new Set(wardrobeCatalog.map(x=>x.id)).size,wardrobeCatalog.length);
+ assert.equal(wardrobeCatalog.filter(p=>p.slot).length,13);
+ assert.equal(wardrobeCatalog.filter(p=>!p.slot).length,11);
+ assert.deepEqual(wardrobeStock('central-kitchen').map(p=>p.id),['terminal-coffee','travel-noodles']);
  const state={coins:60};
  assert.equal(buyWardrobe(state,'west-tods','harbor-cap'),'not-sold');
  assert.deepEqual(state,{coins:60});
@@ -20,6 +24,43 @@ test('per-store assortment only sells its own wearable stock',()=>{
  assert.equal(state.coins,8);
  assert.equal(equippedOutfit(state).top,'sage-bomber');
  assert.equal(equippedOutfit(state).bag,'sand-camera-bag');
+});
+
+test('all retail catalog products can be bought only from stocked stores and reach the backpack',()=>{
+ const stores=['tpe-t1-travel','terminal','arrivals-duty-free','central-gifts','west-fashion','west-tods','west-coach','east-coach','west-tumi','central-kitchen','east-beauty','east-jomalone','east-gifts','east-craft','east-liquor','west-beauty','west-watch','west-gifts','west-care','west-liquor','tpe-c5-beauty','tpe-4f-dining','tpe-4f-coffee','tpe-4f-tea','tpe-4f-snacks'];
+ // The expedition satchel is a quest reward, not available for purchase.
+ const catalog=new Set(wardrobeCatalog.map(p=>p.id).filter(id=>id!==expeditionPrize)),covered=new Set();
+ assert.ok(wardrobeCatalog.some(p=>p.id===expeditionPrize&&p.slot==='bag'));
+ for(const store of stores){
+  const products=wardrobeStock(store);
+  assert.ok(products.length,store);
+  assert.equal(buyWardrobe({coins:100},store,expeditionPrize),'not-sold',store);
+  for(const product of products){
+   const {id,price,slot}=product;
+   assert.ok(catalog.has(id),id);covered.add(id);
+   assert.ok(catalogVisual(id)?.thumb,id);
+   const wrongStore=stores.find(key=>!wardrobeStock(key).some(p=>p.id===id));
+   assert.ok(wrongStore,id);
+   const state={coins:100};
+   assert.equal(buyWardrobe(state,wrongStore,id),'not-sold',id);
+   assert.deepEqual(state,{coins:100},id);
+   assert.equal(buyWardrobe(state,store,id),'purchased',id);
+   assert.equal(state.coins,100-price,id);
+   assert.ok(ownsWardrobe(state,id),id);
+   const item=characterStatus(state).items.find(p=>p.id===id);
+   assert.equal(item?.qty,1,id);
+   if(slot)assert.equal(equippedOutfit(state)[slot],id);
+   else{
+    assert.equal(item.detail,'已放在背包',id);
+    const before=structuredClone(state);
+    assert.equal(setWardrobeEquipped(state,id,true),false,id);
+    assert.deepEqual(state,before,id);
+   }
+   assert.equal(buyWardrobe(state,store,id),'owned',id);
+   assert.equal(state.coins,100-price,id);
+  }
+ }
+ assert.deepEqual(covered,catalog);
 });
 
 test('unowned merchandise cannot change the active outfit or wallet',()=>{

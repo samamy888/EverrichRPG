@@ -221,6 +221,26 @@ function interior(s,p,b,v){
   if(!lower)for(let j=-1;j<=1;j++)s.box(x+j*.47,y+h-.075,z+(i%2?side*.98:0),.23,.16,d*.65,p.glass);
  }
 }
+// The standalone A12/A13 rooms already own the track and visible train.
+// A neutral indoor shell beyond that model fills the cutaway without
+// extending real station geometry, obstructing the doors or covering players.
+function mrtStation(s,b,v){
+ const w=b.right-b.left+9,x=b.cx,z=b.far-4.18,y=v.elevation;
+ const wall=v.offset?0xa4b3b9:0xadb6b8,accent=v.offset?0x625281:0x705a86;
+ // Keep the near face behind the existing train (its rear is z=-5.44).
+ s.box(x,y+1.62,z-.60,w,3.35,.42,wall);
+ s.box(x,y+.34,z-.35,w,.54,.11,0x697782);
+ s.box(x,y+2.42,z-.35,w,.24,.10,accent);
+ const bays=Math.ceil(w/3.25);
+ for(let i=0;i<bays;i++){
+  const xx=x-w/2+(i+.5)*w/bays;
+  s.box(xx,y+1.59,z-.43,.23,3.26,.29,0xc6cdd0);
+  s.box(xx,y+2.93,z-.30,w/bays*.64,.10,.18,0xe1e5db);
+ }
+ // Continue the wall into a distant upper silhouette, never a ceiling
+ // across the walkable platform or an additional track/route.
+ s.box(x,y+3.35,z-.91,w,.24,.80,0x566477);
+}
 function fantasy(s,p,b,v,sky){
  const {cx,cz}=b,kind=v.kind;
  if(kind==='clouds'){
@@ -297,13 +317,14 @@ export function mountZoneBackdrop({T,stage,scene,bounds,profile,airportId}){
   const s=kit.sector('Perimeter silhouette');
   if(['forest','sea','grotto','clouds'].includes(kind))fantasy(s,p,raw,profile,sky);
   else{
-   const color=kind==='shell'?0x819499:kind==='building'?0x9aafad:p.grass2;
+   const color=kind==='shell'||kind==='mrt-station'?0x819499:kind==='building'?0x9aafad:p.grass2;
    // Never put surfaces inside playable bounds (including areas under stairs).
    const outerPlane=Math.min(-.38,profile.elevation-.35);
    groundBand(s,raw,.03,25,outerPlane,color,color);
    groundBand(s,raw,25,61,outerPlane,color,sky);
    groundBand(s,raw,61,106,outerPlane,sky,sky);
-   if(kind==='khh-2f-windows'){for(const side of [-1,1])khhWindowStrip(s,raw,profile.elevation,side);}
+   if(kind==='mrt-station')mrtStation(s,raw,profile);
+   else if(kind==='khh-2f-windows'){for(const side of [-1,1])khhWindowStrip(s,raw,profile.elevation,side);}
    else if(kind==='road'||kind==='tpe-curb'||kind==='khh-front')road(s,p,raw,profile,airportId);
    else if(kind==='apron'||kind==='lookout')apron(s,p,raw,profile,airportId);
    else if(kind==='roof'||kind==='rail'){
@@ -318,8 +339,8 @@ export function mountZoneBackdrop({T,stage,scene,bounds,profile,airportId}){
    }else interior(s,p,raw,profile);
    for(let i=0;i<7;i++){
     const x=raw.left-4.9-i%2*1.05,z=raw.cz+(i-3)*2.68;
-    if(kind!=='shell'&&kind!=='building'&&kind!=='khh-2f-windows'&&kind!=='khh-front')tree(s,p,x,outerPlane+.05,z,1.2+r(i,20)*.91,i);
-    if(kind!=='shell'&&kind!=='building'&&kind!=='khh-2f-windows'&&kind!=='khh-front')tree(s,p,raw.right+(raw.left-x),outerPlane+.05,z+.85,1.18+r(i,11)*.85,i+1);
+    if(kind!=='shell'&&kind!=='mrt-station'&&kind!=='building'&&kind!=='khh-2f-windows'&&kind!=='khh-front')tree(s,p,x,outerPlane+.05,z,1.2+r(i,20)*.91,i);
+    if(kind!=='shell'&&kind!=='mrt-station'&&kind!=='building'&&kind!=='khh-2f-windows'&&kind!=='khh-front')tree(s,p,raw.right+(raw.left-x),outerPlane+.05,z+.85,1.18+r(i,11)*.85,i+1);
    }
   }
   s.finish();

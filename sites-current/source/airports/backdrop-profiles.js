@@ -6,10 +6,12 @@ const road=opts=>view('road',{side:1,...opts});
 const building=opts=>view('building',opts);
 const sheltered=view('shell');
 const horizon=opts=>view('roof',opts);
+const mrtShell=offset=>view('mrt-station',{side:-1,elevation:-.48,offset});
 
 export const taoyuanBackdrop=Object.freeze({
  plaza:view('tpe-curb',{side:1,edge:9.12,elevation:-.28}),
- transfer:view('rail',{side:-1,elevation:-.7}), t1hall:building(),'tpe-t1-curb':road({side:1,elevation:-.5}),'tpe-t1-departure-control':building(),
+ transfer:view('rail',{side:-1,elevation:-.7}),
+ 'tpe-mrt-a12':mrtShell(0),'tpe-mrt-a13':mrtShell(1),t1hall:building(),'tpe-t1-curb':road({side:1,elevation:-.5}),'tpe-t1-departure-control':building(),
  'tpe-t2-public-b1':sheltered,'tpe-t2-public-b2':sheltered,'tpe-t1-public-b1':sheltered,'tpe-t1-public-b2':sheltered,'tpe-t1-public-4f':building(),
  t1a:apron({side:1,offset:7,elevation:-2.30}),t1gates:apron({offset:2,elevation:-.68}),
  t2hall:road({side:1,elevation:-.75}),'tpe-departure-checkpoint':building(), atrium:building(),atriumDeck:building({elevation:-2.1}),

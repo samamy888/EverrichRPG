@@ -21,7 +21,8 @@ test('3F high roof stays above the public room and cuts away as one object',()=>
 });
 
 import {passageCrossing,passageLanding,limitAtPassageWalls,worldAt} from '../engine/passages.js';
-import {readFileSync} from 'node:fs';
+import {thirdPersonFrame,thirdPersonHalfHeight} from '../engine/third-person-camera.js';
+import {baseShopView} from '../airports/kaohsiung-shop-camera.js';
 
 test('grand 3F hall grows in all axes while all four doorways still cross and return',()=>{
  const a=createKaohsiungAirport(), id='khh-checkin', room=a.rooms[id];
@@ -49,14 +50,14 @@ test('grand 3F hall grows in all axes while all four doorways still cross and re
  }
 });
 test('default 3F camera follows the player at all four hall corners',()=>{
- const a=createKaohsiungAirport(),{minX,maxX,minZ,maxZ}=a.rooms['khh-checkin'].bounds;
- const runtime=readFileSync(new URL('../game.js',import.meta.url),'utf8');
- assert.match(runtime,/const follow=.*mode==='khh-checkin'\?1:/);
+ const mode='khh-checkin',a=createKaohsiungAirport(),{minX,maxX,minZ,maxZ}=a.rooms[mode].bounds;
  for(const aspect of [.48,1.78]){
-  const camera=new T.OrthographicCamera(-10*aspect,10*aspect,10,-10,.1,100);
+  const half=thirdPersonHalfHeight(aspect,{mode}),camera=new T.OrthographicCamera(-half*aspect,half*aspect,half,-half,.1,100);
   for(const x of [minX+1,maxX-1])for(const z of [minZ+1,maxZ-1]){
-   camera.position.set(x+9,13,z+15.59);
-   camera.lookAt(x,.15,z);camera.updateMatrixWorld();
+   const {eye,target,zoom}=thirdPersonFrame({mode,position:{x,z},renderY:0,shopCamera:baseShopView(mode),aspect});
+   camera.zoom=zoom;camera.updateProjectionMatrix();
+   camera.position.set(eye.x,eye.y,eye.z);
+   camera.lookAt(target.x,target.y,target.z);camera.updateMatrixWorld();
    const p=new T.Vector3(x,.95,z).project(camera);
    assert.ok(Math.abs(p.x)<.15&&Math.abs(p.y)<.22);
   }

@@ -7,6 +7,8 @@ import {resolveKhhGameplayDestination} from '../airports/khh-gameplay-mode.js';
 import {passageLanding} from '../engine/passages.js';
 import {canMapTravel} from '../world-map.js';
 import {hudAction} from '../hud-actions.js';
+import {debugRequestedZone} from '../airports/debug-zone.js';
+import {airportMapJump,mapResumeDestination} from '../airport-map-jump.js';
 
 test('mirror is an invitation in KHH public 1F, not a door, boarding route or map shortcut',()=>{
  const {airport:a,room:r}=liveAirportRegistry.owner(khhTidelightRealm);
@@ -15,14 +17,24 @@ test('mirror is an invitation in KHH public 1F, not a door, boarding route or ma
  assert.equal(hudAction(arrivalMirror),'看潮光鏡');assert.equal(hudAction(r.points[0]),'回迎客大廳');
  assert.ok(a.map.hiddenStations.includes(khhTidelightRealm));
  assert.equal(canMapTravel(khhTidelightRealm,{current:'khh-arrival',layout:a.map}),false);
+ assert.equal(airportMapJump({from:'khh-arrival',to:khhTidelightRealm}).allowed,false);
+ assert.equal(airportMapJump({from:khhTidelightRealm,to:'khh-arrival'}).allowed,false);
+ assert.equal(mapResumeDestination(khhTidelightRealm,khhTidelightRealm),null);
  assert.deepEqual(liveAirportRegistry.doors(khhTidelightRealm),[]);
  assert.ok(Object.values(a.doors).flat().every(p=>p.to!==khhTidelightRealm&&p.source!==khhTidelightRealm));
  assert.ok(a.rooms['khh-arrival'].points.includes(arrivalMirror));
  for(const mode of ['debug','formal'])assert.equal(resolveKhhGameplayDestination('khh-arrival',mode),'khh-arrival');
  assert.ok(Math.hypot(r.spawn.x-r.points[0].x,r.spawn.z-r.points[0].z)<r.points[0].radius);
  const runtime=readFileSync(new URL('../game.js',import.meta.url),'utf8');
- assert.match(runtime,/const requested=dev\?oldGateDestination/);
  assert.match(runtime,/start\('khh-arrival',false,arrivalMirrorReturn\)/);
+});
+test('production ignores URL room overrides, while local debug supports legacy gate and MRT aliases',()=>{
+ for(const [zone,expected] of [[khhTidelightRealm,khhTidelightRealm],['khh-east-gates','khh-east'],['khh-west-gates','khh-lounge'],['transfer','tpe-mrt-a13'],['tpe-mrt-a12','tpe-mrt-a12'],['khh-arrival','khh-arrival']]){
+  const flags=new URLSearchParams({zone});
+  for(const production of [false,undefined,'true',1])assert.equal(debugRequestedZone(production,flags),null);
+  assert.equal(debugRequestedZone(true,flags),expected);
+ }
+ assert.equal(debugRequestedZone(true,new URLSearchParams()),null);
 });
 test('existing baggage and pickup hall landings can approach the new mirror without blocked steps',()=>{
  const {airport:a,room:r}=liveAirportRegistry.owner('khh-arrival');

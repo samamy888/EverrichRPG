@@ -32,13 +32,14 @@ test('every registered airport scene has a distinct noninteractive exterior prof
   }
   view.dispose();count++;
  }
- assert.equal(count,38);
+ assert.equal(count,airports.values().filter(a=>a.kind!=='landmark').reduce((n,a)=>n+Object.keys(a.rooms).length,0));
  assert.equal(backdropFor(null,'starter-island'),null);
 });
 test('background never intersects a standing player in any existing movement envelope',()=>{
  for(const airport of airports.values().filter(a=>a.kind!=='landmark'))for(const [zone,room] of Object.entries(airport.rooms)){
-  const b=zoneBounds(zone,room),view=render(zone,airport,room);view.root.updateMatrixWorld(true);
-  for(const i of [.025,.20,.50,.80,.975])for(const j of [.05,.30,.53,.75,.95]){
+  const b=zoneBounds(zone,room),view=render(zone,airport,room);
+  assert.ok(view?.root,zone+' must have a backdrop before testing overlap');view.root.updateMatrixWorld(true);
+  for(const i of Array.from({length:15},(_,n)=>(n+.5)/15))for(const j of Array.from({length:15},(_,n)=>(n+.5)/15)){
    const x=b.minX+(b.maxX-b.minX)*i,z=b.minZ+(b.maxZ-b.minZ)*j;
    const ray=new T.Raycaster(new T.Vector3(x,2.3,z),new T.Vector3(0,-1,0),0,2.3);
    assert.equal(ray.intersectObject(view.root).length,0,zone+': '+x+', '+z);
@@ -64,4 +65,21 @@ test('north background extends along the full pier, culls by sector and restores
  let m=0,g=0;view.root.children[0].material.addEventListener('dispose',()=>m++);
  for(const obj of view.root.children)obj.geometry.addEventListener('dispose',()=>g++);
  view.dispose();assert.equal(m,1);assert.equal(g,12);assert.equal(stage.children.length,0);
+});
+
+test('both split MRT platforms have sheltered station silhouettes outside the player and train',()=>{
+ const results=[];
+ for(const zone of ['tpe-mrt-a12','tpe-mrt-a13']){
+  const {airport,room}=airports.owner(zone),profile=backdropFor(airport,zone),view=render(zone,airport,room);
+  assert.equal(profile.kind,'mrt-station');assert.ok(view?.root.children.length);
+  view.root.updateMatrixWorld(true);
+  const b=zoneBounds(zone,room);
+  // No new backdrop at the platform boundary, boarding zones or train body.
+  for(const x of [-9,-4.78,0,4.78,9])for(const z of [-5.42,-4.55,-3.57,-2.43,-1.06,0,5.3]){
+   const ray=new T.Raycaster(new T.Vector3(x,3.1,z),new T.Vector3(0,-1,0),0,3.1);
+   assert.equal(ray.intersectObject(view.root).length,0,zone+': '+x+', '+z);
+  }
+  results.push(profile.offset);view.dispose();
+ }
+ assert.notEqual(results[0],results[1]);
 });

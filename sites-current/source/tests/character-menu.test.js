@@ -135,6 +135,41 @@ test('collectibles open an accessible image-and-description view with no equipme
  assert.equal(walk(dom,n=>n.attrs['data-item']==='tide-shell').hidden,false);
 });
 
+test('collectible rewards and slotless shop goods retain distinct categories, descriptions and quantities',()=>{
+ const state={crystals:3,stamp:true,khhStamp:true,khhMirrorReward:true,
+  wardrobeOwned:['terminal-coffee'],coins:100};
+ const before=structuredClone(state),equipment=[];
+ const dom=renderCharacterMenu(doc,state,null,(...args)=>equipment.push(args));
+ const node=(root,cls)=>walk(root,n=>n.className?.split(' ').includes(cls));
+ walk(dom,n=>n.attrs['data-character-nav']==='bag').events.click();
+ const cases=[
+  ['crystal','收藏品',3],
+  ['stamp','收藏品',1],
+  ['khh-stamp','收藏品',1],
+  ['tide-shell','收藏品',1],
+  ['terminal-coffee','旅行物品',1],
+ ];
+ const images=new Set();
+ for(const [id,category,qty] of cases){
+  const tile=walk(dom,n=>n.attrs['data-item']===id);
+  tile.events.click();
+  const detail=node(dom,'bag-item-detail');
+  assert.equal(node(detail,'bag-detail-category').textContent,category,id);
+  assert.ok(node(detail,'bag-detail-description').textContent.length>0,id);
+  assert.equal(node(detail,'bag-detail-qty').textContent,'數量 '+qty,id);
+  const image=node(detail,'bag-detail-image').attrs.src;
+  assert.equal(image,tile.kids[0].attrs.src,id);
+  images.add(image);
+  assert.equal(walk(detail,n=>n.attrs['data-equip-item']),undefined,id);
+  assert.equal(tile.attrs['aria-expanded'],'true',id);
+  walk(detail,n=>n.attrs['data-bag-detail-back']).events.click();
+  assert.equal(tile.attrs['aria-expanded'],'false',id);
+ }
+ assert.equal(images.size,cases.length);
+ assert.deepEqual(equipment,[]);
+ assert.deepEqual(state,before);
+});
+
 test('backpack starts with a wallet even at zero and reads the actual existing balance',()=>{
  const state={coins:0};
  const dom=renderCharacterMenu(doc,state,null,()=>{});

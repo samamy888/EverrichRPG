@@ -13,6 +13,11 @@ export const islandTaxiStopsFor=zone=>Object.hasOwn(homeTaxis,zone)?homeTaxis[zo
 export const islandTaxiFor=zone=>islandTaxiStopsFor(zone)[0]??null;
 export const canUseIslandHome=state=>state?.profilePhase==='settled';
 export const isIslandHome=state=>canUseIslandHome(state)&&state.islandHome===true;
+// Home/tutorial bootstrap takes precedence over any saved airport map jump.
+// Resolve the ordinary airport route only when neither resume target applies.
+export function resolveBootDestination({bootstrapIsland,restoredMapZone,route}){
+ return bootstrapIsland?'starter-island':restoredMapZone??route().destination;
+}
 export function enterIslandHome(state,zone){
  if(!canUseIslandHome(state)||isIslandHome(state)||!islandTaxiFor(zone))return false;
  state.islandHome=true;

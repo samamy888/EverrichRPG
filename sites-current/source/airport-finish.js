@@ -4,15 +4,28 @@ import {dPierLayout,dPierAdditions} from './airports/taoyuan-d-pier.js';
 import {curb} from './curb-layout.js';
 import {aStudy} from './a-layout.js';
 
+// Metadata covers custom rooms too; their 3D art is built by room.decorate.
 export const finishLabels=Object.freeze({
  'tpe-departure-checkpoint':'二航安檢大廳與遊戲查驗','tpe-t1-departure-control':'一航安檢大廳與木色指標',
  plaza:'玻璃雨棚與藍色出境門廊',t2hall:'高挑桁架與出境資訊牆',
  atrium:'瀑布牆、圓燈與挑高零售',atriumDeck:'玻璃欄板與中庭環廊',
  terminal:'弧形免稅店面與展示島',gateWalk:'木色弧廊、影像角與亮面地坪',
- dPier:'精品長廊、落地窗與可搭乘的電動步道',transfer:'機捷月台與轉乘標示',
+ dPier:'精品長廊、落地窗與可搭乘的電動步道','tpe-mrt-a12':'A12 第一航廈月台與往 A13 標示','tpe-mrt-a13':'A13 第二航廈月台與往 A12 標示',
  t1hall:'暖色屋架與出境大廳',t1a:'藍燈廊道與下層候機室',
  t1gates:'低天花、斜窗架與電動步道',garden:'空中花園與木質休息角',
  'tpe-public-dining-4f':'非管制餐飲與候座區','tpe-observation-north-5f':'北側露台與海岸遠景',observation:'露天欄杆與遠端機坪',north:'大窗、冷白高棚與北廊指標',
+ 'tpe-t1-public-b1':'一航地下公共服務與候座',
+ 'tpe-t1-public-b2':'一航地下機捷連通與框構',
+ 'tpe-t1-public-4f':'一航上層公共休息走廊',
+ 'tpe-t1-curb':'一航路緣、入口與計程車',
+ 'tpe-t1-arrival':'一航入境走廊及查驗服務',
+ 'tpe-t1-baggage':'一航分組行李轉盤',
+ 'tpe-t1-meet':'一航接機資訊及等候座椅',
+ 'tpe-t2-public-b1':'二航地下通道與候座',
+ 'tpe-t2-public-b2':'二航地下餐飲與連通指標',
+ 'tpe-arrival-2f':'二航入境窗口與走廊',
+ 'tpe-baggage-1f':'二航行李轉盤與提領區',
+ 'tpe-meet-1f':'二航接機服務及玻璃門',
  forest:'紫霧、孢子與樹影'
 });
 export const dBelt=Object.freeze({minX:-7.65,maxX:7.65,minZ:1.92,maxZ:3.51,dir:1,speed:1.82});
@@ -175,10 +188,6 @@ export function finishAirportScene({id,T,g,box,disc,sphere,sign}){
   thinSign('北廊廳  D11–D18',9.25,2.92,-1.25,2.70,'#24446c');
   animate=t=>{map.offset.x=-(t*speed/3.3)%1;};
   break;}
- case 'transfer':
-  // Split the wayfinding from the model, without overlaying the windows.
-  for(const x of [-7.82,-2.61,2.61,7.82])c(0xe8deef,x,4.01,-3.18,2.08,.048,.108,true);
-  break;
  case 't1hall':
   for(const x of [-8.73,-5.8,-2.9,0,2.9,5.8,8.73]){
    const blade=c(0xb3a186,x,4.59,-4.11,.10,.24,2.06);blade.rotation.z=(x>0?-1:1)*.08;

@@ -1,4 +1,4 @@
-const zones='plaza transfer t1hall t1gates t1a t2hall atrium atriumDeck terminal gateWalk dPier north garden observation khh-curb khh-checkin khh-departure khh-airside-u khh-lounge khh-east khh-arrival khh-link khh-domestic khh-pickup khh-arrival-corridor khh-baggage-claim'.split(' ');
+const zones='plaza transfer t1hall t1gates t1a t2hall atrium atriumDeck terminal gateWalk dPier north garden observation khh-curb khh-checkin khh-departure khh-airside-u khh-lounge khh-east khh-arrival khh-link khh-domestic khh-pickup khh-arrival-corridor khh-baggage-claim tpe-mrt-a12 tpe-mrt-a13'.split(' ');
 const families='陳 林 黃 張 李 王 吳 劉 蔡 楊 許 鄭 謝 洪 郭 邱 曾 廖 賴 徐 周 葉 蘇 莊 江 呂 何 蕭 羅 高 潘 簡 朱 鍾 彭 游 詹 胡 施 沈 余 盧 趙 梁 顏 柯 魏 方'.split(' ');
 const names={
  male:'承恩 宇廷 家宏 子維 柏翰 宗佑 彥宇 冠廷 昱成 信安 品丞 宇程 明哲 宏毅 永勳 家豪 允浩 嘉佑 子謙 浩然 智揚 建霖 冠宇 崇偉 博文 志翔 修遠 嘉瑞 立誠 靖昀 哲愷 文彬 瑞峯 明叡 彥銘 軒宇 翊翔 維傑 毅中 昭仁 泓志 杰倫 勝文 俊寧'.split(' '),
@@ -36,7 +36,8 @@ const tips={
  'khh-domestic':'這邊是國內航廈。要去國際線一樓，跟著迎客大廳的指示。',
  'khh-pickup':'一側是小客車、另一側是排班計程車；要等人的話可以先回迎客大廳。',
  plaza:'前面是二航報到大廳。要換航廈，先找轉乘站。',
- transfer:'搭機捷，A12 是一航，A13 是二航。',
+ 'tpe-mrt-a12':'這裡是 A12 第一航廈站。這班遊戲接駁往 A13 第二航廈。',
+ 'tpe-mrt-a13':'這裡是 A13 第二航廈站。這班遊戲接駁往 A12 第一航廈。',
  t1hall:'往候機區先看 A 區、B 區的門牌，入口不是同一個。',
  t1a:'有一段階梯通往下層候機區。要換區的話，照原路上來就好。',
  t1gates:'中間有電動步道。不想搭，也可以沿著旁邊走。',
