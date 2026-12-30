@@ -72,10 +72,13 @@ function decorate({id,g,box,sign,T}){
  const level=levels[id],c=(...a)=>box(g,...a), upstairs=id===t1Public4F;
  const high=new T.Group();high.name='Public floor upper wall and ceiling cutaway';g.add(high);
  const upper=(...a)=>box(high,...a);
- for(const p of level.space.solids.filter(row=>row.kind==='floor')){
+ for(const [i,p] of level.space.solids.filter(row=>row.kind==='floor').entries()){
   c(0xc3cfcd,p.x,.018,p.z,p.width,.035,p.depth);
   const start=p.z-p.depth/2+.4,end=p.z+p.depth/2;
   for(let z=start;z<end;z+=2.65)c(0xb6c0bf,p.x,.038,z,p.width-.1,.006,.032);
+  // Provisional first-person finish, covering the authored public footprint.
+  // Do not infer terminal-specific ceiling design where no street image exists.
+  upper(upstairs?0xd8e2e2:0xe1e4de,p.x,4.25+i*.034,p.z,p.width,.14,p.depth);
   // Overhead frames are spaced along the same floor strips.
   for(let z=start+2;z<end-1;z+=6){
    upper(upstairs?0x8d9fa7:0xaab7b7,p.x,4.04,z,p.width,.16,.32);

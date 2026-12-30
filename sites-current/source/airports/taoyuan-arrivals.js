@@ -118,6 +118,15 @@ function arrivalsArt({T,g,id,sign,disc,box,own,room}){
   c(0xbfc6c5,0,.009,5.37,27.93,.018,1.48);
   c(0x50585c,0,.01,7.19,27.93,.020,2.18);
   c(0xbec8c7,0,.009,8.92,27.93,.018,1.28);
+  // Public exterior underneath the terminal: curb and square pavers
+  // reference the 2019 lower exterior panorama, not its exact location.
+  for(let x=-13.5;x<13.9;x+=.88){
+   c(0xa4afb0,x,.028,5.37,.024,.012,1.46);
+   c(0xa4afb0,x,.028,8.92,.024,.012,1.26);
+  }
+  c(0xa4afb0,0,.029,5.37,27.8,.012,.026);
+  c(0xa4afb0,0,.029,8.92,27.8,.012,.026);
+  c(0xb47771,0,.029,6.05,27.8,.015,.075);
   for(let x=-1.28;x<=1.3;x+=.51)c(0xeeece1,x,.028,7.19,.23,.015,2.10);
   for(const x of [-8.5,-5,5.8,9.6])c(0xd8b75c,x,.029,8.12,2.3,.018,.060);
   for(const x of [-2.75,2.75])disc(g,0x8c9a9b,x,.19,6.13,.12,.38,.12);

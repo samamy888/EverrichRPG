@@ -96,7 +96,12 @@ test('4F transparent atrium railing preserves physical void collision and visibl
  const THREE=await import('three');const {taoyuanPublicUpperRooms,taoyuanT2PublicSpaces}=await import('../airports/taoyuan-public-upper.js');
  const room=taoyuanPublicUpperRooms[tpePublicDining],g=new THREE.Group();
  const box=(parent,color,x,y,z,w,h,d)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color}));m.position.set(x,y,z);parent.add(m);return m;};
- room.decorate({id:tpePublicDining,g,box,disc:box,sign(){},T:THREE,own:x=>x});
+ const decor=room.decorate({id:tpePublicDining,g,box,disc:box,sign(){},T:THREE,own:x=>x});
+ const roof=g.children.find(m=>m.name==='T2 4F gray triangular roof');
+ assert.ok(roof&&roof.children.some(m=>Math.abs(m.rotation.z)>.2));
+ assert.equal(roof.visible,false);
+ decor.view(null,null,0,false,{isPerspectiveCamera:true});assert.equal(roof.visible,true);
+ decor.view(null,null,0,false,{isPerspectiveCamera:false});assert.equal(roof.visible,false);
  const rails=g.children.filter(m=>m.name==='4F atrium transparent balustrade');assert.ok(rails.length>=4);
  assert.ok(rails.every(m=>m.material.transparent&&m.material.opacity<.3&&!m.material.depthWrite));
  assert.ok(taoyuanT2PublicSpaces[tpePublicDining].blocked(.1,-.6));

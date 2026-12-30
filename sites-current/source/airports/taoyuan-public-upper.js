@@ -88,14 +88,14 @@ function buildSurface(space,c,isOpen,glass=null){
   } else if(kind==='void'){
    for(const side of [-1,1]){
     panel(p,0x779eac,x+side*w/2,.50,z,.052,.99,d);
-    c(0x426978,x+side*w/2,1.04,z,.077,.08,d);
+    c(p.id==='atrium-void'?0x9ba9ac:0x426978,x+side*w/2,1.04,z,.09,.08,d);
     for(let dz=-d/2+.12;dz<d/2;dz+=1.65)c(0x587888,x+side*w/2,.55,z+dz,.085,1.09,.085);
     const railZ=z+side*d/2;
     const segments=p.id==='atrium-void'&&side===1?
      [[x-w/2,t2PublicEscalator.upper.x-1.02],[t2PublicEscalator.upper.x+1.02,x+w/2]]:[[x-w/2,x+w/2]];
     for(const [a,b] of segments){
      panel(p,0x779eac,(a+b)/2,.5,railZ,b-a,.99,.052);
-     c(0x426978,(a+b)/2,1.04,railZ,b-a,.08,.077);
+     c(p.id==='atrium-void'?0x9ba9ac:0x426978,(a+b)/2,1.04,railZ,b-a,.08,.09);
     }
    }
   }
@@ -119,6 +119,16 @@ function underground({id,g,box,sign,T}){
    for(const dx of [-1,1])high(0x718d91,x+dx*(w/2-.12),1.99,z-d/2+.15,.12,1.72,.12);
   }
  }
+ // Complete overhead coverage follows the existing public floor plates, not
+ // real-world unverified basement room geometry. No additional floor obstacles.
+ for(const [i,p] of s.solids.filter(p=>p.kind==='floor').entries()){
+  const y=4.22+i*.034; // Avoid coplanar seams where cross-link overlaps spine.
+  high(0xe3e5df,p.x,y,p.z,p.width,.13,p.depth);
+  for(let z=p.z-p.depth/2+1.4;z<p.z+p.depth/2-.8;z+=4.2){
+   high(0xc3cece,p.x,y-.09,z,p.width-.12,.055,.12);
+   high(0xfff5df,p.x,y-.14,z,Math.min(p.width*.7,5.4),.037,.21,true);
+  }
+ }
  const isB2=id===t2PublicB2;
  for(let z=-s.bounds.maxZ+1.8;z<s.bounds.maxZ-1;z+=4.8){
   const side=isB2?2.58:3.86;
@@ -132,7 +142,7 @@ function underground({id,g,box,sign,T}){
 }
 function upperArt({id,g,box,disc,sign,T,own}){
  const c=(...args)=>box(g,...args),plate=(label,x,y,z,w)=>sign(g,label,x,y,z,w,'#284d68');
- const glass=id===tpePublicDining?own(new T.MeshBasicMaterial({color:0x99c8d4,transparent:true,opacity:.18,depthWrite:false,side:T.DoubleSide})):null;
+ const glass=id===tpePublicDining?own(new T.MeshBasicMaterial({color:0xc2d6d8,transparent:true,opacity:.26,depthWrite:false,side:T.DoubleSide})):null;
  buildSurface(taoyuanT2PublicSpaces[id],c,id!==tpePublicDining,glass);
  for(const p of taoyuanT2PublicSpaces[id].solids.filter(p=>p.kind==='public-info'))drawPublicInfoBoard(c,p);
  if(id===tpePublicDining){
@@ -182,16 +192,45 @@ function upperArt({id,g,box,disc,sign,T,own}){
   plate('4F 公共餐飲區',0,3.25,-6.65,5.0);
   plate('← 北側觀景台',-8.4,2.7,.65,3.1);
   plate('南側觀景台 →',8.4,2.7,.65,3.1);
+  // Reference: public 4F 2019 street view shows triangular gray steel,
+  // pale infill, frosted rails and a polygonal pendant above the void.
+  // Keep the roof in its own cutaway group so it cannot obscure third-person.
+  const roof=new T.Group();roof.name='T2 4F gray triangular roof';g.add(roof);
+  const r=(...a)=>box(roof,...a);
+  const brace=(x1,y1,x2,y2,z)=>{
+   const beam=r(0x919a9e,(x1+x2)/2,(y1+y2)/2,z,Math.hypot(x2-x1,y2-y1),.105,.12);
+   beam.rotation.z=Math.atan2(y2-y1,x2-x1);
+  };
+  for(const z of [-7,-4,-1,2,5]){
+   r(0xa6afb0,0,5.22,z,26,.13,.16);
+   for(let x=-12.9;x<12;x+=3.2){
+    brace(x,5.24,x+1.6,6.09,z);brace(x+1.6,6.09,x+3.2,5.24,z);
+   }
+   r(0x9da9ae,0,6.10,z,26,.12,.13);
+  }
+  for(const x of [-12.7,-6.4,0,6.4,12.7])r(0xb1babd,x,6.1,-.8,.12,.13,14);
+  r(0xe0e4e2,0,6.27,-.8,26,.18,14);
+  r(0x929a9c,.1,4.92,-.6,.045,1.2,.045);
+  const light=r(0xfff5dd,.1,4.30,-.6,2.1,.16,1.66,true);light.rotation.y=Math.PI/4;
+  return checkinRoofView(roof);
  }else{
   const north=id===tpeNorthDeck;
+  // Airport panorama: dark vertical balusters, double steel handrails,
+  // dark decking, timber seating with a mustard-colored edge.
   for(let x=-12.6;x<=12.6;x+=1.4){
-   c(0x97b6c5,x,1.11,-6.68,.052,2.19,.089);
-   c(0x779ba9,x+.66,1.19,-6.68,1.32,.067,.11);
-   c(0xb9d5dc,x+.65,.15,-6.69,1.33,.25,.12);
+   c(0x414b50,x,.83,-6.68,.07,1.66,.085);
+   c(0xaeb9bd,x+.66,1.64,-6.68,1.32,.077,.11);
+   c(0x414b50,x+.66,1.03,-6.68,1.32,.065,.11);
+   c(0x414b50,x+.66,.22,-6.68,1.32,.067,.11);
+   for(let i=1;i<=4;i++)c(0x414b50,x+i*.28,.61,-6.68,.038,.78,.045);
   }
+  for(let z=-6.80;z<.95;z+=.51)c(0x87928f,0,.015,z,25.8,.015,.028);
+
   for(const {x,z,width:w,depth:d} of taoyuanT2PublicSpaces[id].solids.filter(p=>p.kind==='seat')){
-   markSeat(c(0x536f79,x,.32,z,w,.15,d));
-   c(0xa3b7b6,x,.57,z-d*.38,w,.44,.15);
+   markSeat(c(0x887b63,x,.32,z,w,.15,d));
+   c(0xd0ad54,x,.33,z+d*.48,w,.12,.034);
+   c(0x535c5d,x,.14,z,w*.72,.26,d*.65);
+   c(0x887b63,x,.57,z-d*.38,w,.44,.15);
   }
   plate(north?'5F 北側戶外觀景台':'5F 南側戶外觀景台',0,2.34,-5.52,5.4);
   if(north){
