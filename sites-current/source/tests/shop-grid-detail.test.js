@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {renderShopCards,renderShopItemDetail,catalogVisual,shopImageMotion} from '../item-catalog-ui.js';
+import {renderShopCards,renderShopItemDetail,catalogVisual,shopImageMotion,shopItemActions} from '../item-catalog-ui.js';
 import {wardrobeStock,buyWardrobe} from '../paper-doll.js';
 const doc={createElement:tag=>({tag,kids:[],attrs:{},events:{},
  append(...n){this.kids.push(...n);},
@@ -20,7 +20,7 @@ test('shop grid lists only name, price and needed state; details open for the cl
  hat.events.click();assert.equal(picked.id,'hat');
  let returned=false;
  const actions=doc.createElement('div');actions.id='actions';
- const detail=renderShopItemDetail(doc,picked,state,{actions,back:()=>{returned=true;}});
+ const detail=renderShopItemDetail(doc,picked,state,{actions});
  const [image,copy]=by(detail,'shop-product-card').kids;
  assert.equal(image.className,'item-thumbnail');
  assert.equal(copy.className,'shop-detail-copy');
@@ -28,11 +28,21 @@ test('shop grid lists only name, price and needed state; details open for the cl
  assert.equal(copy.kids.at(-1),actions);
  assert.equal(by(detail,'item-thumbnail').attrs.src,by(hat,'item-thumbnail').attrs.src);
  assert.equal(by(detail,'shop-detail-description').textContent,catalogVisual('hat').description);
- by(detail,'shop-detail-back').events.click();assert.equal(returned,true);
+ assert.equal(by(detail,'shop-detail-back'),undefined);
+ assert.deepEqual(by(detail,'shop-detail-nav').kids.map(n=>n.textContent),['錢包 60 旅費']);
+ let purchased=false;
+ const choices=shopItemActions(picked,state,{purchase:()=>{purchased=true;},back:()=>{returned=true;}});
+ assert.deepEqual(choices.map(([label])=>label),['購買 · 30 旅費','暫不購買']);
+ choices[1][1]();assert.equal(returned,true);assert.equal(purchased,false);assert.equal(state.coins,60);
+ choices[0][1]();assert.equal(purchased,true);
  assert.equal(buyWardrobe(state,'arrivals-duty-free','hat'),'purchased');
  const owned=renderShopItemDetail(doc,picked,state);
  assert.equal(by(owned,'shop-detail-wallet').textContent,'錢包 30 旅費');
  assert.equal(by(owned,'shop-detail-state').textContent,'已裝備');
+ assert.deepEqual(shopItemActions(picked,state).map(([label])=>label),['取下','返回']);
+ const insufficient=shopItemActions(picked,{coins:0});
+ assert.deepEqual(insufficient.map(([label])=>label),['旅費不足 · 30 旅費','暫不購買']);
+ assert.equal(insufficient[0][1],null);
  assert.equal(by(renderShopCards(doc,stock,{coins:0},()=>{}),'shop-card-state').textContent,'旅費不足');
 });
 
@@ -52,6 +62,6 @@ test('store has no temporary fitting controls; checkout stays available',async()
  const game=readFileSync(new URL('../game.js',import.meta.url),'utf8');
  const html=readFileSync(new URL('../airport.html',import.meta.url),'utf8');
  assert.doesNotMatch(game+html,/shopTrial|fittingBar|免費試穿|試穿中/);
- assert.match(game,/購買 · '\+price/);
+ assert.ok(shopItemActions(wardrobeStock('arrivals-duty-free')[0],{coins:60},{purchase:()=>{}})[0][1]);
  assert.match(game,/visibleFigurine\?\.dress\(equippedOutfit\(state\)\)/);
 });

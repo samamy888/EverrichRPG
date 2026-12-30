@@ -69,15 +69,21 @@ export function renderShopCards(doc,stock,state,onItem){
  }
  return grid;
 }
-export function renderShopItemDetail(doc,p,state,{back,actions}={}){
+export function shopItemActions(p,state,{purchase,equip,back}={}){
+ const owned=ownsWardrobe(state,p.id),worn=equippedWardrobe(state,p.slot)===p.id,price=p.price+' 旅費';
+ return owned?[
+  ...(p.slot?[[worn?'取下':'裝備',equip]]:[]),['返回',back]
+ ]:[
+  [state.coins>=p.price?'購買 · '+price:'旅費不足 · '+price,state.coins>=p.price?purchase:null],
+  ['暫不購買',back]
+ ];
+}
+export function renderShopItemDetail(doc,p,state,{actions}={}){
  const mk=(...args)=>element(doc,...args);
  const detail=mk('section','shop-item-detail'),top=mk('div','shop-detail-nav'),copy=mk('div','shop-detail-copy');
  const card=mk('div','shop-product-card');
  const name=mk('h2','shop-product-name',p.title);name.id='shopProductTitle';name.setAttribute('tabindex','-1');
- const button=mk('button','shop-detail-back','回商品列表');
- button.type='button';button.setAttribute('data-shop-back','');
- button.addEventListener('click',()=>back?.());
- top.append(button,mk('span','shop-detail-wallet','錢包 '+state.coins+' 旅費'));
+ top.append(mk('span','shop-detail-wallet','錢包 '+state.coins+' 旅費'));
  const owned=ownsWardrobe(state,p.id),worn=equippedWardrobe(state,p.slot)===p.id;
  const meta=mk('div','shop-detail-line');
  meta.append(mk('span','shop-detail-type',outfitSlots[p.slot]??'旅行物品'),mk('strong','shop-detail-meta',p.price+' 旅費'));

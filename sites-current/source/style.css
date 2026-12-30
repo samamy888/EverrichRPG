@@ -492,8 +492,7 @@ dialog:has(.shop-item-detail) #dialogTitle{display:none}
  :is(.shop-product-card .shop-detail-description,.bag-product-card .bag-detail-description){font-size:.875rem}
 }
 .shop-detail-nav,.shop-detail-line{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
-.shop-detail-nav{justify-content:space-between}
-.shop-detail-back{min-height:42px;padding:.35rem .75rem;color:#d0e6e5;border-color:#475f70;background:#173442;font-size:.87rem}
+.shop-detail-nav{justify-content:flex-end}
 .shop-detail-wallet{color:#f3d597;font-size:.85rem;font-weight:700}
 .shop-detail-type{padding:.2rem .55rem;background:#224754;border-radius:100px;font-size:.82rem;color:#a5e2c9}
 .shop-detail-line .shop-detail-state{margin-inline-start:auto}

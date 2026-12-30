@@ -53,7 +53,7 @@ import {khhBaggage} from './airports/kaohsiung-baggage.js';
 import {debugRequestedZone} from './airports/debug-zone.js';
 import {shopDoorCrossing} from './shop-doors.js';
 import {tagTravelerName} from './airports/traveler-dialogue.js';
-import {wardrobeStock,issueStarterKit,ownsWardrobe,equippedWardrobe,equippedOutfit,setWardrobeEquipped,buyWardrobe} from './paper-doll.js';
+import {wardrobeStock,issueStarterKit,equippedWardrobe,equippedOutfit,setWardrobeEquipped,buyWardrobe} from './paper-doll.js';
 import {flight,tagReward,blankJourney,readJourney,journeyEvent,passStatus,progressText,savedDepartureProgress,advanceJourneyDeparture} from './airports/khh-journey.js';
 import {setCToonPlayer} from './c-toon.js';
 import {cLookIds,makeCFigurine} from './c-figurine.js';
@@ -79,7 +79,7 @@ import {canUseIslandHome,isIslandHome,islandTaxiFor,atTaxiStop,taxiChoices,taxiT
 import {islandButler,hasIslandButler,islandNameFor,islandGreetingFor,islandTextFields,setIslandText} from './island-house.js';
 import {createLiveDollPreview} from './live-doll-preview.js';
 import {looks,normalizeLook,portraitSource,renderCharacterMenu,renderLookChoices} from './character-menu.js';
-import {animateItemSelection,renderShopCards,renderShopItemDetail} from './item-catalog-ui.js';
+import {animateItemSelection,renderShopCards,renderShopItemDetail,shopItemActions} from './item-catalog-ui.js';
 import {approachDoorX} from './engine/passages.js';
 import {liveAirportRegistry,airportSession,defaultAirportEntry} from './airports/registry.js';
 import {renderAirportRoom} from './engine/terminal-room.js';
@@ -1096,17 +1096,14 @@ function purchaseAppearance(tag,store,p,back){
  }else openAppearanceItem(tag,store,p,back);
 }
 function openAppearanceItem(tag,store,p,back,from){
- const owned=ownsWardrobe(state,p.id),worn=equippedWardrobe(state,p.slot)===p.id;
- const price=p.price+' 旅費';
- open(tag,p.title,'',
-  owned?[
-   ...(p.slot?[[worn?'取下':'裝備',()=>{setWardrobeEquipped(state,p.id,!worn);save();hud();openAppearanceItem(tag,store,p,back);report((worn?'已取下 ':'已裝備 ')+p.title);}]]:[]),
-   ['返回遊戲',close]
-  ]:[
-   [state.coins>=p.price?'購買 · '+price:'旅費不足 · '+price,state.coins>=p.price?()=>purchaseAppearance(tag,store,p,back):null],
-   ['返回遊戲',close]
-  ]);
- const detail=renderShopItemDetail(document,p,state,{back,actions:ui.actions});
+ const worn=equippedWardrobe(state,p.slot)===p.id;
+ open(tag,p.title,'',shopItemActions(p,state,{
+  back,
+  purchase:()=>purchaseAppearance(tag,store,p,back),
+  equip:()=>{setWardrobeEquipped(state,p.id,!worn);save();hud();openAppearanceItem(tag,store,p,back);report((worn?'已取下 ':'已裝備 ')+p.title);}
+ }));
+ ui.actions.lastElementChild?.setAttribute('data-shop-back','');
+ const detail=renderShopItemDetail(document,p,state,{actions:ui.actions});
  ui.dialogBody.after(detail);
  ui.dialog.setAttribute('aria-labelledby','shopProductTitle');
  ui.dialog.setAttribute('aria-describedby','shopProductDescription');
