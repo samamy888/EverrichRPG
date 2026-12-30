@@ -1,6 +1,6 @@
 // Download static entry assets into the normal browser HTTP cache. No
 // service worker, navigation interception, account requests or required wait.
-export const warmupRevision='239';
+export const warmupRevision='240';
 export function warmupPolicy({connection={},deviceMemory,pointerCoarse=false}={}){
  if(connection.saveData||['slow-2g','2g'].includes(connection.effectiveType))return 'off';
  if(connection.effectiveType==='3g'||(Number.isFinite(deviceMemory)&&deviceMemory<=2)||pointerCoarse)return 'light';

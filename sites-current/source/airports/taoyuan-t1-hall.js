@@ -43,14 +43,16 @@ export function dressT1Hall({T,g,scene,box,disc,sign}){
  const {bounds:b,aisle}=t1Hall;
  const c=(...p)=>box(g,...p);
  const width=b.maxX-b.minX,depth=b.maxZ-b.minZ,mid=(b.maxZ+b.minZ)/2;
- const steel=0xdde3e3,glass=0xb2cad1,wood=0xb49874,trim=0x57676c;
+ const steel=0xf0f1ef,glass=0xb8cbd0,wood=0x8e7156,trim=0x536166;
  scene.background=new T.Color(0xc4d5dc);scene.fog=null;
  c(0xa2aaad,0,-.37,mid,width+.74,.58,depth+.68);
  for(let x=b.minX;x<b.maxX;x+=2){
   const w=Math.min(2,b.maxX-x);
   for(let z=b.minZ;z<b.maxZ;z+=2){
    const d=Math.min(2,b.maxZ-z);
-   c((Math.round((x-b.minX+z-b.minZ)/2)%2)?0xdedbd3:0xd4d4cf,x+w*.5,-.038,z+d*.5,w-.019,.076,d-.019);
+   // The reference has darker polished public stone and warmer counter bays.
+   const gallery=z>=4.5||z<-4.5;
+   c(gallery?0x9ca2a1:0xb4aea3,x+w*.5,-.038,z+d*.5,w-.012,.076,d-.012).name=gallery?'T1 · charcoal stone gallery':'T1 · warm counter stone';
   }
  }
  for(const zz of [aisle.minZ,aisle.maxZ,7.85])c(0x9caeae,0,.012,zz,width-.26,.021,.064);
@@ -63,6 +65,26 @@ export function dressT1Hall({T,g,scene,box,disc,sign}){
  // cut away while keeping both public circulation galleries readable.
  const overhead=new T.Group();overhead.name='T1 hall · overhead canopy';g.add(overhead);
  const roof=[[-8.39,4.77],[-6.15,6.26],[-3.87,7.02],[-1.60,7.19],[.4,6.94]];
+ // Original white folded louvres visible from inside, echoing the 2019 360°
+ // check-in image; all overhead components share the stable cutaway.
+ for(let i=0;i<17;i++){
+  const x=b.minX+1+i*2;
+  for(let j=0;j<roof.length-1;j++){
+   const [[za,ya],[zb,yb]]=roof.slice(j,j+2),zz=(za+zb)/2,yy=(ya+yb)/2;
+   const fin=box(overhead,0xe8eae8,x,yy-.16,zz,.10,.38,Math.hypot(zb-za,yb-ya)-.02);
+   fin.rotation.x=-Math.atan2(yb-ya,zb-za);fin.name='T1 · folded white roof louvre';
+  }
+ }
+ // Continuous curb-side high gallery rather than a checkerboard/open box.
+ // Ceiling only (no new floor obstruction).
+ for(let i=0;i<9;i++){
+  const x=b.minX+width/9*(i+.5);
+  box(overhead,0xf0f1ef,x,5.92,5.18,width/9-.12,.34,9.40).name='T1 · white gallery roof bay';
+  for(const zz of [2.0,4.6,7.2,9.8]){
+   box(overhead,0xd5dad8,x,5.59,zz,width/9-.1,.28,.22).name='T1 · gallery cross rib';
+   box(overhead,0xfff5e5,x,5.42,zz,width/9-.30,.026,.075,true);
+  }
+ }
  for(let i=0;i<=9;i++){
   const span=width/9,left=b.minX+i*span,x=left+span*.5;
   if(i<9){
@@ -93,9 +115,16 @@ export function dressT1Hall({T,g,scene,box,disc,sign}){
  }
  c(0x879ea3,0,4.78,b.minZ-.035,width+.22,.17,.23);
  for(const x of [-14.58,-2.8,2.8,14.58]){
-  disc(g,steel,x,2.47,b.minZ-.025,.42,4.94,.42);
-  rib([x,4.09,b.minZ],[x-.56,5.13,b.minZ+.89],steel,.144);
-  rib([x,4.09,b.minZ],[x+.56,5.13,b.minZ+.89],steel,.144);
+  // Broad white inclined pier at the facade, kept beyond the walkable
+  // boundary. No pillar is introduced into either escalator approach.
+  const pier=rib([x-.22,.11,b.minZ-.41],[x+.24,4.68,b.minZ-.41],steel,.61);
+  pier.name='T1 · inclined white pier';
+  for(let y=.43;y<4.45;y+=.58){
+   const px=x-.22+(y-.11)/4.57*.46;
+   c(0xdde0df,px,y,b.minZ-.42,.64,.032,.63);
+  }
+  rib([x,4.09,b.minZ],[x-.56,5.13,b.minZ+.89],steel,.215);
+  rib([x,4.09,b.minZ],[x+.56,5.13,b.minZ+.89],steel,.215);
  }
  sign(g,'第一航廈 1F　出境資訊',0,4.03,-7.61,6.25,'#27475a');
  sign(g,'報到櫃台　CHECK-IN',0,2.87,-7.58,4.28,'#456066');
@@ -133,6 +162,11 @@ export function dressT1Hall({T,g,scene,box,disc,sign}){
  }
  for(const {x,z,number,label} of t1Banks){
   for(const side of [-1,1])c(0xc5c8bc,x+side*1.50,.008,z,1.13,.014,7.09);
+  // The blue number cube is a recognizable reference landmark.
+  c(0x234381,x,3.02,z-bankDepth/2+.11,1.42,.65,.52).name='T1 · blue check-in number cube';
+  sign(g,label,x,3.03,z-bankDepth/2-.16,1.30,'#254c91');
+  const reverse=sign(g,label,x,3.03,z-bankDepth/2+.38,1.30,'#254c91');
+  if(reverse?.rotation)reverse.rotation.y=Math.PI;
   sign(g,'報到 '+label,x,2.34,z-bankDepth/2-0.00,2.45,'#365a58');
   for(const [offset,num] of [[-.47,number],[.47,number+1]]){
    sign(g,String(num),x+offset,1.53,z-bankDepth/2-.04,.60,'#355766');

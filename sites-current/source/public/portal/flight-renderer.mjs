@@ -1,10 +1,10 @@
 // Keep the software painter as a complete fallback. Probe a separate canvas
 // and defer the GPU bundle; a missing/blocked context never interrupts play.
-import {drawRunway3D} from './runway-scene.mjs?v=239';
+import {drawRunway3D} from './runway-scene.mjs?v=240';
 const optionsFromSearch=(search='')=>new URLSearchParams(search);
 export function createFlightRenderer(canvas,{
  search=globalThis.location?.search??'',
- loadGPU=()=>import('./flight-gpu.mjs?v=239'),
+ loadGPU=()=>import('./flight-gpu.mjs?v=240'),
  makeCanvas=()=>canvas.ownerDocument.createElement('canvas'),
  now=()=>performance.now(),
 }={}){

@@ -13,7 +13,7 @@ export function dressCheckinStreet({T,g,box,disc,sign,gray=false}){
  const depth=b.maxZ-b.minZ,len=b.maxX-b.minX,mid=(b.maxZ+b.minZ)/2;
  const use=(paint,grey)=>gray?grey:paint;
  const c=(...args)=>box(g,...args);
- const dark=use(0x3f5964,0x717579),trim=use(0xa9bac0,0xaeb0b2),blue=gray?'#616468':'#244b74';
+ const dark=use(0x445760,0x717579),trim=use(0xd5dddf,0xaeb0b2),blue=gray?'#616468':'#234779';
  drawSpatialSolids(tpeHallSpace,{g,box});
  for(const k of tpeHallKiosks){
   c(0xaedadd,k.x,1.12,k.z+.26,.35,.25,.055,true);
@@ -53,6 +53,25 @@ export function dressCheckinStreet({T,g,box,disc,sign,gray=false}){
  // Public 2019 Street View: continuous pale slatted side aisle beside the
  // glazing, opening abruptly into the higher and cooler glazed hall.
  const low=new T.Group();low.name='T2 hall · low entry ceiling';g.add(low);
+ const high=new T.Group();high.name='T2 hall · glazed high canopy';g.add(high);
+ // Lightweight ceiling bays across the taller public room, with a cool
+ // skylight band and continuous neutral steel lattice. 2019 reference gives
+ // the low-to-high contrast, not a surveyed ceiling span.
+ const zLow=-13.6,zHigh=.78,bayX=4.05,bayZ=2.39;
+ for(let x=-16.2;x<16.0;x+=bayX){
+  for(let z=zLow;z<zHigh-.12;z+=bayZ){
+   const d=Math.min(bayZ,zHigh-z),cx=x+bayX/2,cz=z+d/2;
+   box(high,use(0xdde6e6,0xc9c9c9),cx,6.10,cz,bayX-.12,.11,d-.13).name='T2 · high ceiling panel';
+   box(high,use(0x7295a8,0xa6a6a6),cx,5.94,z,bayX,.12,.10).name='T2 · skylight cross member';
+   box(high,use(0x95b0b9,0xa6a6a6),x,5.94,cz,.10,.12,d);
+   if(Math.abs(cx)<4.3){
+    box(high,use(0xa5cbdc,0xc9c9c9),cx,5.99,cz,bayX-.48,.08,d-.45).name='T2 · blue skylight inset';
+   }
+   box(high,use(0xf7faf3,0xe9e9e9),cx,5.80,cz,1.95,.036,.095,true);
+  }
+ }
+ // Full lower arcade fascia; only above the walkway.
+ box(high,use(0x8fa6ae,0xaaaaaa),0,4.56,.82,32.4,.30,.40).name='T2 · tall hall transition beam';
  const roof=tpeEntryCeiling, width=roof.maxX-roof.minX, span=roof.maxZ-roof.minZ;
  const pitch=span/11;
  for(let i=0;i<11;i++){
@@ -93,6 +112,10 @@ export function dressCheckinStreet({T,g,box,disc,sign,gray=false}){
   }
   c(gray?0x64686a:0x305e85,x-1.96,1.38,z+.09,.18,2.76,.19);
   sign(g,String(n),x-1.96,2.47,z+.21,.82,blue);
+  c(gray?0x777777:0x213f76,x,3.28,z,1.58,.72,.44).name='T2 · suspended counter island number';
+  sign(g,String(n),x,3.28,z+.24,1.28,blue);
+  const back=sign(g,String(n),x,3.28,z-.24,1.28,blue);
+  if(back?.rotation)back.rotation.y=Math.PI;
   c(use(0x91a4a6,0x9ea4a4),x,.012,(queueNear+queueFar)/2,3.27,.012,queueNear-queueFar);
   for(const side of [-1.6,1.6]){
    c(0x496474,x+side,.62,(queueNear+queueFar)/2,.047,.06,queueNear-queueFar);
@@ -111,5 +134,5 @@ export function dressCheckinStreet({T,g,box,disc,sign,gray=false}){
  c(use(0x9e6a48,0x8b827b),doorX,3.18,hallDoorZ+.06,3.82,.29,.18);
  const upperGallery=new T.Group();upperGallery.name='4F public gallery · 3F view';g.add(upperGallery);
  buildUpperGalleryEcho((...args)=>box(upperGallery,...args),taoyuanT2PublicSpaces[tpePublicDining],b);
- return checkinRoofView(low,upperGallery);
+ return checkinRoofView(low,upperGallery,high);
 }
