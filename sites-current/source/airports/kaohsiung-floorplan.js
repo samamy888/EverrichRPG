@@ -1,3 +1,4 @@
+import {attachMapViewport,mobileMapMode} from '../engine/map-viewport.js';
 import {khhBaggage} from './kaohsiung-baggage.js';
 import {khhGatePlacement,khhGateNumbers} from './kaohsiung-gates.js';
 import {wingSpan} from './kaohsiung-wing-layout.js';
@@ -192,7 +193,9 @@ export function renderKhhFloorplan(doc,{current,position,bounds,onTravel,travelS
    const pin=node('g',{class:'khhm-pin','aria-hidden':'true',transform:'translate('+x+' '+y+')'});
    pin.append(node('circle',{r:9.4,class:'khhm-pin-ring'}),node('circle',{r:4.3,class:'khhm-pin-core'}));svg.append(pin);
   }
-  chart.replaceChildren(svg);list.setAttribute('data-layout',id==='2F'?'corridor':extended?'shortcuts':'details');list.replaceChildren(...buttons);
+  chart.mapViewportCleanup?.();chart.replaceChildren(svg);
+  if(mobileMapMode(doc))attachMapViewport(chart,svg,doc,{mobile:true,position:isCurrent&&active?khhPlayerPin(active,position,bounds):undefined});
+  list.setAttribute('data-layout',id==='2F'?'corridor':extended?'shortcuts':'details');list.replaceChildren(...buttons);
   if(id==='2F')shell.insertBefore(list,chart);else shell.insertBefore(chart,list);
  }
  shell.append(level,tabs,legend,chart,list);

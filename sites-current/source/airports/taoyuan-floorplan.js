@@ -267,7 +267,8 @@ export function renderTpeFloorplan(doc,{current,title,position,bounds,yaw,onZoom
   chart.replaceChildren(drawing);
   chart.setAttribute('data-overview',String((activeTerminal==='T1'||activeTerminal==='T2')&&floor==='3F'));
   chart.setAttribute('data-map-category',filter.value||'all');
-  const viewport=attachMapViewport(chart,drawing,doc);
+  const playerPoint=activeTerminal===locations.terminal&&floor===locations.floor?projectTpePosition(current,position,bounds):null;
+  const viewport=attachMapViewport(chart,drawing,doc,{position:playerPoint??undefined});
   if(focusedShop){
    const p=projectTpePosition(focusedShop.zone,focusedShop,bounds);
    if(p){const circle=doc.createElementNS(NS,'circle');for(const [k,v] of Object.entries({cx:p.x,cy:p.y,r:9,class:'tpe-map-found','pointer-events':'none','aria-hidden':'true'}))circle.setAttribute(k,v);drawing.append(circle);viewport?.focus(p);}
