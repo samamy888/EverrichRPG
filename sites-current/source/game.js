@@ -2110,7 +2110,7 @@ function tick(dt){
   if(isB(mode)&&onBelt(playerPos))playerPos.x=Math.min(belt.maxX,playerPos.x+belt.speed*dt);
   if(isNorth(mode))playerPos.x=moveNorthBelt(playerPos,dt);
   if(fullArt&&mode==='dPier')playerPos.x=advanceDBelt(playerPos,dt);
-  if(roomBelt)playerPos.x=walkBelt(roomBelt,playerPos,dt);
+  if(roomBelt){const axis=roomBelt.vertical?'z':'x';playerPos[axis]=walkBelt(roomBelt,playerPos,dt);}
   playerPos.x=rideExtension(mode,playerPos,dt);
  }
  updateLongWing(longWingGroups,playerPos.x,eyeActive());

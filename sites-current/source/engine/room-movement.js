@@ -15,5 +15,7 @@ export function moveInRoom(pos,vector,dt,bounds,speed,clipEdges,isBlocked){
 export const insideRect=(b,x,z)=>x>b.minX&&x<b.maxX&&z>b.minZ&&z<b.maxZ;
 export const beltAt=(belts,pos)=>belts?.find(b=>insideRect(b,pos.x,pos.z));
 export function walkBelt(b,pos,dt){
- return b?clamp(pos.x+(b.dir??1)*(b.speed??1.8)*dt,b.minX,b.maxX):pos.x;
+ if(!b)return pos.x;
+ const step=(b.dir??1)*(b.speed??1.8)*dt;
+ return b.vertical?clamp(pos.z+step,b.minZ,b.maxZ):clamp(pos.x+step,b.minX,b.maxX);
 }

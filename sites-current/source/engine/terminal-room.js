@@ -43,9 +43,9 @@ export function renderAirportRoom({id,room,scene,T,g,box,disc,sphere,sign}){
   const w=b.maxX-b.minX,d=b.maxZ-b.minZ;
   c(0x466575,(b.minX+b.maxX)/2,.049,(b.minZ+b.maxZ)/2,w,.097,d);
   for(let j=0;j<8;j++){
-   const x=b.minX+(j+.5)*w/8;
-   const mark=c(0xa9ced3,x,.10,(b.minZ+b.maxZ)/2,.08,.016,d*.78,true);
-   mark.userData.beltOrigin=x;mark.userData.belt=b;beltMarks.push(mark);
+   const along=b.vertical?b.minZ+(j+.5)*d/8:b.minX+(j+.5)*w/8;
+   const mark=c(0xa9ced3,b.vertical?(b.minX+b.maxX)/2:along,.10,b.vertical?along:(b.minZ+b.maxZ)/2,b.vertical?w*.78:.08,.016,b.vertical?.08:d*.78,true);
+   mark.userData.beltOrigin=along;mark.userData.belt=b;beltMarks.push(mark);
   }
  }
  const texture=(w,h,paint)=>{
@@ -63,8 +63,8 @@ export function renderAirportRoom({id,room,scene,T,g,box,disc,sphere,sign}){
   decor?.animate?.(t);
   for(const n of beltMarks){
    const b=n.userData.belt;
-   const span=b.maxX-b.minX,travel=n.userData.beltOrigin-b.minX+(b.dir??1)*(b.speed??1.8)*t;
-   n.position.x=b.minX+travel-Math.floor(travel/span)*span;
+   const min=b.vertical?b.minZ:b.minX,max=b.vertical?b.maxZ:b.maxX,span=max-min,travel=n.userData.beltOrigin-min+(b.dir??1)*(b.speed??1.8)*t;
+   n.position[b.vertical?'z':'x']=min+travel-Math.floor(travel/span)*span;
   }
  },reveal(){},dispose(){
   g.traverse(n=>{if(n.material?.map&&!owned.has(n.material)){n.material.map.dispose();n.material.dispose();n.geometry.dispose();}});

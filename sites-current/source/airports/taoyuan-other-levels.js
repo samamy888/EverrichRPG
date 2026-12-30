@@ -63,6 +63,7 @@ export function drawTpeOtherLevel(doc,{current,position,bounds,level,t1=false}={
   const shape=floors.map(s=>{const a=svgSpaceRect(space,s);return 'M'+a.x+' '+a.y+'h'+a.width+'v'+a.height+'h-'+a.width+'Z';}).join(' ');
   tpeSpatialArea(put,tpeArrivalLounge,shape,'tpe3f-t2hall',current===tpeArrivalLounge);
   for(const p of space.paths){const a=space.project(p.x,p.z),b=space.project(p.toX,p.toZ);path('M'+a.x+' '+a.y+'L'+b.x+' '+b.y,'tpe-plan-centreline');}
+  for(const b of space.solids.filter(s=>s.kind==='walkway')){const q=svgSpaceRect(space,b);put('rect',{...q,rx:1,class:'tpe3f-services','data-arrival-walkway':b.id});}
   for(const f of space.fixtures){
    const q=space.project(f.x,f.z);
    if(f.id==='admit')continue;

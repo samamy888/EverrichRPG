@@ -48,7 +48,7 @@ export const t2ArrivalSpaces=Object.freeze({
 
 function arrivalsArt({T,g,id,sign,disc,box,own,room}){
  const c=(...args)=>box(g,...args);
- if(id===tpeArrivalLounge){drawArrivalGallery({g,box,sign,T,own,layout:t2ArrivalGallery});
+ if(id===tpeArrivalLounge){return drawArrivalGallery({g,box,sign,T,own,layout:t2ArrivalGallery});
  }else if(id===tpeBaggageHall||id===t1Bag){
   // Clear centre forecourt and separate waiting space on all sides of each belt.
   for(const {x,z,w,d} of belts){
@@ -61,7 +61,10 @@ function arrivalsArt({T,g,id,sign,disc,box,own,room}){
   }
   c(0xb39a78,belts[0].x+.40,.48,.52,.56,.41,.39);
   c(0x5f534a,belts[0].x+.40,.71,.52,.21,.035,.035);
-  for(const {x,z,d,label} of belts)sign(g,'轉盤 '+label,x,2.26,z-d*.45,3.6,'#28517c');
+  for(const {x,z,d,label} of belts){
+   c(0x284c76,x,2.48,z-d*.45,2.75,.50,.16).name='T2 · carousel number board';
+   sign(g,'轉盤 '+label,x,2.48,z-d*.45+.095,2.60,'#28517c');
+  }
   sign(g,id===t1Bag?'海關及接機大廳':'往公共接機大廳',0,2.48,3.55,3.55,'#28517c');
   for(const side of [-1,1])c(0x769598,side*2.72,.02,0,.085,.014,9.4);
  }else{
@@ -69,8 +72,22 @@ function arrivalsArt({T,g,id,sign,disc,box,own,room}){
   // geometric ceiling at the blue-strip glazing. Exact stations unmeasured.
   const ceiling=T?.Group?new T.Group():null;if(ceiling){ceiling.name='Public arrival ceiling cutaway';g.add(ceiling);}
   const overhead=(...a)=>box(ceiling??g,...a);
+  // 2019-11 public 1F: low square tiles, inset rectangular lights and
+  // polished pale stone. Keep the roof inside the public hall, not over road.
+  if(id===tpeMeetingHall){
+   for(let x=-13.6;x<13.9;x+=1.7){
+    const w=Math.min(1.7,13.9-x);
+    for(let z=-4.9;z<4.46;z+=1.55){
+     const d=Math.min(1.55,4.46-z);
+     overhead(0xe7e1d8,x+w/2,3.29,z+d/2,w-.034,.10,d-.034).name='T2 1F · square ceiling grid';
+     if(Math.floor((x+13.6)/1.7)%3===1&&Math.floor((z+4.9)/1.55)%2===0)
+      overhead(0xfff9ef,x+w/2,3.23,z+d/2,w*.65,.032,d*.61,true);
+    }
+   }
+   for(let x=-13.3;x<=13.3;x+=2.45)c(0xb6b0a7,x,.016,-4.7,1.85,.021,.048);
+  }
   for(const x of facadeXs){
-   for(const z of [-3.4,-1.66])overhead(0xf9f4e8,x,3.31,z,1.44,.09,1.63);
+   if(id!==tpeMeetingHall)for(const z of [-3.4,-1.66])overhead(0xf9f4e8,x,3.31,z,1.44,.09,1.63);
    overhead(0xcdc4ad,x,3.1,2.65,1.44,.12,1.1).rotation.z=x>0?.14:-.14;
    if(Math.abs(x)<2.7)continue;
    c(0xd1d9d8,x,1.16,4.60,1.49,2.30,.13);
@@ -79,6 +96,7 @@ function arrivalsArt({T,g,id,sign,disc,box,own,room}){
   }
   c(0xe1e1d5,meetingDesk.x,.39,meetingDesk.z,meetingDesk.w,.77,meetingDesk.d);
   c(0x456b82,meetingDesk.x,.73,meetingDesk.z+.43,meetingDesk.w-.08,.15,.10);
+  c(0x31567f,meetingDesk.x,2.40,meetingDesk.z+.05,meetingDesk.w,.48,.12).name='T2 · arrivals meeting sign';
   for(const [x,z] of seats){
    markSeat(c(0x727d81,x,.33,z,2.42,.14,.63));
    c(0x67757a,x,.57,z-.22,2.42,.43,.09);
@@ -115,7 +133,7 @@ function arrivalsArt({T,g,id,sign,disc,box,own,room}){
 const t2Rooms=Object.freeze({
  [tpeArrivalLounge]:Object.freeze({...flow('二航 2F 入境走廊','T2 / ARRIVALS','下機後沿長廊前往中央',corridorBounds,t2ArrivalGallery.spawn,[p.admit],
   t2ArrivalSpaces[tpeArrivalLounge].blocks,
-  [attendee(p.admit),walk(-2.36,1.4,-2.36,-8.34,2),walk(t2ArrivalGallery.wing.cx,-20,t2ArrivalGallery.wing.cx,20,2),walk(-t2ArrivalGallery.wing.cx,20,-t2ArrivalGallery.wing.cx,-20,2)]),bareFloor:true,terminalSpace:t2ArrivalGallery.space}),
+  [attendee(p.admit),walk(-2.36,1.4,-2.36,-8.34,2),walk(t2ArrivalGallery.wing.cx,-20,t2ArrivalGallery.wing.cx,20,2),walk(-t2ArrivalGallery.wing.cx,20,-t2ArrivalGallery.wing.cx,-20,2)]),bareFloor:true,terminalSpace:t2ArrivalGallery.space,belts:t2ArrivalGallery.belts}),
  [tpeBaggageHall]:flow('二航 1F 行李提領','T2 / BAGGAGE CLAIM','入境管制區・行李轉盤',baggageBounds,at(0,-3.76,0),[p.bag],
   t2ArrivalSpaces[tpeBaggageHall].blocks,
   [walk(1.76,-3.5,1.76,3.26,2),wait(3.54,-1.1,1.6,1),wait(-3.57,1.91,2.6,1),wait(8.6,.25,-1.7,2)]),
