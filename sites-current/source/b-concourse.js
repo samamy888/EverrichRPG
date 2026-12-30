@@ -33,7 +33,9 @@ export function buildB({T,g,scene,box,disc,sphere,sign,backdropEnabled=false}){
  let seed=4508;
  const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
  const floorMap=paint(1024,352,(a,w,h)=>{
-  rect(a,0,0,w,h,'#8e969b');
+  rect(a,0,0,w,h,'#9f9a90');
+  // B5 commercial segment: dark centre and warm pale display edges.
+  for(const y of [0,288])rect(a,w*.24,y,w*.24,64,'#d7c9b3');
   for(let i=0;i<9400;i++)rect(a,rand()*w,rand()*h,.65+rand()*2.2,.65+rand()*1.4,['#54626c56','#ebe9e06e','#b7bbb985'][i%3]);
   for(let i=0;i<14;i++){
    const x=i*77-13;rect(a,x,0,1,h,'#424d5940');

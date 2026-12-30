@@ -1,8 +1,8 @@
 // Real polygonal 3D world, rendered with a small CPU perspective pipeline.
 // This avoids requiring GPU/WebGL support (including on older phones). Model
 // coordinates, gate hit positions and camera are all in the same world space.
-import {laneCenter,runway} from './runway-motion.mjs?v=240';
-import {flightVisualProfile,runwayVisualMarks,markColors} from './flight-speed-visuals.mjs?v=240';
+import {laneCenter,runway} from './runway-motion.mjs?v=241';
+import {flightVisualProfile,runwayVisualMarks,markColors} from './flight-speed-visuals.mjs?v=241';
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);

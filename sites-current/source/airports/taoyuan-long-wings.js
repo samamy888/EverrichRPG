@@ -4,6 +4,7 @@
 import {markSeat} from '../engine/seat-interaction.js';
 import {markStaticFloor} from '../engine/static-floor-batch.js';
 import {insideRect,walkBelt} from '../engine/room-movement.js';
+import {verifiedGateLayout} from './taoyuan-gate-layout.js';
 
 import {calibratedWings} from './taoyuan-scale.js';
 export const longWing=calibratedWings;
@@ -56,8 +57,46 @@ export function rideExtension(id,p,dt){
 }
 export const extensionHeight=(id,p)=>extensionBelts(id).some(b=>insideRect(b,p.x,p.z)) ? .08 : 0;
 const visibleDistance=31;
-export function updateLongWing(groups,x){
- for(const p of groups??[])p.group.visible=x>=p.minX-visibleDistance&&x<=p.maxX+visibleDistance;
+export function updateLongWing(groups,x,firstPerson=false){
+ for(const p of groups??[]){
+  p.group.visible=x>=p.minX-visibleDistance&&x<=p.maxX+visibleDistance;
+  if(p.overhead)p.overhead.visible=firstPerson;
+ }
+ for(const p of groups?.referenceRoofs??[])p.roof.visible=firstPerson&&x>=p.minX-visibleDistance&&x<=p.maxX+visibleDistance;
+}
+// Sampled 2019 street-view cues. They are deliberately restricted to the
+// neighboring game gate-area pieces, not claimed across a full real pier.
+const streetProfiles=Object.freeze({
+ t1a:{gate:'A7',kind:'t1',floor:[0x8f8d87,0x95928b],edge:0xd1c6b3,fascia:0xf0e5d2},
+ t1gates:{gate:'B5',kind:'t1',floor:[0x99948b,0xa39e92],edge:0xd0c6b6,fascia:0xf1e4cc},
+ gateWalk:{gate:'C4',kind:'c',floor:[0xd9b66e,0xdfbe7c],edge:0xcda367,fascia:0xc94b39},
+ dPier:{gate:'D5',kind:'d',floor:[0xb9bdba,0xc5c8c2],edge:0x989d99,fascia:0xf4f1e6}
+});
+function sampleCenter(id){return verifiedGateLayout[id].find(p=>p.label===streetProfiles[id].gate).x;}
+function streetOverhead(id,{T,g,box},minX,maxX,z0,z1){
+ const {kind}=streetProfiles[id],L=maxX-minX,x=(minX+maxX)/2,mid=(z0+z1)/2,W=z1-z0;
+ const roof=new T.Group();roof.name='TPE street · '+streetProfiles[id].gate+' ceiling';roof.visible=false;g.add(roof);
+ const c=(...a)=>box(roof,...a);
+ if(kind==='d'){
+  c(0xf1ede6,x,3.73,mid,L,.13,W-.15).name='D5 · flat pale ceiling';
+  for(const z of [z0+.55,mid,z1-.55])c(0xfff7e9,x,3.64,z,L-.14,.048,.13,true);
+  for(let xx=minX+1;xx<maxX;xx+=2.8)c(0xf6f1e5,xx,3.60,mid,1.60,.036,.24,true);
+ }else{
+  const tiles=kind==='c'?10:6,step=W/tiles;
+  const profile=z=>kind==='c'?3.42+1.10*Math.sin((z-z0)/W*Math.PI):3.34+.63*Math.sin(Math.abs(z-mid)/(W*.5)*Math.PI);
+  for(let i=0;i<tiles;i++){
+   const za=z0+i*step,zb=za+step,ya=profile(za),yb=profile(zb),zz=(za+zb)/2,yy=(ya+yb)/2;
+   const panel=c(kind==='c'?0xd6b68b:0xe6d7bc,x,yy,zz,L,.075,Math.hypot(step,yb-ya)-.01);
+   panel.rotation.x=-Math.atan2(yb-ya,step);panel.name=kind==='c'?'C4 · timber vault':'T1 · curved soffit';
+   for(let xx=minX+1;xx<maxX;xx+=2.65){
+    const rib=c(kind==='c'?0xf1dfc5:0x82a8ed,xx,yy-.085,zz,.075,.045,Math.hypot(step,yb-ya),kind==='t1');
+    rib.rotation.x=-Math.atan2(yb-ya,step);
+   }
+  }
+  if(kind==='t1')c(0xd2c5b1,x,3.35,mid,L,.14,.82).name='T1 · central ceiling spine';
+  if(kind==='c')for(const z of [z0+.58,z1-.58])c(0xffe7b2,x,3.19,z,L,.05,.10,true);
+ }
+ return roof;
 }
 function frontage(p,z,draw){
  // Skip the authored side doorway rather than hiding a wall or railing
@@ -70,13 +109,28 @@ function frontage(p,z,draw){
 export function buildLongWing(id,{T,g,box,sign}){
  const room=wingExtensions[id],theme=wingProfiles[id];if(!room)return [];
  const out=[],glass=new T.MeshBasicMaterial({color:0x92bdd0,transparent:true,opacity:.19,side:T.DoubleSide,depthWrite:false});
+ const style=streetProfiles[id],centre=sampleCenter(id),base=longWing[id].base;
+ // Recreate the observed segment even if it is part of the original core;
+ // it is not another playable room. Only elevated scenery is introduced.
+ const a=Math.max(base[0],centre-4.6),b=Math.min(base[1],centre+4.6),[z0,z1]=longWing[id].z;
+ out.referenceRoofs=b>a?[{minX:a,maxX:b,roof:streetOverhead(id,{T,g,box},a,b,z0,z1)}]:[];
+ if(id==='gateWalk'){
+  // Adjacent C5–C4 sampled segment; legacy C5 art at its own coordinates
+  // is retained for save and interaction compatibility.
+  const c5=verifiedGateLayout[id].find(p=>p.label==='C5').x,lo=c5-3.5,hi=Math.min(c5+3.5,a);
+  if(hi>lo)out.referenceRoofs.push({minX:lo,maxX:hi,roof:streetOverhead(id,{T,g,box},lo,hi,z0,z1)});
+ }
  for(const p of room.pieces){
   const group=new T.Group();group.name='TPE · '+longWing[id].letter+' '+theme.display+' section '+p.id;g.add(group);out.push({...p,group});
   const c=(...a)=>box(group,...a),{x,width,z0,z1,minX,maxX}=p,depth=z1-z0,mid=(z0+z1)/2;
+  const sampled=Math.abs(x-centre)<=width/2+4.6;
+  if(sampled)out.at(-1).overhead=streetOverhead(id,{T,g:group,box},minX,maxX,z0,z1);
   c(0x667983,x,-.36,mid,width,.69,depth);
   for(let i=0;i<Math.ceil(width/2);i++)for(let j=0;j<Math.ceil(depth/2);j++){
    const a=minX+i*2,b=Math.min(maxX,a+2),z=z0+j*2,t=Math.min(z1,z+2);
-   markStaticFloor(c(theme.floor[(i+j)%2],(a+b)/2,-.047,(z+t)/2,b-a-.014,.104,t-z-.014));
+   const aisle=(z+t)/2>z0+depth*.19&&(z+t)/2<z1-depth*.19;
+   const color=sampled?(aisle?style.floor[(i+j)%2]:style.edge):theme.floor[(i+j)%2];
+   markStaticFloor(c(color,(a+b)/2,-.047,(z+t)/2,b-a-.014,.104,t-z-.014));
   }
   for(const z of [z0-.045,z1+.045])frontage(p,z,(a,b)=>{
    const q=(a+b)/2,L=b-a;
@@ -100,7 +154,20 @@ export function buildLongWing(id,{T,g,box,sign}){
   if(p.shop){
    const s=p.shop,zz=s.z-1.43;
    c(theme.back,x,1.25,zz,4.15,2.46,.21);
-   c(theme.trim,x,2.36,s.z-.32,4.15,.32,1.64);
+   c(sampled?style.fascia:theme.trim,x,2.36,s.z-.32,4.15,.32,1.64);
+   // A lit, open storefront rather than a wall across the door. These are
+   // game shop IDs, not a claim that an archived brand still trades here.
+   if(sampled){
+    c(0xffedc7,x,2.18,s.z+.33,4.03,.055,.12,true);
+    for(const off of [-1.88,1.88]){
+     c(0x705d4b,x+off,1.25,zz+.12,.12,2.30,.15);
+     c(0xfff0d6,x+off,1.25,zz+.23,.055,2.16,.05,true);
+    }
+    for(const dx of [-1.06,1.06])for(const y of [.56,1.08,1.60]){
+     c(0xe1cdb3,x+dx,y,zz+.16,.85,.06,.29);
+     c(0xd0a078,x+dx,y+.14,zz+.15,.32,.22,.20);
+    }
+   }
    sign(group,s.mapStoreName,x,2.48,s.z+.55,3.5,theme.sign);
    for(let k=-1;k<=1;k++){c(0xc8a886,x+k*1.15,.65,zz+.2,.99,.10,.38);c(0xe8dbbd,x+k*1.15,.85,zz+.2,.28,.27,.27);}
   }else if(p.exhibit){

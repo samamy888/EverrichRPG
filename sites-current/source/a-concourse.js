@@ -18,7 +18,9 @@ export function buildA({T,g,scene,box,disc,sphere,sign}){
  // Rear half of the ceiling is modeled; near half is open in the game camera.
  c(0x596575,0,-.30,0,a.length,.58,a.width);
  const cv=document.createElement('canvas');cv.width=1640;cv.height=370;
- const ctx=cv.getContext('2d');ctx.fillStyle='#828c9c';ctx.fillRect(0,0,1640,370);
+ const ctx=cv.getContext('2d');ctx.fillStyle='#96918a';ctx.fillRect(0,0,1640,370);
+ // A7 sample: shaded centre stone flanked by pale retail strips.
+ for(const y of [0,304]){ctx.fillStyle='#d2c7b5';ctx.fillRect(0,y,282,66);}
  let seed=9207;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  for(let i=0;i<6300;i++){ctx.fillStyle=i%3?'#c1cbd626':'#4a526d4a';ctx.fillRect(rand()*1640,rand()*370,1+rand()*3,1+rand()*2);}
  for(let x=15;x<1640;x+=56){ctx.fillStyle='#27374657';ctx.fillRect(x,0,1,370);}
@@ -33,10 +35,10 @@ export function buildA({T,g,scene,box,disc,sphere,sign}){
  c(0xb3b9b8,0,1.48,z0+.04,a.length,2.96,.25);
  for(let k=0;k<12;k++){
   const x=-21.08+k*3.83;
-  const panel=c(0x54606c,x,a.ceiling,-2.67,3.24,.17,3.47);
+  const panel=c(0xe1d5bd,x,a.ceiling,-2.67,3.24,.17,3.47);
   panel.rotation.x=.11;
   c(0xd8e2e3,x,a.ceiling-.045,-1.11,3.24,.078,.13);
-  c(0x3b55f0,x+1.57,a.ceiling-.07,-2.65,.093,.052,3.49,true);
+  c(0x7799e8,x+1.57,a.ceiling-.07,-2.65,.093,.052,3.49,true);
   c(0xe9ebdf,x,a.ceiling-.096,-4.30,3.05,.036,.15,true);
   c(0x68777d,x,1.44,z0+.18,.125,2.97,.32);
  }

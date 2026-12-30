@@ -120,7 +120,7 @@ export function finishAirportScene({id,T,g,box,disc,sphere,sign}){
   // The D5 public passenger-view sample has flat strip lights and an
   // open boutique opposite a red service island, unlike C5's timber arch.
   const {bounds,bypass,seatZ,seats,d5Z,d5Plinths}=dPierLayout;
-  c(0xb9b9ad,0,.004,(bypass.minZ+bypass.maxZ)*.5,20.31,.014,bypass.maxZ-bypass.minZ).name='TPE D · clear bypass';
+  c(0xc8c8c1,0,.004,(bypass.minZ+bypass.maxZ)*.5,20.31,.014,bypass.maxZ-bypass.minZ).name='TPE D · clear bypass';
   for(const z of [bypass.minZ,bypass.maxZ])c(0x9baaa6,0,.018,z,20.27,.013,.043);
   floor(4.65,2.12,std(0x8e8274,{roughness:.92}),-5.25,.021,d5Z+.13);
   for(const x of d5Plinths){
@@ -167,6 +167,8 @@ export function finishAirportScene({id,T,g,box,disc,sphere,sign}){
   for(const x of [-5.62,0,5.62]){
    c(0x353d42,x,1.51,-4.43,4.90,3.01,.20);
    shelf(x,-4.19,4.37);
+   c(0xf1ede5,x,2.94,-4.06,4.80,.35,.60).name='D5 · open boutique header';
+   c(0xfff2d4,x,2.74,-3.88,4.59,.055,.075,true);
    c(0xe4c084,x,2.55,-3.95,4.85,.52,.27);
    for(let i=0;i<12;i++)c(0x583e29,x-2.20+i*.40,2.54,-3.80,.037,.42,.039);
    c(0xffe1ab,x,2.266,-3.84,4.61,.047,.062,true);

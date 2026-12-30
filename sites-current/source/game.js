@@ -633,7 +633,7 @@ function buildGateWalk(){
   dressCorridorExpansion('gateWalk',{g,box,sign});
   box(g,0x58707a,0,-.42,0,30,.74,11);
   for(let ix=0;ix<15;ix++)for(let iz=0;iz<5;iz++){
-    const tones=[0xbfc9cc,0xc6cfd0,0xb7c3c7];
+    const tones=ix>=10?[0xd9b871,0xe2c383,0xd7b579]:[0xbfc9cc,0xc6cfd0,0xb7c3c7];
     markStaticFloor(box(g,tones[(ix*4+iz*5)%3],-14+ix*2,-.052,-4+iz*2,1.985,.104,1.985));
   }
   const gmat=mat.get('glass')||new T.MeshPhysicalMaterial({color:0x8cbbc8,transparent:true,opacity:.19,roughness:.42,depthWrite:false});
@@ -893,7 +893,7 @@ function start(zone,portal=false,walkArrival=null){
   const northSeats=isNorth(zone)?northGates.flatMap(b=>[-13.2,-9.30,10.4,14.4].flatMap(dx=>[-11.8,-8.9].flatMap(z=>Array.from({length:4},(_,i)=>({x:b.x+dx+i*.63,z,y:.535,yaw:0}))))):[];
   seatFixtures=buildSeatFixtures(T,stage,region(zone),(x,z)=>moveBlocked(zone,x,z),northSeats);
   batchStaticFloors(T,stage);
-  updateLongWing(longWingGroups,playerPos.x);
+  updateLongWing(longWingGroups,playerPos.x,eyeActive());
   moveMini();fitCamera?.();
 }
 const travelContext=()=>({khhDepartureProgress});
@@ -2113,7 +2113,7 @@ function tick(dt){
   if(roomBelt)playerPos.x=walkBelt(roomBelt,playerPos,dt);
   playerPos.x=rideExtension(mode,playerPos,dt);
  }
- updateLongWing(longWingGroups,playerPos.x);
+ updateLongWing(longWingGroups,playerPos.x,eyeActive());
  if(!ui.dialog.open)crowdClock+=dt;
  crowd?.animate(crowdClock,playerPos.x);
  liveAvatars.step(dt,shortFade.matches);

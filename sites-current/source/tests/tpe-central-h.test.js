@@ -160,6 +160,12 @@ test('extended geometry, shop thresholds, movement belts and dual-map markers al
    assert.ok(p.group.children.some(x=>x.userData.worldSeat)||p.seats.length===0);
   }
   updateLongWing(chunks,w.range[0]);assert.ok(chunks[0].group.visible);
+  const overheads=[...chunks.flatMap(p=>p.overhead?[p.overhead]:[]),...chunks.referenceRoofs.map(p=>p.roof)];
+  assert.ok(overheads.length>0,id);assert.ok(overheads.every(r=>!r.visible));
+  const sample=chunks.referenceRoofs[0]??chunks.find(p=>p.overhead);
+  updateLongWing(chunks,(sample.minX+sample.maxX)/2,true);
+  assert.ok(overheads.some(r=>r.visible));updateLongWing(chunks,0,false);
+  assert.ok(overheads.every(r=>!r.visible));
   updateLongWing(chunks,w.range[1]);assert.ok(chunks.some(p=>!p.group.visible));
   for(const p of extensionPoints(id)){
    assert.ok(wardrobeStock(p.shop.key).length>0);
